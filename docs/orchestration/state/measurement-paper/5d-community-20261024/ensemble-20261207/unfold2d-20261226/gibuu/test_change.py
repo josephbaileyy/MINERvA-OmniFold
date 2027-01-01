@@ -78,6 +78,31 @@ class Core(unittest.TestCase):
         r = ec.change([[2.]], [1.], [-1.], ["a"])
         self.assertAlmostEqual(r["error_bars"]["largest_change"]["fraction"], .5 ** .5 - 1, 12)
         self.assertIsNone(r["error_bars"]["largest_increase"])
+        # exactly a tenth is not more than a tenth, whatever the last digit does, and it's handed to a person
+        for d, e in ((.1, 1.1), (-.1, .9)):
+            r = ec.change([[1.]], [1.], [d], ["a"])
+            self.assertAlmostEqual(r["any_combination"]["largest_increase" if d > 0 else "largest_decrease"], .1, 12)
+            self.assertEqual(r["decide_by_hand"], ["E", "a"])
+        self.assertEqual(ec.change([[1.]], [1.], [.1], ["a"])["error_bars"]["more_than_a_tenth"], [])
+        for d, far in ((.1001, True), (.0999, False), (-.1001, True), (-.0999, False)):
+            r = ec.change([[1.]], [1.], [d], ["a"])
+            self.assertEqual((r["decide_by_hand"], bool(r["error_bars"]["more_than_a_tenth"]), r["E_at_most_0.1"]), ([], far, not far))
+
+    def test_what_cannot_be_is_refused(self):
+        """compute-prep's case: C - s s^T has the eigenvalue -7e-10, which a fixed limit let pass. Just inside the limit it's accepted."""
+        C = np.array([[1, 1 - 1e-10], [1 - 1e-10, 1]])
+        for s, d in ((2e-5, -5e-7), (2e-5, 5e-7)):
+            with self.assertRaisesRegex(SystemExit, "negative direction"):
+                ec.change(C, [s, -s], [d, -d], "ab")
+        s = .999 * np.sqrt(1e-10 / 2)
+        self.assertLess(ec.change(C, [s, -s], [s * .01, -s * .01], "ab")["E"], .011)
+        # the two stops behind it, with a wrong new covariance put in
+        C, s, d = np.diag([1., 1.]), np.array([.5, 0]), np.array([.05, 0])
+        for N, why in ((np.diag([1., -.01]), "negative direction"), (np.array([[1, 1.01], [1.01, 1]]), "negative direction"), (np.diag([1.3, 1.]), "more than E allows"), (np.diag([.8, 1.]), "more than E allows")):
+            with mock.patch.object(ec, "new_covariance", lambda *a: N), self.assertRaisesRegex(SystemExit, why):
+                ec.change(C, s, d, "ab")
+        with self.assertRaisesRegex(SystemExit, "precisely enough"):
+            ec.change(np.array([[1, 1 - 1e-13], [1 - 1e-13, 1]]), [0, 0], [0, 0], "ab")
 
     def test_unit_drops_out_and_no_change_is_zero(self):
         _, C, s, d = invented(np.random.default_rng(1), 12)
@@ -102,7 +127,7 @@ class Core(unittest.TestCase):
         _, C, s, d = invented(np.random.default_rng(2), 6)
         bad = np.array(d)
         bad[0] = np.nan
-        for what, args in {"negative eigenvalue": (C, s * 100, d, range(6)), "label twice": (C, s, d, [1] * 6), "shapes": (C, s[:5], d, range(6)), "not finite": (C, s, bad, range(6)),
+        for what, args in {"negative direction": (C, s * 100, d, range(6)), "label twice": (C, s, d, [1] * 6), "shapes": (C, s[:5], d, range(6)), "not finite": (C, s, bad, range(6)),
                            "not symmetric": (C + np.triu(C, 1) * .1, s, d, range(6)), "can't be inverted": (np.ones((2, 2)), [0, 0], [0, 1], "ab")}.items():
             with self.subTest(what), self.assertRaisesRegex(SystemExit, what):
                 ec.change(*args)
@@ -157,14 +182,16 @@ def world(**fault):
     with tarfile.open(fileobj=b, mode="w") as t:
         for r in want:
             n = r["run"]
+            at = {k: (f"/dev/shm/x/{h}/{p.rsplit('/', 1)[-1]}", h) for k, p, h in json.loads(r["shared"])}
             argv = json.loads(r["argv"])
-            for k, p, h in json.loads(r["shared"]):
-                argv += [k, f"/dev/shm/x/{h}/{p.rsplit('/', 1)[-1]}"]
+            for k in ("--npz", "--bkg", "--ratio"):
+                argv += [k, at[k][0], f"--expect-{k[2:]}-sha256", at[k][1]]
+            argv += ["--out", f"/dev/shm/x/work/{n}/product/{n}.npz"]
             d = {k: sha(f"{n} {k}".encode()) for k in ("w", "weights", "product")}
             d["xsec"] = mc.XSEC.get(n, sha(n.encode()))
             d["w"] = mc.WEIGHTS.get(n, d["w"])
             rec = {"verdict": "PASS", "controls": {"side": {"pass": True}}, "w_sha256": d["w"], "xsec_sha256": d["xsec"], "weights": {"sha256": d["weights"]},
-                   "product": {"sha256": d["product"]}, "writer": r["writer"], "writer_argv": argv}
+                   "product": {"sha256": d["product"]}, "writer": r["writer"], "writer_argv": argv, "variables": r["variables"].split(",")}
             side = npz(xsec=fine[n], edges_pt=cv.SIDE_PT, edges_pz=cv.PZ, meta=np.array(json.dumps({"w_sha256": d["w"], "product_sha256": d["product"]})))
             rec["side"] = {"sha256": sha(side)}
             row = {"run": n, "class": r["class"], "state": "PASS", "seconds": "1", "w_sha256": d["w"], "xsec_sha256": d["xsec"], "weights_sha256": d["weights"], "own_wt_sha256": "-"}
@@ -172,11 +199,15 @@ def world(**fault):
                 if k == n:
                     change(rec, row)
             rows.append(row)
-            for name, raw in ((f"{n}/record.json", json.dumps(rec).encode()), (f"{n}/record.side.npz", side)):
-                if name not in fault.get("absent", ()):
-                    i = tarfile.TarInfo(name)
-                    i.size = len(raw)
-                    t.addfile(i, io.BytesIO(raw))
+            files = {n: None, f"{n}/log.txt": b"", f"{n}/product": None, f"{n}/product/{n}.npz": b"", f"{n}/record.json": json.dumps(rec).encode()}
+            files |= {f"{n}/record.added.npz": b"", f"{n}/record.union.npz": b""} if n.startswith("five_") else {f"{n}/record.side.npz": side}
+            files |= {k: b"" for k in fault.get("more", ()) if k.startswith(n + "/")}
+            for name, raw in files.items():
+                if name in fault.get("absent", ()):
+                    raw = b"closed"                          # opening it as a record or as a side file ends in another error than the stop that's asked for
+                i = tarfile.TarInfo(name)
+                i.type, i.size = (tarfile.DIRTYPE, 0) if raw is None else (tarfile.REGTYPE, len(raw))
+                t.addfile(i, io.BytesIO(raw or b""))
     fault.get("cov", lambda c: None)(c)
     fault.get("list", lambda w: None)(want)
     tsv = lambda q: "\n".join("\t".join(r) for r in [list(q[0]), *(list(r.values()) for r in q)]) + "\n"  # noqa: E731
@@ -223,7 +254,7 @@ class Muon(unittest.TestCase):
         self.assertEqual(mc.labels_205()[0], f"pT {cv.PT[0]:g}-{cv.PT[1]:g}, p_par {cv.PZ[cv.KEEP[0]]:g}-{cv.PZ[cv.KEEP[0] + 1]:g} GeV/c")
 
     def test_an_old_run_off_stops_before_a_corrected_run_is_opened(self):
-        new = [f"{k}_corrected/{f}" for k in (mc.FIVE, mc.TWO) for f in ("record.json", "record.side.npz")]       # reading one would end in a KeyError, not in this stop
+        new = [f"{k}_corrected/{f}" for k in (mc.FIVE, mc.TWO) for f in ("record.json", "record.side.npz")]       # their content is closed here: reading one would end in another error, not in this stop
 
         def off(key):
             def f(rec, row):
@@ -239,12 +270,38 @@ class Muon(unittest.TestCase):
         self.assertIn("check 3: the old run", self.go(cov=shift, absent=new)[1])
 
     def test_other_stops(self):
+        n = mc.TWO + "_corrected"
+
         def ratio(rec, row):
             rec["writer_argv"] = [a.replace(NEW_RATIO, mc.OLD_RATIO) for a in rec["writer_argv"]]
 
         def threads(rec, row):
             i = rec["writer_argv"].index("--threads")
             rec["writer_argv"][i + 1] = "16"
+
+        def more(*a):
+            def f(rec, row):
+                rec["writer_argv"][-2:-2] = a
+            return f
+
+        def expect(rec, row):
+            i = rec["writer_argv"].index("--expect-npz-sha256")
+            rec["writer_argv"][i + 1] = "0" * 64
+
+        def place(rec, row):
+            rec["writer_argv"][-1] = rec["writer_argv"][-1].replace(".npz", "_x.npz")
+
+        def variables(rec, row):
+            rec["variables"] = ["pt", "pz", "q3"]
+
+        def twice(want):
+            want.append(dict(want[3]))
+        for what, kw in {"an option more": {n: more("--closure")}, "a second seed": {n: more("--estimator-seed", "43")}, "an old run's option": {mc.FIVE: more("--closure")},
+                         "another expected sum": {n: expect}, "another product": {n: place}, "variables": {n: variables}}.items():
+            with self.subTest(what):
+                self.assertIn("aren't exactly the ones of runs-gibuu.tsv", self.go(runs=kw)[1])
+        self.assertIn("doesn't list exactly the four runs", self.go(list=twice)[1])
+        self.assertIn("archive's list of files", self.go(more=[f"{n}/other.npz"])[1])
 
         def failed(rec, row):
             rec["controls"]["side"]["pass"] = False
@@ -257,7 +314,6 @@ class Muon(unittest.TestCase):
 
         def part(c):
             c["part/choice of generator"] = c["part/choice of generator"] * 1.0001
-        n = mc.TWO + "_corrected"
         for why, kw in {"--ratio is not the file": {"runs": {n: ratio}}, "arguments": {"runs": {n: threads}}, "verdict PASS, failed": {"runs": {mc.FIVE + "_corrected": failed}},
                         "differ in more than the ratio": {"list": other}, "not one old and one corrected": {"list": same}, "starting-shape part": {"cov": part}, "check 1": {"cov_sha": "0" * 64}}.items():
             with self.subTest(why):

@@ -4,10 +4,10 @@
     python3 -I -B muon_change.py --tsv part-0.tsv --tar part-0.tar --expect-tar-sha256 SHA --covariance cov2d.npz --out NEW_FOLDER
 
 Order, and a stop at the first failure:
-  1 cov2d.npz is the covariance of 1 January 2027, by sha256
+  1 cov2d.npz is the covariance of 1 January 2027, by sha256; the archive is the fetched one, by sha256, and holds the files of the four runs and nothing else
   2 BOTH runs with the old ratio, five variables and two, have the cross sections on record, and the two-variable one the weights on record. Until then nothing of a corrected run is opened
   3 the old two-variable run gives the GiBUU shift inside that covariance again, bit for bit; the sum of the three shifts is its starting-shape part
-  4 both corrected runs passed, with the arguments and the inputs of runs-gibuu.tsv, and differ from the old ones in nothing but the ratio file
+  4 both corrected runs passed, with exactly the arguments, inputs and variables of runs-gibuu.tsv, and differ from the old ones in nothing but the ratio file
   5 error_change.py for the 205 bins and for their sums over p-parallel, over pT and over all, each with and without the scaling of the event covariance. The new covariance of the 205 bins
     is made a second time from its parts
 Everything is in cm^2 per nucleon per bin, as in cov2d.npz. It prints checks and sha256, no result; the folder stays on our machine until the director opens it."""
@@ -41,8 +41,9 @@ GIBUU = cv.GENERATORS.index("gibuu")
 
 def listed() -> dict:
     """The four runs of runs-gibuu.tsv. A corrected run may differ from its old one in the ratio file, its name, its place in the order and the result on record, and in nothing else."""
-    want = {r["run"]: r for r in csv.DictReader(io.StringIO((HERE / "runs-gibuu.tsv").read_text()), delimiter="\t")}
-    if set(want) != set(RUNS):
+    lines = list(csv.DictReader(io.StringIO((HERE / "runs-gibuu.tsv").read_text()), delimiter="\t", quoting=csv.QUOTE_NONE))
+    want = {r["run"]: r for r in lines}
+    if [r["run"] for r in lines] != list(RUNS):
         refuse("runs-gibuu.tsv doesn't list exactly the four runs")
     for k in (FIVE, TWO):
         a, b = want[k], want[k + "_corrected"]
@@ -58,10 +59,35 @@ def inputs_of(row: dict) -> tuple[str, list]:
     return ratio, [f for f in files if f[0] != "--ratio"]
 
 
+def arguments(row: dict, base: str) -> list[str]:
+    """Everything fv_batch.py gives the writer for this run, in its order; base: the node's folder for the job."""
+    given = {flag: (path, h) for flag, path, h in json.loads(row["shared"])}
+    if sorted(given) != ["--bkg", "--npz", "--ratio"]:
+        refuse(f"runs-gibuu.tsv: {row['run']} has other inputs")
+    out = json.loads(row["argv"])
+    for flag in ("--npz", "--bkg", "--ratio"):
+        path, h = given[flag]
+        out += [flag, f"{base}/{h}/{path.rsplit('/', 1)[1]}", f"--expect-{flag[2:]}-sha256", h]
+    return [*out, "--out", f"{base}/work/{row['run']}/product/{row['run']}.npz"]
+
+
+def members(t: tarfile.TarFile) -> None:
+    """The archive holds the files of the four runs, each once, and nothing else."""
+    want = []
+    for k in RUNS:
+        want += [k, f"{k}/log.txt", f"{k}/product", f"{k}/product/{k}.npz", f"{k}/record.json", *(f"{k}/record.{x}.npz" for x in (("added", "union") if k.startswith(FIVE) else ("side",)))]
+    if sorted(m.name for m in t.getmembers()) != sorted(want):
+        refuse("the archive's list of files isn't the four runs'")
+
+
 def record(t: tarfile.TarFile, rows: dict, want: dict, name: str) -> dict:
     """The record of a run that passed, with the arguments and the input files, by sha256, of runs-gibuu.tsv."""
     rec = cv.strict_json(t.extractfile(f"{name}/record.json").read(), f"{name}'s record")
     cv.check_run(name, rec, rows[name], want[name], None)
+    said = rec["writer_argv"]
+    base = said[-1].split("/work/")[0]
+    if not base.startswith("/dev/shm/") or said != arguments(want[name], base) or rec["variables"] != want[name]["variables"].split(","):
+        refuse(f"{name}: the record's arguments or variables aren't exactly the ones of runs-gibuu.tsv")
     return rec
 
 
@@ -101,6 +127,7 @@ def main() -> int:
     if sha(raw) != a.expect_tar_sha256:
         refuse("the archive is another file")
     with tarfile.open(fileobj=io.BytesIO(raw)) as t:
+        members(t)
         old = {k: record(t, rows, want, k) for k in (FIVE, TWO)}
         for k, r in old.items():
             if r["xsec_sha256"] != XSEC[k] or r["w_sha256"] != WEIGHTS.get(k, r["w_sha256"]):

@@ -9,6 +9,7 @@ THE CORRECTED RATIO stands in one place, CORRECTED below. As long as its file is
 sbatch_gibuu.sh is ../sbatch_batch.sh with the changes below; the login and fetch scripts are ../mk_batch.py's for an array step, the launcher is ../mk_launch.py's."""
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -17,7 +18,7 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "b8c69b8c1008d292a8a950e45b22d0156da19d78"                                     # the commit with the programs and the list of this job
+PIN = "0000000000000000000000000000000000000000"                                     # the commit with the programs and the list of this job
 CORRECTED = None                                   # sha256 of gibuu-corrected.json in this folder
 READY = CORRECTED is not None
 STEP, LIMIT, LAST, HOURS = "gibuu", "01:00:00", 600, 1
@@ -52,9 +53,19 @@ def runs():
     return "\t".join(head) + "\n" + "".join("\t".join(r[c] for c in head) + "\n" for r in out)
 
 
-TWO = f'''two=$(python3 -I -c 'import csv, json, sys
+# The login step compares the clone with the files that were read here: the list, the corrected ratio and the job, before the tests and once more right before sbatch.
+REVIEWED = f'''reviewed() {{   # reviewed <when>
+  local have
+  have=$(cd "$W/{PK[:-1]}" && sha256sum runs-gibuu.tsv gibuu-corrected.json sbatch_gibuu.sh) || stop "$1: a reviewed file isn't in the clone"
+  [ "$have" = "$LISTSUM  runs-gibuu.tsv
+$RATIOSUM  gibuu-corrected.json
+$JOBSUM  sbatch_gibuu.sh" ] || stop "$1: the list, the corrected ratio or the job isn't the reviewed one: $have"
+  have=$(python3 -I -c 'import csv, json, sys
 rows = csv.DictReader(open(sys.argv[1]), delimiter="\\t", quoting=csv.QUOTE_NONE)
-print(len({{x[2] for r in rows for x in json.loads(r["shared"]) if x[0] == "--ratio"}}))' "$W/{PK}runs-gibuu.tsv") && [ "$two" = 2 ] || stop "the list names [$two] ratio files, not the old and the corrected one"
+print(*[r["run"] + "=" + "+".join(x[2] for x in json.loads(r["shared"]) if x[0] == "--ratio") for r in rows])' "$W/{PK}runs-gibuu.tsv") \\
+    && [ "$have" = "{" ".join(f"{n}{RUN}=$OLDSUM {n}{RUN}_corrected=$RATIOSUM" for n, _, _ in SOURCES)}" ] || stop "$1: the four runs don't have the old and the corrected ratio in turn: $have"
+}}
+reviewed "after the checkout"
 '''
 
 
@@ -86,8 +97,16 @@ def job():
                          'python3 -I -B "$D/nd-unfolding/few_vars/fv_batch.py"', 1))
 
 
+def sums(made):
+    """Lines for the login step: what was read here. Without a corrected ratio, or with the old one in its place, it stops before it looks at anything."""
+    h = {k: hashlib.sha256(made[k].encode()).hexdigest() for k in ("runs-gibuu.tsv", "sbatch_gibuu.sh")}
+    return (f"OLDSUM={OLD[1]}\nRATIOSUM={CORRECTED or 'NONE'}\nLISTSUM={h['runs-gibuu.tsv']}\nJOBSUM={h['sbatch_gibuu.sh']}\n",
+            '[[ $RATIOSUM =~ ^[0-9a-f]{64}$ ]] && [ "$RATIOSUM" != "$OLDSUM" ] || stop "the corrected ratio isn\'t in the package yet: [$RATIOSUM]"\n')
+
+
 def scripts():
-    s = MB.scripts(STEP)
+    s, made = MB.scripts(STEP), {"runs-gibuu.tsv": runs(), "sbatch_gibuu.sh": job()}
+    named, first = sums(made)
     ratio = f"{PK}gibuu-corrected.json\n" if READY else ""
     submit = MB.change(s["submit_remote.sh"],
                        ("Written by mk_batch.py.", "Written by mk_gibuu.py.", 1),
@@ -98,13 +117,18 @@ def scripts():
                        (f'{MB.PK}sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" first 1 {LAST} "$MAP" "$MAPSUM")', f'{PK}sbatch_gibuu.sh" "$W" "$C" "$OUT" "$STORE" first 1 {LAST})', 1),
                        ('[ -d "$CFS" ] || mkdir "$CFS" || stop "could not make $CFS"\n', '', 1),
                        ('mkdir "$PW" "$PW/logs"', '[ -d "$CFS" ] && [ ! -e "$STORE" ] || stop "no $CFS, or $STORE is there already"\nmkdir "$PW" "$PW/logs"', 1),
-                       ('clean "after the checkout"\n', 'clean "after the checkout"\n' + TWO, 1))
+                       ('mkdir "$PW" "$PW/logs" "$PW/tmp" "$OUT" "$OUT/log" || stop "could not make $PW"\n',
+                        'mkdir "$PW" || stop "could not make $PW: nothing was written into it"\nmkdir "$PW/logs" "$PW/tmp" "$OUT" "$OUT/log" || stop "could not make the folders in $PW"\n', 1),
+                       ("umask 077\n", named + "umask 077\n", 1),
+                       ("trap 'stop signal' TERM INT HUP PIPE\n", "trap 'stop signal' TERM INT HUP PIPE\n" + first, 1),
+                       ('clean "after the tests"\n', 'clean "after the tests"\nreviewed "after the tests"\n', 1),
+                       ('clean "after the checkout"\n', 'clean "after the checkout"\n' + REVIEWED, 1))
     submit = cut(submit, "\nMCFS=", "\nMAX_KIB=")
     submit = cut(submit, "before=$(compgen", "fenced\nsa=$(sacct")
     for w in ("$MAP", "MCFS"):
         if w in submit:
             raise SystemExit(f"{w} is still in the login script")
-    return {"runs-gibuu.tsv": runs(), "sbatch_gibuu.sh": job(), "submit_remote.sh": submit, "fetch_remote.sh": s["fetch_remote.sh"]}
+    return {**made, "submit_remote.sh": submit, "fetch_remote.sh": s["fetch_remote.sh"]}
 
 
 def files(repo):
@@ -112,6 +136,11 @@ def files(repo):
         raise SystemExit("gibuu-corrected.json isn't the file that CORRECTED names")
     out = {k: v.encode() for k, v in scripts().items()}
     if PIN != "0" * 40:
+        here = {"runs-gibuu.tsv": out["runs-gibuu.tsv"], "sbatch_gibuu.sh": out["sbatch_gibuu.sh"], **({"gibuu-corrected.json": (HERE / "gibuu-corrected.json").read_bytes()} if READY else {})}
+        for name, body in here.items():            # the commit that runs has the files that were read here
+            got = subprocess.run(["git", "-C", repo, "cat-file", "blob", f"{PIN}:{PK}{name}"], capture_output=True)
+            if got.returncode or got.stdout != body:
+                raise SystemExit(f"{name} at the pinned commit isn't the one here")
         con = MK.launcher(STEP, MK.small139(repo, PIN), out["submit_remote.sh"], out["fetch_remote.sh"])
         out[f"connect_fv2d_{STEP}.sh"] = con
     return out

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PKG = Path(__file__).resolve().parent
 sys.path[:0] = [str(PKG), str(PKG.parent)]
@@ -47,6 +48,7 @@ class Gibuu(T.Launch):
         cls.addClassCleanup(setattr, T.MB, "scripts", T.MB.scripts)
         cls.addClassCleanup(setattr, T.MB, "PIN", T.MB.PIN)
         cls.whole, cls.made, cls.empty = MG.files(T.REPO), state(SUM), state(None)      # before the generator is replaced below
+        cls.whole_text = MG.scripts()
         cls.list = re.search(r'\nFILES="([^"]*)"\n', cls.made["submit_remote.sh"])[1].split()
         old = [f for f in cls.list if not f.startswith(MG.PK)]
         T.MB.scripts, T.MB.PIN = lambda step: {"submit_remote.sh": '\nFILES="' + "\n".join(old) + '"\n'}, MG.PIN
@@ -60,7 +62,7 @@ class Gibuu(T.Launch):
             p = cls.repo / MG.PK / n
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(t)
-        for a in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+        for a in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "x"]):
             subprocess.run([T.GIT, "-C", str(cls.repo), "-c", "core.hooksPath=/dev/null", *a], check=True)
         return subprocess.run([T.GIT, "-C", str(cls.repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 
@@ -156,7 +158,54 @@ class Gibuu(T.Launch):
 
     def test_nothing_is_submitted_without_the_corrected_ratio(self):
         src = self.script(self.empty["submit_remote.sh"]).replace(f"\nC={self.c} ", f"\nC={self.c_empty} ")
-        self.stops("the list names [1] ratio files, not the old and the corrected one", src=src)
+        for s in (src, T.subst(self.script(), (f"\nRATIOSUM={SUM}\n", f"\nRATIOSUM={MG.OLD[1]}\n")), T.subst(self.script(), (f"\nRATIOSUM={SUM}\n", "\nRATIOSUM=\n"))):
+            self.stops("the corrected ratio isn't in the package yet", src=s)
+            self.assertEqual((self.runs(), self.calls()), ([], []))                       # before it looks at anything or writes anything
+
+    def other(self, *changes):
+        """The login script as reviewed, but the commit it names holds other files."""
+        files = {"runs-gibuu.tsv": self.made["runs-gibuu.tsv"], "sbatch_gibuu.sh": self.made["sbatch_gibuu.sh"], "gibuu-corrected.json": MADE.decode()}
+        for name, a, b in changes:
+            self.assertIn(a, files[name])
+            files[name] = files[name].replace(a, b)
+        c = self.commit(files)
+        self.addCleanup(self.commit, {"runs-gibuu.tsv": self.made["runs-gibuu.tsv"], "sbatch_gibuu.sh": self.made["sbatch_gibuu.sh"], "gibuu-corrected.json": MADE.decode()})
+        return T.subst(self.script(), (f"\nC={self.c} ", f"\nC={c} ")), files
+
+    def test_another_list_ratio_or_job_in_the_clone_is_not_submitted(self):
+        """compute-prep's three cases, and a job script that isn't the reviewed one. The commit is clean each time."""
+        false = hashlib.sha256(b"false\n").hexdigest()
+        rows = self.made["runs-gibuu.tsv"].splitlines()
+        muon = rows[4], rows[4].replace(SUM, MG.OLD[1]).replace("@CLONE@/" + MG.PK + "gibuu-corrected.json", MG.OLD[0])
+        ratio = ("gibuu-corrected.json", MADE.decode(), "false\n")
+        for what, changes in {"the ratio's bytes": [ratio], "the old ratio in the muon row": [("runs-gibuu.tsv", *muon)], "ratio and list together": [ratio, ("runs-gibuu.tsv", SUM, false)],
+                              "the job": [("sbatch_gibuu.sh", "--lanes 8", "--lanes 9")]}.items():
+            with self.subTest(what):
+                self.stops("after the checkout: the list, the corrected ratio or the job isn't the reviewed one", src=self.other(*changes)[0])
+
+    def test_the_four_rows_are_looked_at_too(self):
+        """Even if the sum of the list were made from a wrong list."""
+        rows = self.made["runs-gibuu.tsv"].splitlines()
+        for i, sums in ((4, (SUM, MG.OLD[1])), (2, (SUM, MG.OLD[1])), (1, (MG.OLD[1], SUM))):
+            src, files = self.other(("runs-gibuu.tsv", rows[i], rows[i].replace(*sums)))
+            old, new = (hashlib.sha256(x.encode()).hexdigest() for x in (self.made["runs-gibuu.tsv"], files["runs-gibuu.tsv"]))
+            self.stops("after the checkout: the four runs don't have the old and the corrected ratio in turn", src=T.subst(src, (f"\nLISTSUM={old}\n", f"\nLISTSUM={new}\n")))
+
+    def test_a_folder_that_is_there_stays_as_it_is(self):
+        """The new folder on scratch is made alone and first: if it exists, nothing is written into it and nothing in the project space."""
+        self.clear()
+        fixed = T.subst(self.script(), ("$(date -u +%Y%m%dT%H%M%SZ); W=", "20270103T000000Z; W="))
+        there = self.ps / "fv2d-gibuu-20270103T000000Z"
+        there.mkdir()
+        (there / "x").write_text("x")
+        self.stops("could not make ", keep=True, src=fixed)
+        self.assertEqual(([p.name for p in there.rglob("*")], list((self.d / "cfs/unfold2d").iterdir())), (["x"], []))
+
+    def test_the_pinned_commit_is_compared_when_the_files_are_written(self):
+        if ZERO:
+            self.skipTest("nothing is pinned yet")
+        with mock.patch.object(MG, "scripts", lambda: {**self.whole_text, "runs-gibuu.tsv": self.whole_text["runs-gibuu.tsv"] + "x"}), self.assertRaisesRegex(SystemExit, "pinned commit isn't the one here"):
+            MG.files(T.REPO)
 
     def test_the_login_step_refuses_or_stops(self):
         for n in ("cov2d_x", "small139_x", "purity139", "met_main", "fv2d_gibuu"):
@@ -217,10 +266,11 @@ class Gibuu(T.Launch):
             subprocess.run(["bash", "-n", str(PKG / f)], check=True)
 
     def test_what_changes_when_the_corrected_ratio_comes(self):
-        """Its file and its sum in two rows of the list, and its name in the clone's list of files. Nothing else."""
+        """Its file and its sum in two rows of the list; in the login step its name in the clone's list of files, its sum and the list's. Nothing else."""
         self.assertEqual({k for k in self.made if self.made[k] != self.empty[k]}, {"runs-gibuu.tsv", "submit_remote.sh"})
         a, b = (x["submit_remote.sh"].splitlines() for x in (self.empty, self.made))
-        self.assertEqual([x for x in b if x not in a], [MG.PK + "gibuu-corrected.json"])
+        new = hashlib.sha256(self.made["runs-gibuu.tsv"].encode()).hexdigest()
+        self.assertEqual([x for x in b if x not in a], [MG.PK + "gibuu-corrected.json", f"RATIOSUM={SUM}", f"LISTSUM={new}"])
         self.assertEqual(len(b), len(a) + 1)
         a, b = (x["runs-gibuu.tsv"].splitlines() for x in (self.empty, self.made))
         self.assertEqual([i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y], [2, 4])

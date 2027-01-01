@@ -6,7 +6,7 @@
 # 1 CPU node(s), 01:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=b8c69b8c1008d292a8a950e45b22d0156da19d78 # the commit with these programs
+C=0000000000000000000000000000000000000000 # the commit with these programs
 SHM=/dev/shm
 J=fv2d_gibuu; ACC=m5425; TL=01:00:00; NODE_H=1
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -47,6 +47,10 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 nd-unfolding/few_vars/test_fv_batch.py
 nd-unfolding/few_vars/test_fv_member.py"
 INPUTS="$P/eav139-b1-run2/out/of_inputs_5d_v2.npz $P/eav139-u1a/lane4/out/bkg/bkg_dump.npz $P/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz $P/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json"
+OLDSUM=99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a
+RATIOSUM=NONE
+LISTSUM=f7e47c20fb409f50fd1ad9ec5c67c90c834f9e30ffbe9962bd718faddbd7ad0e
+JOBSUM=91d9f72e09c197e4add1a8c7efd82ef9c06e85b1fad4816c569aa5be56b8b57a
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
 JOB=; SENT=; TT=
@@ -58,6 +62,7 @@ stop() { trap '' PIPE TERM INT HUP
   [[ $TT == "$SHM"/fv2d-test.* ]] && rm -rf -- "$TT"
   echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
 trap 'stop signal' TERM INT HUP PIPE
+[[ $RATIOSUM =~ ^[0-9a-f]{64}$ ]] && [ "$RATIOSUM" != "$OLDSUM" ] || stop "the corrected ratio isn't in the package yet: [$RATIOSUM]"
 for v in $(compgen -e); do case "$v" in
   SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) stop "Slurm input variable $v in the login environment" ;;
   SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_CLUSTERS|SLURM_TIME_FORMAT|GIT_*|PYTHON*|OMP_*|MKL_*|OPENBLAS_*) echo "login env: $v unset here"; unset "$v" ;;
@@ -88,7 +93,8 @@ echo "scratch: [$room] KiB used, files used, KiB free, files free"
 [ $(( BASH_REMATCH[1] + NEED_KIB )) -le "$MAX_KIB" ] && [ $(( BASH_REMATCH[2] + NEED_INODES )) -le "$MAX_INODES" ] \
   || stop "with this run, scratch would be above $MAX_KIB KiB or $MAX_INODES files"   # what other lanes have reserved is in cov2d's sum, not here
 [ -d "$CFS" ] && [ ! -e "$STORE" ] || stop "no $CFS, or $STORE is there already"
-mkdir "$PW" "$PW/logs" "$PW/tmp" "$OUT" "$OUT/log" || stop "could not make $PW"
+mkdir "$PW" || stop "could not make $PW: nothing was written into it"
+mkdir "$PW/logs" "$PW/tmp" "$OUT" "$OUT/log" || stop "could not make the folders in $PW"
 mkdir "$STORE" || stop "could not make $STORE"
 export SCRATCH=$PW   # setup_salloc_env.sh sets TMPDIR to $SCRATCH/tmp, here and in the job: no temporary file outside PW
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
@@ -102,9 +108,18 @@ clean() {   # clean <when>: the clone is at C, holds exactly FILES, and nothing 
   have=$(cd "$W" && find . -path ./.git -prune -o -type f -printf '%P\n' | LC_ALL=C sort) && [ "$have" = "$(LC_ALL=C sort <<< "$FILES")" ] || stop "$1: the clone's files are not the listed ones"
 }
 clean "after the checkout"
-two=$(python3 -I -c 'import csv, json, sys
+reviewed() {   # reviewed <when>
+  local have
+  have=$(cd "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu" && sha256sum runs-gibuu.tsv gibuu-corrected.json sbatch_gibuu.sh) || stop "$1: a reviewed file isn't in the clone"
+  [ "$have" = "$LISTSUM  runs-gibuu.tsv
+$RATIOSUM  gibuu-corrected.json
+$JOBSUM  sbatch_gibuu.sh" ] || stop "$1: the list, the corrected ratio or the job isn't the reviewed one: $have"
+  have=$(python3 -I -c 'import csv, json, sys
 rows = csv.DictReader(open(sys.argv[1]), delimiter="\t", quoting=csv.QUOTE_NONE)
-print(len({x[2] for r in rows for x in json.loads(r["shared"]) if x[0] == "--ratio"}))' "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu/runs-gibuu.tsv") && [ "$two" = 2 ] || stop "the list names [$two] ratio files, not the old and the corrected one"
+print(*[r["run"] + "=" + "+".join(x[2] for x in json.loads(r["shared"]) if x[0] == "--ratio") for r in rows])' "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu/runs-gibuu.tsv") \
+    && [ "$have" = "five_ms139_gibuu=$OLDSUM five_ms139_gibuu_corrected=$RATIOSUM ms139_gibuu=$OLDSUM ms139_gibuu_corrected=$RATIOSUM" ] || stop "$1: the four runs don't have the old and the corrected ratio in turn: $have"
+}
+reviewed "after the checkout"
 echo "clone head=$C clean, files and folders=$(find "$W" -xdev | wc -l)"
 for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop "no input $f"; done
 # The tests of the programs, with the job's Python and their folder in memory. All of it is made-up data.
@@ -119,6 +134,7 @@ TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
   done ) || stop "the tests did not pass; nothing was submitted"
 rm -rf -- "$TT"; TT=
 clean "after the tests"
+reviewed "after the tests"
 fenced
 SENT=1
 b=$(sbatch --parsable --hold --array=0 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \

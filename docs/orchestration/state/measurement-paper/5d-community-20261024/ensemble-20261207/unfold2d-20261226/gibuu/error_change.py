@@ -12,6 +12,7 @@ a.d, at most E times the error. So no error of a bin, a sum or a difference move
     python3 -I -B error_change.py --cases CASES.npz --expect-sha256 SHA --out NEW_FOLDER
 
 CASES.npz holds for each case the arrays NAME/C, NAME/s, NAME/d and NAME/labels (text), all in one unit, d = corrected minus old. NAME may hold "/". s is the OLD shift, the one inside C.
+It stops, and cuts nothing off, if s can't be inside C (then s^T C^-1 s is above 1), if the new covariance has a negative direction, or if a combination changes by more than E allows.
 It writes change.json and, per case, the new covariance (new.npz), and prints names and sha256, no result. It compares with no data."""
 from __future__ import annotations
 
@@ -25,7 +26,8 @@ from pathlib import Path
 
 import numpy as np
 
-ROUND = 1e-9            # rounding allowed when C - s s^T is tested for a negative eigenvalue, in units of the correlation matrix
+AMBIGUOUS = 1e-9        # E or a ratio of error bars this close to its limit isn't decided by the program: change.json names it under "decide_by_hand"
+WORST = 1e-3            # above this rounding error of a squared norm the program doesn't answer at all
 CUTS = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2)
 
 
@@ -58,8 +60,6 @@ def change(C, s, d, labels) -> dict:
     C, s, d, labels = inputs(C, s, d, labels)
     bar = np.sqrt(np.diag(C))
     K, u, v = C / np.outer(bar, bar), s / bar, d / bar
-    if np.linalg.eigvalsh(K - np.outer(u, u)).min() < -ROUND:
-        refuse("C minus s s^T has a negative eigenvalue: this s is not inside C, or the units differ")
     e, Q = np.linalg.eigh(K)
     if e[0] <= 0 or e[-1] / e[0] > 1e14:
         refuse("C can't be inverted in double precision")
@@ -68,6 +68,12 @@ def change(C, s, d, labels) -> dict:
         L = np.linalg.cholesky(K)
     except np.linalg.LinAlgError:
         refuse("C can't be inverted in double precision (Cholesky)")
+    tol = 8 * len(labels) * np.finfo(float).eps * e[-1] / e[0]                   # rounding of a squared norm with C^-1, relative: it grows with the condition number
+    if tol > WORST:
+        refuse("C can't be inverted precisely enough for this answer")
+    inside = np.linalg.solve(L, u)
+    if inside @ inside > 1 + tol:
+        refuse("C minus s s^T has a negative direction: this s is not inside C, or the units differ")
     white = np.linalg.solve(L, v)
     E, E2 = float(np.sqrt(part.sum())), float(np.sqrt(white @ white))
     if abs(E - E2) > 1e-6 * max(E, E2):
@@ -75,21 +81,29 @@ def change(C, s, d, labels) -> dict:
     x = np.linalg.solve(K, v)
     N = new_covariance(K, u, v)
     Li = np.linalg.solve(L, np.linalg.solve(L, N).T)
-    ratio = np.sqrt(np.clip(np.linalg.eigvalsh((Li + Li.T) / 2), 0, None))      # new error over old, for the combinations that change most
-    new = np.sqrt(np.clip(np.diag(N), 0, None))                                 # new error over old, bin by bin
+    square = np.linalg.eigvalsh((Li + Li.T) / 2)                                # (new error over old)^2, for the combinations that change most and least
+    room = tol * (1 + E) ** 2
+    if square[0] < -room or np.diag(N).min() < 0:
+        refuse("the new covariance has a negative direction")
+    if square[-1] > (1 + E) ** 2 + room or (E < 1 and square[0] < (1 - E) ** 2 - room):
+        refuse("a combination changes by more than E allows: the numbers contradict each other")
+    ratio = np.sqrt(np.abs(square))                                             # a negative one is rounding here: it's above -room
+    new = np.sqrt(np.diag(N))                                                   # new error over old, bin by bin
     frac = new - 1
     up, far = int(np.argmax(frac)), int(np.argmax(np.abs(frac)))
     return {
         "bins": len(labels), "E": E, "E_at_most_0.1": bool(E <= 0.1),
+        "decide_by_hand": [*(["E"] if abs(E - 0.1) <= max(AMBIGUOUS, tol) else []), *(k for k, r in zip(labels, new) if min(abs(r - 0.9), abs(r - 1.1)) <= AMBIGUOUS)],
         "chi2_between": [1 / (1 + E) ** 2, 1 / (1 - E) ** 2 if E < 1 else None],
         "inverse": {"condition_number_of_correlation": float(e[-1] / e[0]), "smallest_eigenvalue_of_correlation": float(e[0]),
+                    "relative_rounding_of_E_squared": float(tol), "old_shift_squared_in_units_of_C": float(inside @ inside),
                     "E_by_cholesky": E2, "largest_residual_of_the_solution": float(np.abs(K @ x - v).max() / max(np.abs(v).max(), np.finfo(float).tiny)),
                     "E_from_eigenvalues_above": {f"{c:g}": float(np.sqrt(part[e > c].sum())) for c in CUTS},
                     "eigenvalues_above": {f"{c:g}": int((e > c).sum()) for c in CUTS}},
         "any_combination": {"largest_increase": float(ratio.max() - 1), "largest_decrease": float(1 - ratio.min())},
         "error_bars": {"largest_increase": {"bin": labels[up], "fraction": float(max(frac[up], 0))} if frac[up] > 0 else None,
                        "largest_change": {"bin": labels[far], "fraction": float(frac[far])},
-                       "more_than_a_tenth": [labels[i] for i in np.flatnonzero(np.abs(frac) > 0.1)],
+                       "more_than_a_tenth": [k for k, r in zip(labels, new) if r > 1.1 or r < 0.9],
                        "each": [{"bin": k, "old": float(b), "new": float(b * r), "fraction": float(c)} for k, b, r, c in zip(labels, bar, new, frac)]}}
 
 
