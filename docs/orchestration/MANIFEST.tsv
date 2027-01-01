@@ -43769,6 +43769,15 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/test_why_read.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/why.json.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/why_read.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/LABEL.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/receipts/submit-20270101T005747Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/AMENDMENT-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

@@ -1,0 +1,17 @@
+login env: PYTHONPATH unset here
+host=login22 start=2027-01-01T00:57:50Z PW=/pscratch/sd/j/josephrb/pionfsi-20270101T005750Z
+squeue: [c6a mt2_main ll5d139_why_d ]
+m5425                228.9            10100.0       809.1      10100.0
+scratch: [19403269152 8957605 2071567328 1042395] KiB used, files used, KiB free, files free
+clone head=e07207adc0e528d16b3d9a590d52b1c214537280 clean, files and folders=64
+input bytes=4780351 /global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz
+== pion_fsi139/test_pionfsi.py rc=0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 33.950s
+
+OK
+squeue: [c6a mt2_main ll5d139_why_d ]
+64291711|pionfsi|PENDING
+SUBMITTED job=64291711 PW=/pscratch/sd/j/josephrb/pionfsi-20270101T005750Z
+end=2027-01-01T00:59:25Z rc=0

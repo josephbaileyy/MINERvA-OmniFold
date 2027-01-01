@@ -1,0 +1,1 @@
+f65ccb54e171f5f094df57143591f8185133cd14608c1bf189efcfc9db9e4758  /tmp/claude-1000/s/213295055587/scratchpad/pir/docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/connect_pionfsi.sh
