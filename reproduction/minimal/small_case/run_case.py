@@ -3,7 +3,7 @@
 
     python3 run_case.py --root FOLDER --out NEW_DIR [--only NAME[,NAME...]] [--write-expected]
 
-FOLDER is what export.py wrote. Nothing else of the repository is used: every file a program opens is recorded, and one
+FOLDER is the top of a copy of the files of FILES.tsv. Nothing else of the repository is used: every file that Python opens in these runs is recorded, and one
 that is neither in FOLDER, nor in NEW_DIR, nor part of Python and its packages makes the check fail. One process at a time,
 one thread. The last line is PASS (exit 0) or FAIL (exit 1).
 
@@ -202,7 +202,7 @@ def main():
     if "" in chosen:
         ap.error("--only requires comma-separated case names")
     if not root.is_dir():
-        ap.error("--root must be the folder written by export.py")
+        ap.error("--root must be the top of a copy of the files of FILES.tsv")
     if out.is_relative_to(root) or root.is_relative_to(out) or out.is_relative_to(HERE.parents[2]):
         ap.error("--out must be outside the export and source checkout")
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
