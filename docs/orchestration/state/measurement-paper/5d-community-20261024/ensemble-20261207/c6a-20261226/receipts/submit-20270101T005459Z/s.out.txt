@@ -1,0 +1,7 @@
+host=login29 start=2027-01-01T00:55:03Z PW=/pscratch/sd/j/josephrb/c6a-20270101T005503Z
+squeue: [64282224 mt2_main RUNNING;64290723 pn139 RUNNING;64290874_0 ll5d139_why_d RUNNING;]
+m5425                228.9            10100.0       809.1      10100.0
+scratch room: [2071567804 1042410] KiB and files
+64291631|c6a|PENDING
+SUBMITTED job=64291631 PW=/pscratch/sd/j/josephrb/c6a-20270101T005503Z
+end=2027-01-01T00:55:04Z rc=0
