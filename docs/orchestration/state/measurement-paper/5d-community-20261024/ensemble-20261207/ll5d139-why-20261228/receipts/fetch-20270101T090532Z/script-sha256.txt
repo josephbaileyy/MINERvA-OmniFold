@@ -1,0 +1,1 @@
+8ad742a13f2a7105f94d30fc61c768fec1930a53bd5777573037da01008b3695  /tmp/claude-1000/s/213295055587/scratchpad/whyc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-why-20261228/fetch_why139.sh (sent as its verified snapshot)
