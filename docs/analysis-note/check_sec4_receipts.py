@@ -4033,28 +4033,30 @@ IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab8
 # confirmed the facts, review read the words. Were 9e3f9cbe..., c3c6e34e... and d79a81ef....
 # IBUCOV-1 to -3 moved to App. A.5 later on 2026-12-24 (tier3-design's new order of Sec. 4; the director's yes). The sentences are the
 # same except the first words of -2b, whose digest was 5966b6e2.... The README section pins are unchanged.
+# All rows re-pinned 2027-01-01 (sentence digests only; the README section pins are unchanged): the shortened App. A.5 and Sec. 6, as on
+# Overleaf at 06dee12d; tier3-design worded or checked each sentence. IBUCOV-2c is gone: whose IBU it is now stands in IBUCOV-1's
+# sentence, which therefore has both README sections. IBUCOV-4a's sentence names the IBU too, so it has the reading section. 4e and 4f pin
+# the two sentences of Sec. 6 that took the place of the old ones. The digests before stand in the main branch's history of this table.
 IBUCOV_ROWS = (
-    ("IBUCOV-1: App. A.5's sentence on how the IBU comparison comes out (pinned) and the README's reading section (pinned)",
-     "appD_reproducibility.tex", "eadd7d7d8b8f51719e791eaacd26bd8f4429892265ba3bbeb2126996a91bf8dc", ("The reading",)),
+    ("IBUCOV-1: App. A.5's sentence on whose IBU it is and how the IBU comparison comes out (pinned) and both README sections (pinned)",
+     "appD_reproducibility.tex", "181bcec9cdb82a7d0101d3398d60b45a6f67038684b12ce7ba35d0db8f3f049c", ("The reading", "Comparability and limits")),
     ("IBUCOV-2: App. A.5's comparison-limits sentence (pinned) and the README's limits section (pinned)",
-     "appD_reproducibility.tex", "52169f91fc4db16f29d8a47761b92be1da447e7aa5253ab43248d683debfb1d7", ("Comparability and limits",)),
+     "appD_reproducibility.tex", "c553544b6bee36c265588e12d9c203f562a4de8e932665fd6af682abc30a3435", ("Comparability and limits",)),
     ("IBUCOV-2b: App. A.5's sentence on which score is compared (pinned) and the README's limits section (pinned)",
-     "appD_reproducibility.tex", "1d14945327ea14897301437053d283e7f54c34a5a7795747d3f134b73b43250a", ("Comparability and limits",)),
-    ("IBUCOV-2c: App. A.5's sentence on whose IBU it is and on its covariance (pinned) and the README's limits section (pinned)",
-     "appD_reproducibility.tex", "43d2bef746191765af37fb039ef39f7a908d56192f8094f58dfa7f187c9aa60c", ("Comparability and limits",)),
+     "appD_reproducibility.tex", "93467ab618c5996c9968a87f46b4b2891704fdcf4d3d60bd1710ee08ef375f32", ("Comparability and limits",)),
     ("IBUCOV-3: App. A.5's sentence on what the test doesn't show (pinned) and the README's reading section (pinned)",
-     "appD_reproducibility.tex", "45f47f11eb7035c8cb83cfd705a54b02c518c6c405ec00e3f832d0c6774b9841", ("The reading",)),
+     "appD_reproducibility.tex", "8809ec382124b311a6d1721ac44dcc6d359f58fb74b2cfb15e85a7a6d6813567", ("The reading",)),
     # 2026-12-23, Sec. 6 shortened: its sentences on the IBU comparison (was IBUCOV-4), on where bias is part of the cause
     # (was 4c) and on the cause for the summed result (was 4d) are gone; Sec. 4 still has the IBU comparison (IBUCOV-1). The
     # sentence on the version and the simulated sample (was 4b) is now part of the coverage sentence, 4a (was 48e79631...).
-    ("IBUCOV-4a: Sec. 6's coverage sentence, with the version and the simulated sample (pinned)",
-     "sec6_conclusions.tex", "739c4e1e463b5e1152ec70aeafacac861722d06d5d7f587abce4e54eab20683c", ()),
+    ("IBUCOV-4a: Sec. 6's sentence on the coverage of joint regions (pinned) and the README's reading section (pinned)",
+     "sec6_conclusions.tex", "fa09ceb9bc0b01e9a2bdd57521c1423fb2ed21238e3385ee61ac2edd1fee9945", ("The reading",)),
     # 2026-12-24: tier3-design's new sentences on the hadronic spectra (SENTENCES.md 9b3e5612, A10; the director's yes of the
     # same day) replace the sentence that their coverage has not been tested (was 4e, d8debab6...). 4f is new.
-    ("IBUCOV-4e: Sec. 6's sentence on the coverage of the hadronic spectra in the tests at 135 MeV (pinned)",
-     "sec6_conclusions.tex", "20dcc89e408624f8f731c92fc2c4096eafc98d80430dca1a23c9dd493ee9ef6a", ()),
-    ("IBUCOV-4f: Sec. 6's sentence on what the tested covariances lack and on the tests at 139.57 MeV (pinned)",
-     "sec6_conclusions.tex", "b8ed063039650bbc52f617c993bb38bb8b238698dc8df52184e79c65d185388b", ()),
+    ("IBUCOV-4e: Sec. 6's sentence on the coverage of single bins (pinned)",
+     "sec6_conclusions.tex", "1bd23c718f6e0a1edfc5ae53a03adb14f019714a063a32946c49198d699c3563", ()),
+    ("IBUCOV-4f: Sec. 6's sentence on the uncertainty scaling in the joint tests (pinned)",
+     "sec6_conclusions.tex", "1ce57e2a77aa11eed4b4eda66fc1cd3bd116e88b61a213ae8fa950cce49390b6", ()),
 )
 IBUCOV_README_OVERRIDE = None
 
