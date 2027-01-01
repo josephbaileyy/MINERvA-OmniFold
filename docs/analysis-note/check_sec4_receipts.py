@@ -4328,7 +4328,7 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-27 (Joseph, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the closure truths, shorter. Was e22b4f86....
     # Re-pinned 2026-12-28 (Joseph, DECISION-20261228-joseph-sec2-mec-factor-regions-w.md): MEC at low recoil, 1.67 tested, coarse regions, W as an input. Was 303ba02d....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): the same, and Fig. 1's caption (not yet answered by Joseph). Was 24695d64....
-    "sec2_datasets.tex": "fbb4c409b20ff6830b8517c5680b9131750a8afe6f7dc4b6bde0bad7a728e7c8",
+    "sec2_datasets.tex": "d876b0029a26ca6dd0f51704ecf5bda555e97360c09101f9b54b5d46fcb4a5c4",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): now the whole section; the same, and the sentence on the starting normalization (not yet answered by Joseph). Was 69ad0395....
     "sec3_strategy.tex": "94b868f42a2a5ad8d06e73f683866da75a3ae97dd21912608f412ba4a5d66d32",
@@ -4382,7 +4382,7 @@ def _outside_switch(src: str) -> str:
 def release_comments_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     files = ("main_note.tex", "sec_intro.tex", "sec2_datasets.tex", "sec3_strategy.tex", "sec4_closure.tex", "sec5_xsec.tex",
              "sec6_conclusions.tex", "appD_reproducibility.tex")
-    bad = [f for f in files if re.search(r"color\{red\}|--\s*bpn", _outside_switch(sources[f]), re.I)]
+    bad = [f for f in files if re.search(r"color\{red\}|--\s*bpn|\\new\{|\\waiting\{", _outside_switch(sources[f]), re.I)]  # \\new and \\waiting: the colors of Joseph's pages
     pre = (HERE / "preamble.tex").read_text()
     switch = (pre.count("\\IfFileExists{show-comments.tex}{\\showcommentstrue}{\\showcommentsfalse}") == 1
               and pre.count("\\newcommand{\\bencomment}[1]{\\ifshowcomments#1\\else\\ifhmode\\unskip\\fi\\fi}") == 1
@@ -9556,7 +9556,7 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  WRONG       ben-freeze: {what} (failing {sorted(failed)})")
     lab = release_comments_row(base)[0]
-    for f, plant in ((s2, "\nText. \\textbf{\\color{red}{why? --bpn}}\n"), ("sec5_xsec.tex", "\n{\\color{red}Too long. --bpn}\n"), (mn, "\nToo long. --bpn\n")):
+    for f, plant in ((s2, "\nText. \\textbf{\\color{red}{why? --bpn}}\n"), ("sec5_xsec.tex", "\n{\\color{red}Too long. --bpn}\n"), (mn, "\nToo long. --bpn\n"), (s2, "\n\\new{A green sentence.}\n")):
         trial = dict(base); trial[f] = base[f] + plant
         if lab in {r[0] for r in evaluate(trial) if not r[1]}:
             caught += 1; print(f"  caught      release-comments: a comment outside the switch in {f}")
