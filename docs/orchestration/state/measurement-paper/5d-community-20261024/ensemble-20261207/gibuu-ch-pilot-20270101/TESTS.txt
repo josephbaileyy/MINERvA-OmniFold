@@ -1,0 +1,40 @@
+Offline only, invented events, 1 January 2027
+Python 3.11.14
+b2a2a7f963440f46f523828de7baf431c61974abedfb2bb565282bc01ce92709 submit_remote.sh
+66a2521edc16198440606a065ecff5a47c2a6386668df2fe13c73262785dcf7a connect_gibuuch.sh
+bash -n OK connect_gibuuch.sh
+bash -n OK fetch_remote.sh
+bash -n OK job.sh
+bash -n OK setup_gibuu.sh
+bash -n OK submit_remote.sh
+test_accounting_window (__main__.EndToEnd.test_accounting_window) ... ok
+test_broken_payload (__main__.EndToEnd.test_broken_payload) ... ok
+test_full (__main__.EndToEnd.test_full) ... ok
+test_held (__main__.EndToEnd.test_held) ... ok
+test_held_cancellation_then_corrected_submit (__main__.EndToEnd.test_held_cancellation_then_corrected_submit) ... ok
+test_infrastructure (__main__.EndToEnd.test_infrastructure) ... ok
+test_invalid_input (__main__.EndToEnd.test_invalid_input) ... ok
+test_login_stops (__main__.EndToEnd.test_login_stops) ... ok
+test_notices (__main__.EndToEnd.test_notices) ... ok
+test_outcomes (__main__.EndToEnd.test_outcomes) ... ok
+test_simultaneous_holds (__main__.EndToEnd.test_simultaneous_holds) ... ok
+test_cards (__main__.Unit.test_cards) ... ok
+test_event_limits (__main__.Unit.test_event_limits) ... ok
+test_flux_and_weight (__main__.Unit.test_flux_and_weight) ... ok
+test_flux_faults (__main__.Unit.test_flux_faults) ... ok
+test_frozen_inputs_and_package (__main__.Unit.test_frozen_inputs_and_package) ... ok
+test_slope_and_log (__main__.Unit.test_slope_and_log) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 12.963s
+
+OK
+test_guards (__main__.Connector.test_guards) ... ok
+test_snapshot (__main__.Connector.test_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.680s
+
+OK
+All eight sent files and fetch unchanged from version 2.
+All six FORM.md pins verified, including regenerated flux files.

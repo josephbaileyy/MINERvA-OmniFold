@@ -1,0 +1,268 @@
+--- a/FORM.md
++++ b/FORM.md
+@@ -1,6 +1,6 @@
+ # GiBUU v2019 • carbon and hydrogen pilot • 1 January 2027
+ 
+-**Unsigned.** ORDER-20 with additions 1 and 2. Science, review and cov2d read first. Only limitation-resolver in a separately signed window may run this. No production, data comparison or dependency on the other carbon study.
++**Unsigned.** ORDER-20 with additions 1 through 3. Science, review and cov2d read first. Only limitation-resolver in a separately signed window may run this. No production, data comparison or dependency on the other carbon study.
+ 
+ One submission of `gibuuch` to m5425, debug, one whole CPU node, 30 minutes, at most 0.5 node-hours. No repeat. Check sent hashes, room and a fresh short node copy of 238 CVMFS inputs. Check both grids and print all card differences before any event. Probe 3000 uses 400 C ensembles, the copied shipped flux and original 20 GeV cut for at most 300 s. Only a nonzero probe exit or missing, empty or unreadable event file stops startup. Then run all four below together for at most 1080 s each.
+ 
+@@ -17,8 +17,8 @@
+ 
+ | SHA256 | File |
+ |---|---|
+-| `0067c943aa2df0e921d306af76fd05e83231ab418ef9a2b0d71ab1a7e8369511` | connect_gibuuch.sh |
+-| `48bf7fcf3e7c9d59cf49c0c7c17f42d2d9ccded4f470619bf93857fbba5b17bd` | submit_remote.sh |
++| `66a2521edc16198440606a065ecff5a47c2a6386668df2fe13c73262785dcf7a` | connect_gibuuch.sh |
++| `b2a2a7f963440f46f523828de7baf431c61974abedfb2bb565282bc01ce92709` | submit_remote.sh |
+ | `9198ac6bba14e7ad9d197e8a10711e8d9c34fbe8d42f3af5101cdbb9d995a639` | fetch_remote.sh |
+ | `b66ea57a7a8b3a45f25f385414ef0865630a98f2d66183f45dd49c7fe052cbe4` | job.sh |
+ | `bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291` | f.dat |
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # GiBUU CH pilot
+ 
+-Prepared for independent reading under ORDER-20 and additions 1 and 2. DIFFERENCE.patch gives the changes from the first package, excluding the checksum manifest and this patch itself. **Unsigned and unrun on NERSC.** FORM.md identifies the exact scripts. CHANGES.md gives the physics conventions and differences from the draft. PRODUCTION.md is a separate proposal.
++Prepared for independent reading under ORDER-20 and additions 1 through 3. DIFFERENCE.patch gives the changes from gibuu-ch-pilot-2, excluding the checksum manifest and this patch itself. **Unsigned and unrun on NERSC.** FORM.md identifies the exact scripts. CHANGES.md gives the physics conventions and differences from the draft. PRODUCTION.md is a separate proposal.
+ 
+ ## Offline checks
+ 
+@@ -20,7 +20,7 @@
+ 
+ Science checks grids, cards and limits. Review checks the launch code and runs its own isolated test. Cov2d checks the fence. Only limitation-resolver handles a separately signed submit and terminal fetch through the pinned connector. This package grants no access or approval.
+ 
+-The scratch folder is gibuuch-YYYYMMDDTHHMMSSZ. The current queue, 14 days of accounting, existing job receipts and an atomic .gibuuch-registered reservation guard against re-entry. A failed submission attempt can leave the reservation. Do not retry. Escalate cancellation or accounting uncertainty to the director. Keep raw events on scratch. Fetch prints the job logs, digests, pilot.json, log tails and accounting after termination. A nonzero job or fetch exit requires investigation. A failed grid can coexist with a valid pair. Check both grids, the T6 alerts and the T7 boundary counts. No passing pair ends work.
++The scratch folder is gibuuch-YYYYMMDDTHHMMSSZ. Queued and running jobs, a nonzero ElapsedRaw in 14 days of accounting and the atomic .gibuuch-registered reservation guard against re-entry. A receipt from a cancelled hold with zero elapsed time alone does not block a separately authorized corrected version. The reservation is taken immediately before release. A failed readback cancels without reserving. An uncertain release leaves the reservation in place. Never retry automatically. Escalate cancellation or accounting uncertainty to the director. Keep raw events on scratch. Fetch prints the job logs, digests, pilot.json, log tails and accounting after termination. A nonzero job or fetch exit requires investigation. A failed grid can coexist with a valid pair. Check both grids, the T6 alerts and the T7 boundary counts. No passing pair ends work.
+ 
+ The JSON records up to 20 matching lines per log under probe.log_findings and each task's T1.log_findings, with file and one-based line number. A later exact match still counts for T1. Probe log matches never stop the job. A failed probe leaves a diagnostic JSON with no grids. No decision can be made from that file.
+ 
+--- a/TESTS.txt
++++ b/TESTS.txt
+@@ -1,7 +1,7 @@
+ Offline only, invented events, 1 January 2027
+ Python 3.11.14
+-48bf7fcf3e7c9d59cf49c0c7c17f42d2d9ccded4f470619bf93857fbba5b17bd submit_remote.sh
+-0067c943aa2df0e921d306af76fd05e83231ab418ef9a2b0d71ab1a7e8369511 connect_gibuuch.sh
++b2a2a7f963440f46f523828de7baf431c61974abedfb2bb565282bc01ce92709 submit_remote.sh
++66a2521edc16198440606a065ecff5a47c2a6386668df2fe13c73262785dcf7a connect_gibuuch.sh
+ bash -n OK connect_gibuuch.sh
+ bash -n OK fetch_remote.sh
+ bash -n OK job.sh
+@@ -11,11 +11,13 @@
+ test_broken_payload (__main__.EndToEnd.test_broken_payload) ... ok
+ test_full (__main__.EndToEnd.test_full) ... ok
+ test_held (__main__.EndToEnd.test_held) ... ok
++test_held_cancellation_then_corrected_submit (__main__.EndToEnd.test_held_cancellation_then_corrected_submit) ... ok
+ test_infrastructure (__main__.EndToEnd.test_infrastructure) ... ok
+ test_invalid_input (__main__.EndToEnd.test_invalid_input) ... ok
+ test_login_stops (__main__.EndToEnd.test_login_stops) ... ok
+ test_notices (__main__.EndToEnd.test_notices) ... ok
+ test_outcomes (__main__.EndToEnd.test_outcomes) ... ok
++test_simultaneous_holds (__main__.EndToEnd.test_simultaneous_holds) ... ok
+ test_cards (__main__.Unit.test_cards) ... ok
+ test_event_limits (__main__.Unit.test_event_limits) ... ok
+ test_flux_and_weight (__main__.Unit.test_flux_and_weight) ... ok
+@@ -24,14 +26,15 @@
+ test_slope_and_log (__main__.Unit.test_slope_and_log) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 15 tests in 13.041s
++Ran 17 tests in 12.963s
+ 
+ OK
+ test_guards (__main__.Connector.test_guards) ... ok
+ test_snapshot (__main__.Connector.test_snapshot) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 2 tests in 0.689s
++Ran 2 tests in 0.680s
+ 
+ OK
++All eight sent files and fetch unchanged from version 2.
+ All six FORM.md pins verified, including regenerated flux files.
+--- a/connect_gibuuch.sh
++++ b/connect_gibuuch.sh
+@@ -96,7 +96,7 @@
+ # <<< fleet portability
+ SL=$HERE/submit_remote.sh
+ SF=$HERE/fetch_remote.sh
+-SL_SHA=48bf7fcf3e7c9d59cf49c0c7c17f42d2d9ccded4f470619bf93857fbba5b17bd
++SL_SHA=b2a2a7f963440f46f523828de7baf431c61974abedfb2bb565282bc01ce92709
+ SF_SHA=9198ac6bba14e7ad9d197e8a10711e8d9c34fbe8d42f3af5101cdbb9d995a639
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+ PS=/pscratch/sd/j/josephrb
+--- a/submit_head.sh.in
++++ b/submit_head.sh.in
+@@ -29,12 +29,14 @@
+ echo "host=$(hostname) PW=$PW"
+ sq=$(squeue --me -h -o '%i %j %T') || stop squeue
+ awk -v j="$J" 'NF && (NF!=3 || $2==j || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
+-# NERSC limits accounting windows to 30 days. Also check receipts and reserve the name.
+-sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop sacct
+-awk -F'|' 'NF && (NF!=3 || $2=="gibuuch" || ($2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/)) {exit 1}' <<< "$sa" || stop "accounting conflict"
+-for prior in "$P"/gibuuch-*/job.jobid; do
+-  if [ -e "$prior" ] || [ -L "$prior" ]; then stop "previous job receipt"; fi
+-done
++# A held cancellation can leave a job.jobid without ever starting.
++sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
++awk -F'|' '
++  NF && NF!=4 {exit 1}
++  $2=="gibuuch" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
++  $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
++' <<< "$sa" || stop "accounting conflict"
++if [ -e "$P/.gibuuch-registered" ] || [ -L "$P/.gibuuch-registered" ]; then stop "already reserved"; fi
+ ir=$(iris 2>&1) || stop iris
+ awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=1); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "half balance"
+ q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
+--- a/submit_remote.sh
++++ b/submit_remote.sh
+@@ -29,12 +29,14 @@
+ echo "host=$(hostname) PW=$PW"
+ sq=$(squeue --me -h -o '%i %j %T') || stop squeue
+ awk -v j="$J" 'NF && (NF!=3 || $2==j || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
+-# NERSC limits accounting windows to 30 days. Also check receipts and reserve the name.
+-sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop sacct
+-awk -F'|' 'NF && (NF!=3 || $2=="gibuuch" || ($2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/)) {exit 1}' <<< "$sa" || stop "accounting conflict"
+-for prior in "$P"/gibuuch-*/job.jobid; do
+-  if [ -e "$prior" ] || [ -L "$prior" ]; then stop "previous job receipt"; fi
+-done
++# A held cancellation can leave a job.jobid without ever starting.
++sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
++awk -F'|' '
++  NF && NF!=4 {exit 1}
++  $2=="gibuuch" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
++  $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
++' <<< "$sa" || stop "accounting conflict"
++if [ -e "$P/.gibuuch-registered" ] || [ -L "$P/.gibuuch-registered" ]; then stop "already reserved"; fi
+ ir=$(iris 2>&1) || stop iris
+ awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=1); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "half balance"
+ q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
+@@ -1359,8 +1361,6 @@
+ PIN=b2919952a0ecab1f7c6113d21c1c2a60a132d19b4613f61eda58e7128e098994
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
+-mkdir "$P/.gibuuch-registered" || stop "already reserved or cannot reserve"
+-echo "$PW" > "$P/.gibuuch-registered/path" || stop receipt
+ armed=1
+ raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
+   --licenses=scratch -q debug -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
+@@ -1386,6 +1386,8 @@
+ field QOS 'debug|cpu_debug'
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
++mkdir "$P/.gibuuch-registered" || stop "already reserved or cannot reserve"
+ scontrol release "$JOB" || stop "release $JOB"
+ armed=0
++echo "$PW" > "$P/.gibuuch-registered/path" || echo "WARNING receipt missing for $JOB in $PW"
+ echo "SUBMITTED job=$JOB PW=$PW"
+--- a/submit_tail.sh.in
++++ b/submit_tail.sh.in
+@@ -1,8 +1,6 @@
+ PIN=@PIN@
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
+-mkdir "$P/.gibuuch-registered" || stop "already reserved or cannot reserve"
+-echo "$PW" > "$P/.gibuuch-registered/path" || stop receipt
+ armed=1
+ raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
+   --licenses=scratch -q debug -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
+@@ -28,6 +26,8 @@
+ field QOS 'debug|cpu_debug'
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
++mkdir "$P/.gibuuch-registered" || stop "already reserved or cannot reserve"
+ scontrol release "$JOB" || stop "release $JOB"
+ armed=0
++echo "$PW" > "$P/.gibuuch-registered/path" || echo "WARNING receipt missing for $JOB in $PW"
+ echo "SUBMITTED job=$JOB PW=$PW"
+--- a/test_pilot.py
++++ b/test_pilot.py
+@@ -1,5 +1,6 @@
+ """Offline fault tests. No scheduler, credential, data or network required."""
+ import json
++from concurrent.futures import ThreadPoolExecutor
+ import math
+ import os
+ from pathlib import Path
+@@ -292,6 +293,14 @@
+             "scancel": 'echo "cancel $*" >> "$CALLS"',
+             "scontrol": '''echo "$*" >> "$CALLS"
+ if [ "$1" = release ]; then exit "${FAIL_RELEASE:-0}"; fi
++if [ -n "$RACE" ]; then
++    touch "$RACE/$ID"
++    for i in {1..500}; do
++        if [ -f "$RACE/42" ] && [ -f "$RACE/43" ]; then break; fi
++        sleep .01
++    done
++    [ -f "$RACE/42" ] && [ -f "$RACE/43" ] || exit 4
++fi
+ if [ -n "$SIGNAL" ]; then kill -TERM "$PPID"; fi
+ if [ -n "$DRIFT" ]; then echo changed > sent.sha256; fi
+ echo "$FIELD"''',
+@@ -397,8 +406,10 @@
+         self.start()
+ 
+     def test_login_stops(self):
+-        for env in [dict(QUEUE="7 gibuuch RUNNING"), dict(RECENT="7|cov2dtest|RUNNING"),
+-                    dict(RECENT="7|gibuuch|COMPLETED"), dict(BALANCE="0.99"),
++        for env in [dict(QUEUE="7 gibuuch RUNNING"), dict(QUEUE="7 gibuuch PENDING"),
++                    dict(RECENT="7|cov2dtest|RUNNING|0"), dict(RECENT="7|gibuuch|RUNNING|0"),
++                    dict(RECENT="7|gibuuch|CANCELLED|1"), dict(RECENT="7|gibuuch|COMPLETED|1"),
++                    dict(RECENT="7|gibuuch|CANCELLED|bad"), dict(BALANCE="0.99"),
+                     dict(SPACE="5242879"), dict(SBATCH_ACCOUNT="wrong"), dict(SLURM_JOB_ID="8")]:
+             self.assertEqual(self.submit(**env).returncode, 2, env)
+         self.exe.chmod(0o600)
+@@ -414,12 +425,41 @@
+         prior = self.scratch/"gibuuch-20261231T235959Z"
+         prior.mkdir()
+         (prior/"job.jobid").write_text("17")
+-        self.assertIn(b"previous job receipt", self.submit().stdout)
+-        shutil.rmtree(prior)
+         (self.scratch/".gibuuch-registered").mkdir()
+         self.assertIn(b"already reserved", self.submit().stdout)
+         self.assertFalse(self.calls())
+ 
++    def test_held_cancellation_then_corrected_submit(self):
++        r = self.submit(FIELD=HELD.replace("m5425", "wrong"))
++        self.assertEqual(r.returncode, 2)
++        self.assertIn("cancel 42", self.calls())
++        self.assertFalse((self.scratch/".gibuuch-registered").exists())
++        prior, = self.scratch.glob("gibuuch-*")
++        self.assertTrue((prior/"job.jobid").exists())
++        prior.rename(self.scratch/"gibuuch-20261231T235959Z")
++        r = self.submit(RECENT="42|gibuuch|CANCELLED by 5|0", ID="43",
++                        FIELD=HELD.replace("Id=42", "Id=43"))
++        self.assertEqual(r.returncode, 0, r.stdout)
++        self.assertIn("release 43", self.calls())
++
++    def test_simultaneous_holds(self):
++        # Distinct UTC scratch names and both held before either can reserve.
++        def launch(job):
++            body = self.payload.replace(b"$(date -u +%Y%m%dT%H%M%SZ)",
++                                        f"20270101T0000{job}Z".encode())
++            return self.shell(body, "submit", ID=str(job), RACE=str(self.d),
++                              FIELD=HELD.replace("Id=42", f"Id={job}"))
++        with ThreadPoolExecutor(2) as pool:
++            a, b = pool.map(launch, [42, 43])
++        self.assertEqual(sorted([a.returncode, b.returncode]), [0, 2])
++        winner, loser = (42, 43) if not a.returncode else (43, 42)
++        calls = self.calls()
++        self.assertEqual(calls.count("/sbatch"), 2)
++        self.assertEqual(calls.count("release "), 1)
++        self.assertIn(f"release {winner}", calls)
++        self.assertIn(f"cancel {loser}", calls)
++        self.assertTrue((self.scratch/".gibuuch-registered/path").read_text().strip().endswith(f"{winner}Z"))
++
+     def test_held(self):
+         for old, new in (("m5425", "other"), ("00:30:00", "00:40:00"), ("NumNodes=1", "NumNodes=2"),
+                          ("debug", "shared"), ("JobHeldUser", "Resources"), ("PENDING", "RUNNING"),
+@@ -431,6 +471,7 @@
+             self.assertIn(field.encode(), r.stdout)
+             self.assertIn("cancel 42", self.calls())
+             self.assertNotIn("release", self.calls())
++            self.assertFalse((self.scratch/".gibuuch-registered").exists())
+             self.reset_scheduler()
+         for env in [dict(ID="malformed"), dict(SIGNAL="1"), dict(DRIFT="1"), dict(FAIL_RELEASE="1")]:
+             r = self.submit(**env)
