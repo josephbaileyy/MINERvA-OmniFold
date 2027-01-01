@@ -1,0 +1,28 @@
+{
+ "schema": "v2-muon-single/1",
+ "status": "PRELIMINARY: a test of the method at 135 MeV",
+ "rule_sha256": "299b5b4b70381187cc922ccbf60ad156a63c372f838ca10a5eb7eb10cbabffd6",
+ "bins_are": "cell = 16 x pT row + p-parallel column, on our own pT edges",
+ "terms_from": "the response and run-period terms are fractions from the 139.57 MeV version; there is no 135 MeV version of them in these bins",
+ "note": "the scaling was derived from these same pseudo-experiments, so this is no independent test of it",
+ "of": 300,
+ "limit_per_bin": 0.00012626262626262626,
+ "vectors": 2000000,
+ "seeds": {
+  "g18": 4850110,
+  "ar23": 4850210
+ },
+ "short": 0,
+ "judged": 198,
+ "which": [],
+ "lowest_fraction": null,
+ "without_the_scaling_and_these_terms": {
+  "short": 2,
+  "which": [
+   56,
+   223
+  ],
+  "lowest_fraction": 0.55
+ },
+ "same_list": false
+}
