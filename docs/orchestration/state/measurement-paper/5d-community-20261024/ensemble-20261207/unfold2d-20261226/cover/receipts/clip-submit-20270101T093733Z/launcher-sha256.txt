@@ -1,0 +1,1 @@
+533015ca5a1fd7765af4cddcaddcc774e8b94c7dbe55eb2770579e6e581d63da  /tmp/claude-1000/s/194001756937/scratchpad/pn139-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/cover/clip/connect_fv2d_coverclip.sh
