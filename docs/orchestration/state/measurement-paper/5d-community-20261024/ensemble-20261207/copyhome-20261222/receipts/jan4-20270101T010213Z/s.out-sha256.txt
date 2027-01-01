@@ -1,0 +1,2 @@
+3a734145674988f6c88f96c3ace125534bf99b03bc89c8d77d98d607c2c65ec5  s.out
+1187584000 bytes; not in git: it is the tar with the four files

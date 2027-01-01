@@ -1,0 +1,6 @@
+host=login11 start=2027-01-01T01:02:17Z set=jan4
+OK bf452352da52f12a2788f76c4caf9e8402600ba06d352fc99e9344d87367b108 1182583158 evw2d-20261126/out/weights.npz
+OK c179855df6e42a5b8bab1f839aae675c53a5150f132649c855356ad75f26790f 1632624 s5p-20260926/gen5d_fluxfix/genie_mec_xsec5d_full.npz
+OK 475a2871304db23efedbd5ab42a32d91c7f1d295b6dd0c907c46aa6d81c48070 1637412 s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz
+OK 48917692ee1295902db3bec34d6c80e368f020ae7924dabbda7e996c461cca18 1720180 s5p-20260926/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz
+end=2027-01-01T01:03:04Z files=4 missing=0 rc=0
