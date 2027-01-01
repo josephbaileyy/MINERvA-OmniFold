@@ -5,12 +5,12 @@
 # Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. None of our event files is looked at or opened.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-M=200de3a270025234f689498b669426af056dc6d7
+M=36e17b94a404d47175d2d0a2ee048e0a3d70ec32
 J=stepa_tables; ACC=m5425
-TL=01:30:00; NODE_H=1.5                            # one whole node for 1.5 h; the signed limit
+TL=03:30:00; NODE_H=3.5                            # one whole node for 3.5 h; the signed limit
 W=$P/stepa-t1; STAGE=$W-stage; DM=$W-code          # the job script fixes the first name
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101
-SUMS_SHA=5034250c93e221deeb62faa9b16e2e0bd245ba931d9589ec51f61f76f9c7cc11        # step-a/PACKAGE.sha256
+SUMS_SHA=65195b643642aa95824e04c73093a83073c4145054525334dca703cef92f69c7        # step-a/PACKAGE.sha256
 NEED_KIB=20971520; NEED_INODES=3000                # 20 GiB: 0.75 GiB of clone, and the tables, estimated at 12 GiB; 1,922 tables
 INODE_CAP=150                                      # the clone (README); more is a STOP
 umask 077

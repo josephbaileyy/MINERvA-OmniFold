@@ -4,7 +4,7 @@
 
 MINERvA replaced its public event files. The plan's step 0 asks whether our old files already lack a part that the analysis assumes is there. Step A asks whether old and new files give the same answer. This job only writes the tables for both questions, old and new with the same program. **Comparing them is another job** with its own signature. Its two programs are written by others, and its rules have to be bound first.
 
-**What it uses:** one whole CPU node on m5425 for at most 1.5 hours, at most 1.5 node-hours. It reads 87 new files from MINERvA's store, at most five at the same time. They are 429 GB in size, and only the needed columns are read: about 33 GB by step P's ratio, an estimate. It also reads 1,835 of our old files.
+**What it uses:** one whole CPU node on m5425 for at most 3.5 hours, at most 3.5 node-hours. It reads 87 new files from MINERvA's store, at most five at the same time. They are 429 GB in size, and only the needed columns are read: about 33 GB by step P's ratio, an estimate. It also reads 1,835 of our old files.
 
 ## Which files
 Chosen by rule from names, run numbers and sizes, before any new file was opened (`choose.py`):
