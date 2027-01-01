@@ -1,0 +1,33 @@
+PIN=@PIN@
+got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+  sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
+armed=1
+raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
+  --licenses=scratch -q debug -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
+  -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW" "$PIN") || stop sbatch
+[[ $raw =~ ^([1-9][0-9]*)(\;[A-Za-z0-9._-]+)?$ ]] || stop "sbatch printed [$raw]"
+JOB=${BASH_REMATCH[1]}
+echo "$JOB" > job.jobid || stop jobid
+kv=$(scontrol -o show job "$JOB") || stop "scontrol [$kv]"
+echo "held readback [$kv]"
+field() {
+  local got
+  got=$(awk -v key="$1=" '{for(i=1;i<=NF;i++)if(index($i,key)==1) print substr($i,length(key)+1)}' <<< "$kv") &&
+    [[ $got =~ ^($2)$ ]] || stop "$1 observed [$got] expected [$2]"
+}
+field JobId "$JOB"
+field JobName "$J"
+field JobState PENDING
+field Reason JobHeldUser
+field Priority 0
+field Account m5425
+field TimeLimit "$TL"
+field NumNodes '1(-1)?'
+field QOS 'debug|cpu_debug'
+got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+  sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
+mkdir "$P/.gibuuch-registered" || stop "already reserved or cannot reserve"
+scontrol release "$JOB" || stop "release $JOB"
+armed=0
+echo "$PW" > "$P/.gibuuch-registered/path" || echo "WARNING receipt missing for $JOB in $PW"
+echo "SUBMITTED job=$JOB PW=$PW"

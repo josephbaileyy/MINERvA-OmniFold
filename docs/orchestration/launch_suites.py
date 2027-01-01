@@ -146,6 +146,9 @@ EXTRA_PACKAGES = {
     # 2026-12-31, limitation-resolver: the counting pass's comparison again, on the first run's file
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedcmp-20261231":
         "the counting pass's comparison again (login route)",
+    # 2027-01-01, limitation-resolver: a small test of GiBUU on carbon and hydrogen from 0 to 100 GeV (package by analysis-package, ordered by the director)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-ch-pilot-20270101":
+        "GiBUU on carbon and hydrogen up to 100 GeV, small test (login route, one debug job)",
     # 2026-12-29, eav139: a code copy and two finished runs' folders on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229":
         "The removal of three finished places (login route, list first, then delete)",
