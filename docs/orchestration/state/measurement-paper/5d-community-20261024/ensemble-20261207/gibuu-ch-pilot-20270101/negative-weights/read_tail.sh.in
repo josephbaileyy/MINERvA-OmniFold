@@ -1,0 +1,5 @@
+"$PY" -s -E -B "$W/negative_weights.py" "$W"
+rc=$?
+echo "end=$(date -u +%FT%TZ)"
+echo "read rc=$rc"
+exit "$rc"
