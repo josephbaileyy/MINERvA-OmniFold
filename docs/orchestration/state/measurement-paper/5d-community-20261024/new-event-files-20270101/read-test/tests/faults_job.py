@@ -26,6 +26,7 @@ FAULTS = [                                # case, test, file, old, new
     ("one bad copy", "Job.test_the_store", I, "!= int(size)", "== 0"),
     ("value", "Job.test_another_output_is_a_stop_verdict", R, 'x[k].member("fVal") != y[k].member("fVal")', "False"), ("differs", "Job.test_another_output_is_a_stop_verdict", R, "need(kinds[0] == kinds[1]", "need(True"),
     ("other columns", "Job.test_stops", R, "if new[c] != old[k][n][c]", "if False"), ("other columns", "Job.test_stops", R, "sorted(set(old[k][n]) - set(new))", "[]"),
+    ("good", "Job.test_good", R, "{cols} columns, {bad}", "{cols} columns, {rows} rows, {bad}"), ("good", "Job.test_good", J, 'rm -rf "$T"/run-* "$T"/*.root', "true"),
     (*W, R, "< REMOTE_H", "<= REMOTE_H + 1"), (*W, R, "<= MEMORY_H", "<= MEMORY_H + 1"), (*W, R, 't["same"] == "no"', "False"), (*W, R, 'need(t["same"] in ("yes", "no")', "need(True"), (*W, R, "len(names) == int(n) and", ""),
     (*W, R, "and which not in out", ""), (*W, R, 'set(out) == {"truth", "mc", "data"} and', ""), (*W, R, '"mc": 10698265309826', '"mc": 10698265309827'), (*W, R, "/ 3600", "/ 3000"),
 ]

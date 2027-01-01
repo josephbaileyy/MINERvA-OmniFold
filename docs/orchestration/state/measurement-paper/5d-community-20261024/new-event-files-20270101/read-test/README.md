@@ -14,7 +14,7 @@ MINERvA has replaced its public event files: 2,307 files, 11.69 TB. We have no r
 5. It runs the event program on the whole files: central, and one shifted version. On the first 2,000 rows of each tree it runs all weights and five shifted versions. MINERvA's library then prints the columns that each run used.
 6. It makes the slim copy, with only these columns and a few that later steps need (`extra-columns.txt`): once from memory, once from afar. Both must be equal.
 7. It runs the same eight runs on the slim copies. Every tree, column and value must be equal to the output from the whole files, bit for bit.
-8. It measures the speed: five simulation files slimmed from afar at once, then three copied whole at once.
+8. It deletes the copies and outputs so far and measures the speed: five simulation files slimmed from afar at once, then three copied whole at once.
 9. It gives the verdict by the plan's rule.
 
 ## The rule, set before any new file was opened
@@ -28,7 +28,7 @@ The hours are for all 11.69 TB at the speed measured with five files at once (fr
 
 ## What stays
 - **In `newread-p1` on scratch, text only:** the two lists of columns, `columns.json`, `times.json`, `result.json`, the build log, the event program's logs.
-- **The job's log** has names, numbers of columns and rows, sizes, times, and equal or not equal. The event program's own logs hold numbers of selected events: they stay on scratch, and the fetch doesn't show them.
+- **The job's log** has names, numbers of columns, rows of MINERvA's own trees, sizes, times, and equal or not equal. Of the event program's outputs it shows no number of rows. The event program's own logs hold numbers of selected events: they stay on scratch, and the fetch doesn't show them.
 - **Everything large** lies in `/dev/shm` and is deleted at the end, also after a failure or at the time limit.
 - **None of our own event files is opened.** The protected flux file is copied once without moving its access time, by C6a's `private_params.py`, unchanged.
 
@@ -44,6 +44,6 @@ The hours are for all 11.69 TB at the speed measured with five files at once (fr
 | `PACKAGE.sha256` | sums of what the job uses, made by `pack.sh` |
 
 ## Tests
-`tests/test_job.py` runs the whole job 19 times (about 100 s), with made-up files, real ROOT 6.28, a real xrootd server on the same machine, and stand-ins for `cmake`, `make` and the event program. It needs two variables, named in the file. Where they aren't set, only the tests of `reading.py` run. `tests/faults_job.py` plants 35 faults, one at a time.
+`tests/test_job.py` runs the whole job 19 times (about 100 s), with made-up files, real ROOT 6.28, a real xrootd server on the same machine, and stand-ins for `cmake`, `make` and the event program. It needs two variables, named in the file. Where they aren't set, only the tests of `reading.py` run. `tests/faults_job.py` plants 37 faults, one at a time.
 
 **Not tested:** MINERvA's real files and store, the real build with the patch, and Slurm.

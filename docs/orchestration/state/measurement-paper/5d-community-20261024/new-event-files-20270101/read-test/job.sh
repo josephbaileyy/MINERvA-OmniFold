@@ -162,6 +162,8 @@ many() {   # many <out prefix> <files...>: FULL bytes and SEC seconds, or 1
   SEC=$((SECONDS - t0)); [ $SEC -gt 0 ] || SEC=1
   echo "SPEED $how: $# files at once, $FULL bytes of whole files in $SEC s"; return $bad
 }
+rm -rf "$T"/run-* "$T"/*.root                        # nothing of this is needed any more; at most three whole files follow
+echo "left in the memory folder: $(find "$T" -maxdepth 1 -name "*.root" | wc -l) event files, $(du -sk "$T" | cut -f1) KiB"
 if [ $FROM = far ]; then if many far mc1 mc2 mc3 mc4 mc5; then REMOTE="{\"full_bytes\": $FULL, \"seconds\": $SEC}"; else echo "FIVE SLIM COPIES AT ONCE FAILED"; fi; fi
 rm -f "$T"/far-mc[1-5].root
 MEMORY=null; if many whole mc1 mc2 mc3; then MEMORY="{\"full_bytes\": $FULL, \"seconds\": $((SEC + MEM_S))}"; else echo "THREE WHOLE COPIES AT ONCE FAILED"; fi     # with the time to slim one

@@ -2,7 +2,7 @@
 """The reading test's own sums (no ROOT): which columns, are two outputs the same, and which way step B takes.
 
   reading.py columns LOOK_MC LOOK_DATA OCTOBER_MC OCTOBER_DATA EXTRA.txt OUT.json LOG [LOG ...]
-  reading.py same A.root B.root            two outputs of the event program: every tree, column and value; prints counts only
+  reading.py same A.root B.root            two outputs of the event program: every tree, column and value; prints the numbers of trees and columns, never of rows
   reading.py verdict COLUMNS.json TIMES.json OUT.json
 October's lists are those of our old files of 1B (data-survey-20261022). THE RULE (PLAN.md, section 2, before any new file was opened):
 REMOTE if the remote slim copies worked, gave the same output, and all periods would take under 48 h at the measured speed; otherwise MEMORY if copying whole
@@ -109,7 +109,7 @@ def same(a, b):
                 bad += 1
                 print(f"DIFFERS {n}.{c}")
     need(rows > 0, "no row")
-    print(f"{'DIFFERENT' if bad else 'SAME'}: {len(names)} trees, {cols} columns, {rows} rows, {bad} differ")
+    print(f"{'DIFFERENT' if bad else 'SAME'}: {len(names)} trees, {cols} columns, {bad} differ")          # no number of rows: in an output that is a number of selected events
     return 1 if bad else 0
 
 
