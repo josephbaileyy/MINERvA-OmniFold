@@ -25,6 +25,7 @@ import check_report as CR  # noqa: E402
 import mk_perm as MP  # noqa: E402
 
 COPY_INPUTS = "f1a09193d2a62bac966cfe9c503b87a43483b904d9b09f999f5e74e4ce6604b2"
+GOES_ON = "f5d0dfd00836a58039904722341d93019b2cfc3f71b273b3649160e1e2ddaa18"                   # the same with others_edits.py
 
 
 class Perm(unittest.TestCase):
@@ -38,7 +39,7 @@ class Perm(unittest.TestCase):
     def derived(self, copy):
         with tempfile.TemporaryDirectory() as d:
             made = MP.package(REPO, copy)
-            self.assertEqual(hashlib.sha256(made["copy_inputs.py"]).hexdigest(), COPY_INPUTS)
+            self.assertEqual(hashlib.sha256(made["copy_inputs.py"]).hexdigest(), GOES_ON if copy in ("permcopy6", "permcopy7") else COPY_INPUTS)
             for n in ("files.tsv", *["weights.tsv"][:copy in MP.WEIGHTS], "submit_remote.sh", "fetch_remote.sh", f"connect_{copy}.sh"):
                 self.assertEqual((PKG / copy / n).read_bytes(), made[n], n)
             for n, b in made.items():

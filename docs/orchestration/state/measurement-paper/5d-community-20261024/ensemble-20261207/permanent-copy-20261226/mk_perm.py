@@ -8,7 +8,7 @@
 <copy> is a key of COPIES. Its folder beside this file gets files.tsv, submit_remote.sh, fetch_remote.sh and connect_<copy>.sh.
 The list takes each file's sha256 from the pins with which the file was fetched home, and its size from the receipt of that fetch; it stops if the two
 disagree, or if a set doesn't have the number of files and bytes on record. pins() says where each set's pins are.
-permcopy6 and permcopy7 take the sizes from a look that read no file; permcopy7's job has a longer time limit.
+permcopy6 and permcopy7 take the sizes from a look that read no file, and go on when a source isn't the recorded file (others_edits.py); permcopy7's job has a longer time limit.
 permcopy4 differs: its lists come from take_sums.py, and its job also compares weight files that are in the project space already (weights_edits.py)."""
 import hashlib
 import json
@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import others_edits as OE
 import weights_edits as WE
 
 HERE = Path(__file__).resolve().parent
@@ -82,6 +83,7 @@ COPIES = {"permcopy1": ("49 of version 2's oldest files", "enscopy_perm1", "perm
         ("mc1B", LOOK, 11, 237613494509),
         ("mc1O", LOOK, 16, 331081841798),
         ("mc1P", LOOK, 21, 438315729309)])}
+GOES_ON = ("permcopy6", "permcopy7")                               # a source that isn't the recorded file doesn't stop the others (others_edits.py)
 LIMIT = {"permcopy7": "10:00:00"}                                  # the job's time limit, where an hour isn't enough
 WEIGHTS = {"permcopy4": 360}                                       # the number of weight files that the copy's job compares
 BATCHES = ("v2b2", "v2b3", "v2b4")                                 # pinned in fetch_v2batches.sh, not in files.tsv
@@ -215,6 +217,8 @@ def package(repo, copy):
             raise SystemExit(f"{old!r} is in {found}, not in {where}")
         for n in where:
             out[n] = out[n].replace(old, new)
+    if copy in GOES_ON:
+        OE.apply(out)
     if copy in LIMIT:
         for n, old in (("submit.tmpl.sh", b"; TL=01:00:00\n"), ("test_launch.py", b"01:00:00")):
             if out[n].count(old) != (1 if n == "submit.tmpl.sh" else 3):

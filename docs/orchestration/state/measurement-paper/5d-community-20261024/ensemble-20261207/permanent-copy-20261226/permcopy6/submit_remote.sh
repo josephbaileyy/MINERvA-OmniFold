@@ -12,7 +12,7 @@ J=enscopy_perm6; ACC=m3246; TL=01:00:00
 NEED_KIB=20480; NEED_INODES=40                     # 20 MiB, 40 files; it writes far less
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d enscopy_"
-NTESTS=8
+NTESTS=11
 umask 077
 [ "$#" -eq 1 ] && [[ $1 =~ ^(first|repeat)$ ]] || { echo "STOP usage: first|repeat"; exit 2; }
 RUN=$1; JOB=; SENT=; TT=
@@ -69,7 +69,11 @@ the temporary file is read back and must have the same sum; only then does it ge
 when the job is cut short. A repeat skips such files and never reuses a temporary one.
 At the end every copy is opened and read once more, and REPORT-<job>.tsv (one line per file) goes to DEST and to REPORT_FOLDER.
 
-Exit 0: done, last line DONE. Exit 9: stopped before anything was written. Exit 1: stopped later; what is there stays."""
+A source that isn't the recorded file (missing, of another size, with another sum, a link, not ours) doesn't stop the others: it is named, it never gets its final
+name in the copy, and the last line is STOP with all such names. If none is the recorded file, nothing is written. A source that changes while the job runs
+stops everything.
+
+Exit 0: done, last line DONE. Exit 9: stopped before anything was written. Exit 1: stopped later, or some sources aren't the recorded files; what is there stays."""
 import hashlib
 import json
 import os
@@ -91,6 +95,10 @@ WROTE = False
 
 class Stop(Exception):
     pass
+
+
+class Other(Stop):
+    """This source isn't the recorded file. The others go on."""
 
 
 def say(step, **k):
@@ -214,7 +222,9 @@ def copy_one(r, src, dst, dest, job):
     try:
         got, st = read_sum(src, os.O_NOATIME, out)
         need(key(st) == r["key"], f"{src} changed since the first look")
-        need(got == r["sha256"], f"{src}: the sha256 read at the source is {got}, not the accepted one; the bytes stay in {part}")
+        r["read"] = got
+        if got != r["sha256"]:
+            raise Other(f"{src}: the sha256 read at the source is {got}, not the accepted one; the bytes stay in {part}")
         os.fsync(out)
     finally:
         os.close(out)
@@ -226,6 +236,11 @@ def copy_one(r, src, dst, dest, job):
     return got
 
 
+def other(r, why):
+    r["why"] = str(why)
+    say("NOT THE RECORDED FILE", order=int(r["order"]), path=r["path"], why=r["why"])
+
+
 def run(mode, list_path, list_sha, root, dest, out, job):
     global WROTE
     need(mode in ("first", "repeat") and re.fullmatch(r"[0-9]+", job), "usage: first or repeat, and a job number")
@@ -235,8 +250,14 @@ def run(mode, list_path, list_sha, root, dest, out, job):
     real_folder(out, "the report's folder")
     for r in rows:
         r["src"], r["dst"] = f"{root}/{r['path']}", f"{dest}/{r['path']}"
-        st = plain_file(r["src"], r["bytes"], "source")
+        r["why"], r["key"], r["read"] = "", None, "-"
+        try:
+            st = plain_file(r["src"], r["bytes"], "source")
+        except Stop as e:
+            other(r, e)                                          # it is never opened
+            continue
         r["key"], r["atime"] = key(st), st.st_atime_ns
+    need(any(r["key"] for r in rows), "none of the sources is the recorded file")
     parent = os.path.dirname(dest)
     real_folder(parent, "the target's parent")
     need(not os.path.lexists(f"{parent}/{OLD_COPY}"), f"{parent}/{OLD_COPY} exists")
@@ -251,31 +272,42 @@ def run(mode, list_path, list_sha, root, dest, out, job):
             plain_file(r["dst"], r["bytes"], "copy")
             got, _ = read_sum(r["dst"])
             need(got == r["sha256"], f"{r['dst']} is already there with a wrong sha256, {got}")
-    todo = [r for r in rows if not r["there"]]
-    say("checked", already_there=len(rows) - len(todo), to_copy=len(todo))
+    todo = [r for r in rows if not r["there"] and r["key"]]
+    say("checked", already_there=sum(r["there"] for r in rows), to_copy=len(todo))
     room(todo)
     WROTE = True
     if mode == "first" or not os.path.lexists(dest):
         os.mkdir(dest, 0o750)
     for r in rows:
+        if not r["key"]:
+            continue
         if r["there"]:
             r["read"], st = read_sum(r["src"], os.O_NOATIME)
             need(key(st) == r["key"], f"{r['src']} changed since the first look")
-            need(r["read"] == r["sha256"], f"{r['src']}: the sha256 read at the source is {r['read']}, not the accepted one")
+            if r["read"] != r["sha256"]:
+                other(r, f"{r['src']}: the sha256 read at the source is {r['read']}, not the accepted one; the copy is the right file")
+                continue
         else:
-            r["read"] = copy_one(r, r["src"], r["dst"], dest, job)
+            try:
+                copy_one(r, r["src"], r["dst"], dest, job)
+            except Other as e:
+                other(r, e)
+                continue
         say("already there" if r["there"] else "copied", order=int(r["order"]), path=r["path"], bytes=r["bytes"])
     moved = 0
     lines = ["\t".join(REPORT)]
     for r in rows:                                               # the second reading of every copy, and a last look at every source
-        plain_file(r["dst"], r["bytes"], "copy")
-        back, _ = read_sum(r["dst"])
-        need(back == r["sha256"], f"{r['dst']}: the second reading gives {back}, not the accepted sha256")
-        st = os.lstat(r["src"])
-        need(key(st) == r["key"], f"{r['src']} changed during the job")
-        moved += st.st_atime_ns != r["atime"]
+        back = "-"
+        if r["there"] or not r["why"]:
+            plain_file(r["dst"], r["bytes"], "copy")
+            back, _ = read_sum(r["dst"])
+            need(back == r["sha256"], f"{r['dst']}: the second reading gives {back}, not the accepted sha256")
+        if r["key"]:
+            st = os.lstat(r["src"])
+            need(key(st) == r["key"], f"{r['src']} changed during the job")
+            moved += st.st_atime_ns != r["atime"]
         lines.append("\t".join([r["order"], r["group"], r["path"], str(r["bytes"]), r["src"], r["dst"], r["read"], back, r["sha256"], r["record"],
-                                "already there" if r["there"] else "copied"]))
+                                "NOT THE RECORDED FILE" if r["why"] else "already there" if r["there"] else "copied"]))
     left = sorted(f"{d}/{f}" for d, _, fs in os.walk(dest) for f in fs if ".part-" in f)
     for p in left:
         say("a temporary file of an earlier run stays", path=p)
@@ -283,6 +315,9 @@ def run(mode, list_path, list_sha, root, dest, out, job):
     write_new(f"{dest}/REPORT-{job}.tsv", report)
     write_new(f"{out}/REPORT-{job}.tsv", report)
     sync_folder(dest)
+    bad = [r for r in rows if r["why"]]
+    need(not bad, f"{len(bad)} of {len(rows)} sources are not the recorded files; the copies of all others are right; access_times_moved={moved} "
+                  f"report_sha256={hashlib.sha256(report).hexdigest()}; " + "; ".join(r["why"] for r in bad))
     print(f"DONE files={len(rows)} bytes={sum(r['bytes'] for r in rows)} copied={len(todo)} already_there={len(rows) - len(todo)} "
           f"access_times_moved={moved} temporary_left={len(left)} report_sha256={hashlib.sha256(report).hexdigest()}", flush=True)
 
@@ -473,24 +508,74 @@ class Copy(unittest.TestCase):
         (self.dest.parent / C.OLD_COPY).mkdir()
         self.stops(9, C.OLD_COPY + " exists")
         (self.dest.parent / C.OLD_COPY).rmdir()
-        third = self.src / "a/out/third.json"
-        third.write_bytes(b"3\n4")
-        nothing("has 3 bytes, not 2")
-        third.rename(self.d / "elsewhere")
-        nothing("No such file")
-        third.symlink_to(self.d / "elsewhere")
-        nothing("is not a plain file")
-        third.unlink()
-        (self.d / "elsewhere").write_bytes(b"3\n")
-        (self.d / "elsewhere").rename(third)
+        for n in self.files:
+            (self.src / n).rename(self.src / (n + ".away"))
+        nothing("none of the sources is the recorded file")
+        for n in self.files:
+            (self.src / (n + ".away")).rename(self.src / n)
         rc, text = self.go()
         self.assertEqual(rc, 0, text)
 
     def test_a_wrong_sum_at_the_source(self):
         (self.src / "a/out/second.npz").write_bytes(b"TWO" * 5000)
-        self.stops(1, "the sha256 read at the source is")
-        self.assertEqual(set(self.tree(self.dest)), {"b/z/first.npz", "a/out/second.npz.part-101"})     # no final name for it, no later file
-        self.assertEqual(self.tree(self.out), {})
+        os.utime(self.src / "a/out/second.npz", ns=(10**18, 15 * 10**17))
+        before = self.state()
+        text = self.stops(1, "1 of 3 sources are not the recorded files; the copies of all others are right; access_times_moved=0 ")
+        self.assertIn(f"{self.src}/a/out/second.npz: the sha256 read at the source is {sha(b'TWO' * 5000)}, not the accepted one", text.splitlines()[-1])
+        got = self.tree(self.dest)
+        report = got.pop("REPORT-101.tsv")
+        self.assertEqual(got, {"b/z/first.npz": b"1" * 9000, "a/out/second.npz.part-101": b"TWO" * 5000, "a/out/third.json": b"3\n"})     # no final name for it
+        self.assertEqual((self.tree(self.out), self.state()), ({"REPORT-101.tsv": report}, before))
+        rows = [x.split("\t") for x in report.decode().splitlines()[1:]]
+        self.assertEqual([r[-1] for r in rows], ["copied", "NOT THE RECORDED FILE", "copied"])
+        self.assertEqual(rows[1][6:9], [sha(b"TWO" * 5000), "-", sha(b"two" * 5000)])
+        text = self.stops(1, "1 of 3 sources are not the recorded files", "repeat")                     # a repeat leaves it out again and uses no old part
+        self.assertIn('"already_there": 2, "to_copy": 1', text)
+        self.assertEqual({n: b for n, b in self.tree(self.dest).items() if not n.startswith("REPORT-")}, {**got, "a/out/second.npz.part-102": b"TWO" * 5000})
+
+    def test_sources_that_are_missing_or_another_kind_of_file(self):
+        first, second, third = (self.src / n for n in self.files)
+        keep = {n: (self.src / n).read_bytes() for n in self.files}
+        for why, spoil in (("has 3 bytes, not 2", lambda: third.write_bytes(b"3\n4")), ("No such file", third.unlink),
+                           ("is not a plain file, or a link leads to it", lambda: (third.unlink(missing_ok=True), third.symlink_to(self.d / "files.tsv")))):
+            with self.subTest(why):
+                spoil()
+                text = self.stops(1, why)
+                self.assertIn("1 of 3 sources are not the recorded files", text.splitlines()[-1])
+                got = self.tree(self.dest)
+                report = got.pop(f"REPORT-{self.job}.tsv")
+                self.assertEqual(got, {n: b for n, b in self.files.items() if not n.endswith("third.json")})      # never opened, so no temporary file
+                self.assertEqual(report.decode().splitlines()[3].split("\t")[6:], ["-", "-", sha(b"3\n"), "docs/record.json", "NOT THE RECORDED FILE"])
+                subprocess.Popen(["chmod", "-R", "u+w", str(self.dest)]).wait()
+                shutil.rmtree(self.dest)
+        second.write_bytes(b"TWO" * 5000)
+        text = self.stops(1, "2 of 3 sources are not the recorded files")                                       # two at once, of two kinds
+        self.assertEqual(text.count('"NOT THE RECORDED FILE"'), 2)
+        self.assertEqual(text.splitlines()[-1].count(str(self.src)), 2)
+
+    def test_a_repeat_when_a_source_has_changed_since(self):
+        rc, text = self.go()
+        self.assertEqual(rc, 0, text)
+        (self.src / "b/z/first.npz").write_bytes(b"0" * 9000)
+        (self.src / "a/out/third.json").unlink()
+        before = {n: b for n, b in self.tree(self.dest).items() if not n.startswith("REPORT-")}
+        text = self.stops(1, "the copy is the right file", "repeat")
+        self.assertIn("2 of 3 sources are not the recorded files", text)
+        self.assertEqual({n: b for n, b in self.tree(self.dest).items() if not n.startswith("REPORT-")}, before)            # the good copies stay
+        rows = [x.split("\t") for x in (self.out / f"REPORT-{self.job}.tsv").read_text().splitlines()[1:]]
+        self.assertEqual([(r[7] == r[8], r[10]) for r in rows], [(True, "NOT THE RECORDED FILE"), (True, "already there"), (True, "NOT THE RECORDED FILE")])
+
+    def test_a_source_that_changes_while_the_job_runs_stops_everything(self):
+        real = C.copy_one
+
+        def copy_one(r, *a):
+            if r["order"] == "1":
+                os.utime(self.src / "a/out/second.npz")
+            return real(r, *a)
+        self.addCleanup(setattr, C, "copy_one", real)
+        C.copy_one = copy_one
+        self.stops(1, "changed since the first look")
+        self.assertEqual(set(self.tree(self.dest)), {"b/z/first.npz", "a/out/second.npz.part-101"})
 
     def test_a_copy_that_reads_back_differently(self):
         real = os.write
@@ -563,10 +648,10 @@ if __name__ == "__main__":
     unittest.main()
 END-OF-test_copy_inputs.py
 cat > SHA256SUMS <<'END-OF-SHA256SUMS' || stop "could not write SHA256SUMS"
-f1a09193d2a62bac966cfe9c503b87a43483b904d9b09f999f5e74e4ce6604b2  copy_inputs.py
+f5d0dfd00836a58039904722341d93019b2cfc3f71b273b3649160e1e2ddaa18  copy_inputs.py
 83c8b228fb32fd8b3e771a9c50eba9f3be02223031a8084dcca9576f960fe47d  files.tsv
 f4d1fccbebffcf1e3341ca04b6fd78f205db128367585731988a81a61e050286  job.sh
-4aff87d50f118afa8897614b2830786e04a70301b91bdd433871b4a13fe855d8  test_copy_inputs.py
+6b048c2ef97efb73937149297c49d845bf15d87d65f5835b260a98fd314df229  test_copy_inputs.py
 END-OF-SHA256SUMS
 sha256sum -c --strict SHA256SUMS || stop "a file of the package did not arrive as sent"
 s=$(sha256sum < SHA256SUMS) && SUMS=${s%% *} && [[ $SUMS =~ ^[0-9a-f]{64}$ ]] || stop "SHA256SUMS"

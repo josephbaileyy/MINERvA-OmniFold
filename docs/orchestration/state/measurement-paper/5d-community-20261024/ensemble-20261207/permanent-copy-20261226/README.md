@@ -17,7 +17,7 @@ Each is an entry of `COPIES` in `mk_perm.py` and runs as a job of its own, so a 
 
 **Nothing in the method is new** (`permcopy4` has one step more, see below). `mk_perm.py` takes the package that copied the 62 input files (`../inputs-copy-20261227`, #2920, at its merge commit) and
 changes only the title, the names of job and folders, the target folder and the list. `copy_inputs.py`, which does all reading and writing, stays the same byte
-for byte. What the job checks and when it stops is described in that package's README.
+for byte, except in `permcopy6` and `permcopy7` (see below). What the job checks and when it stops is described in that package's README.
 
 **The list** takes each file's sha256 from the record that pinned it, and its size from the receipt of a reading at NERSC, which must show the same sha256.
 It stops at the first difference, file by file, and if a set doesn't have the number of files and bytes on record.
@@ -57,6 +57,8 @@ events. They add up to 32,849,103, and the job found each of these events, in th
   files of October (`publication/release/preservation/anatuple-checksums/ANATUPLE-SHA256.tsv`), which also has each size.
 - **Sizes:** from a look on 1 January 2027 that read no file (`../../../../2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt`, taken by its sha256). For `permcopy7` they must equal October's.
   The look gives no sums. Whether the files still have the recorded bytes is decided by the job, which reads each source and compares.
+- **A file that isn't the recorded one** (missing, of another size, with another sum, a link, not ours) doesn't stop the others. The log and the report name it, it never gets its name in the copy, and the job ends with STOP and
+  all such names, so nobody can take the copy for complete. Bytes that were already read stay under a temporary name. The edits to `copy_inputs.py` and its tests are all in `others_edits.py`. In copies 1 to 5 the first such file stopped everything.
 - **Access times:** the job reads with `O_NOATIME`, so copying does not put off a deletion date.
 - **Time limit:** `permcopy7`'s job has 10 hours instead of one (`LIMIT` in `mk_perm.py`). At the speed of the copy of the 62 files (36.9 GB in 404 s) it takes about 3.5 hours. If it is cut short, every file under its final name is complete,
   and a repeat, which needs a signature of its own, goes on from there.
