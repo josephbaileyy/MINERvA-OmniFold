@@ -277,7 +277,7 @@ class Reading(unittest.TestCase):
         self.assertEqual([(p.stat().st_atime_ns, p.stat().st_mtime_ns, p.stat().st_ctime_ns) for p in paths], before)
         self.assertEqual({str(p) for p in w.root.rglob("*")}-{str(w.root/"tmp")}, everything-{str(w.root/"tmp")})
         self.assertTrue(r.stdout.endswith("\nread rc=0\n"))
-        self.assertEqual((d["faults"], d["as_now"]), ([], w.as_now))
+        self.assertEqual((d["faults"], d["as_now"], d["as_without_direction"]), ([], w.as_now, []))
         self.assertEqual(len(d["negative"]), 9)
         self.assertEqual(d["hydrogen"], dict(files=80, muon_rows=2400, weight_zero=0, weight_negative=0))
         # the printed entries are the invented negative events, in the order of the files
@@ -308,9 +308,9 @@ class Reading(unittest.TestCase):
         nw = "negative_weights.py"
         _, d = self.go(0, (nw, 'NEGATIVE = "gibuu_C12_negative"', 'NEGATIVE = "gibuu_C12"'))
         self.assertEqual(set(w.differing(d)), seven)
-        _, d = self.go(3, (nw, 'made("<", var, pools, NEGATIVE)', 'made("<", R.variants(name)[0], pools, NEGATIVE)'))
-        self.assertEqual(set(w.differing(d)), seven | {"wonly"})
-        self.assertIn("axisonly: as without a random direction", d["faults"])
+        _, d = self.go(0, (nw, 'made("<", var, pools, NEGATIVE)', 'made("<", var if var.seed is None else gen, pools, NEGATIVE)'))
+        self.assertEqual(set(w.differing(d)), seven)
+        self.assertEqual(d["as_without_direction"], ["axisonly"])
 
     def test_planted_changes_are_faults(self):
         nw = "negative_weights.py"
@@ -379,11 +379,23 @@ class Reading(unittest.TestCase):
             k = next(i for i, row in enumerate(x) if row[14:21].strip() == "902")
             x[k] = x[k][:25]+"%14s" % "NaN"+x[k][39:]
             return ("\n".join(x)+"\n").encode()
-        for name, change, text in ((build.AT_135, reference, "135 MeV: not today's product"), (build.AT_139, reference, "B0 failed"),
+        def field(pid, column, value, charge=None, sign="-"):            # one number in a row; sign "-" is an event of negative weight
+            def change(raw):
+                x = raw.decode().splitlines()
+                k = next(i for i, r in enumerate(x) if r[14:21].strip() == pid and r.split()[3] == (charge or r.split()[3])
+                         and (r.split()[4][0] == "-") == (sign == "-") and (sign != "0" or float(r.split()[4]) == 0))
+                old = list(re.finditer(r"\S+", x[k]))[column]
+                x[k] = x[k][:old.start()]+value.rjust(old.end()-old.start())+x[k][old.end():]
+                return ("\n".join(x)+"\n").encode()
+            return change
+        carbon, one = "work_gibuu_arr/task7/FinalEvents.dat", "carbon: 0 muon rows too many in an event, 1 numbers"
+        some = [field("902", 14, "nan")]                                # no direction can be drawn without the neutrino's energy
+        for name, change, text in ((carbon, field("101", 8, "inf"), one), (carbon, field("1", 8, "nan", "1"), one), (carbon, field("101", 4, "-inf"), one),
+                                   (carbon, some[0], one), (build.AT_135, reference, "135 MeV: not today's product"), (build.AT_139, reference, "B0 failed"),
                                    ("work_gibuu_arr/task7/FinalEvents.dat", second, "carbon: 1 muon rows too many"),
-                                   ("work_gibuu_arr/task7/FinalEvents.dat", nan, "carbon: 0 muon rows too many in an event, 2 numbers"),
+                                   ("work_gibuu_arr/task7/FinalEvents.dat", nan, "carbon: 0 muon rows too many in an event, 1 numbers"),
                                    ("/mp3c/prod/", second, "hydrogen: 1 muon rows too many"),
-                                   ("/mp3c/prod/", nan, "hydrogen: 0 muon rows too many in an event, 2 numbers")):
+                                   ("/mp3c/prod/", nan, "hydrogen: 0 muon rows too many in an event, 1 numbers")):
             p = w.at(next(x for x in w.names if name in x))
             raw = p.read_bytes()
             try:
@@ -392,12 +404,25 @@ class Reading(unittest.TestCase):
                 with self.subTest(name, text=text):
                     _, d = self.go(3)
                     self.assertTrue(any(text in x for x in d["faults"]), d["faults"])
-                    self.assertEqual((len(d["negative"]), len(d["at_135"]), "entries" in d, "hydrogen" in d), (9, 2, True, True))
+                    self.assertEqual((len(d["negative"]), len(d["at_135"]), "entries" in d, "hydrogen" in d), (2 if change in some else 9, 2, True, True))
                     if change is reference:
                         self.assertEqual(w.differing(d), [])
             finally:
                 p.unlink()
                 p.write_bytes(raw)
+
+        # numbers that nobody uses may be anything: a neutron's energy, the struck nucleon's, a hadron's momentum and place
+        p = w.at(next(x for x in w.names if carbon in x))
+        raw = p.read_bytes()
+        try:
+            p.unlink()
+            p.write_bytes(functools.reduce(lambda x, f: f(x), (field("1", 8, "nan", "0"), field("1", 8, "nan", "1", "0"), field("101", 9, "inf"),
+                                                               field("101", 5, "nan"), field("101", 14, "nan")), raw))
+            _, d = self.go(0)
+            self.assertEqual(w.differing(d), [])
+        finally:
+            p.unlink()
+            p.write_bytes(raw)
 
     def test_folder_that_stays(self):
         w = world()

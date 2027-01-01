@@ -94,7 +94,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SL=$HERE/read_remote.sh
-SL_SHA=b5c39b019ca9892f382055a595c4e6964db50058c5418a4393236adf628ab1ae
+SL_SHA=4376cd628eabc6f5ccec8e8c9f5a06386825fc73dbd32c9f43ec33df0d7e9609
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

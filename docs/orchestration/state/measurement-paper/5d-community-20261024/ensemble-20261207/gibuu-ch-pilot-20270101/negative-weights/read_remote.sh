@@ -250,7 +250,7 @@ put AS-NOW.json f7d7e303531db9bc781b879806f8336ef3fd32436865098fd2d24f7229191102
  ]
 }
 @@END-OF-SENT-FILE@@
-put negative_weights.py ea69f0ec2b40c07169b1f0b8c55ce2027d07be4316dd10af10383dc4d6fa0db0 <<'@@END-OF-SENT-FILE@@'
+put negative_weights.py 21df7cf3b27f768c52731c36ffa9d9222e4413cc8dbdcd6dbc94c01f3a001200 <<'@@END-OF-SENT-FILE@@'
 """The GiBUU carbon prediction of version 2 as it is now, and what the events with a negative weight add to it.
 
     negative_weights.py <folder with the sent files> [no other argument]
@@ -262,7 +262,7 @@ functions again with that one condition switched: `< 0` gives the negative event
 Checks, each a fault if it fails: the nine products of today are the files we have, bit for bit (AS-NOW.json); the numbers of
 events are those on record; the first file's negative events are those read on 1 January; `!= 0` is the sum of the other two in
 the two variants without a random direction, and the reader agrees there with the converter's own, switched in the same way; no
-event has two muon rows or a number that isn't finite.
+event has two muon rows, and every number that is used is finite.
 The same sum for the prediction with a charged-pion mass of 135 MeV, which the older joint tests use; there, today's cross
 section and squared weights are compared bit for bit. The nine products have 139.57 MeV.
 Nothing is made from the carbon files unless all 80 were read, in order and at their sums. Every other part stands on its own: if
@@ -316,12 +316,16 @@ def guarded(faults, what):
         faults.append(f"{what}: {type(exc).__name__}: {exc}")
 
 
-def odd_rows(d, weight=4):
-    """Rows that the readers would take silently: an event's second muon row, and a number that isn't finite. d's first three
-    columns are run, event and particle."""
-    muon = d[np.isin(d[:, 2], (901, 902, 903))]
-    return np.array([len(muon)-len(np.unique(muon[:, 0]*10_000_000+muon[:, 1])),
-                     np.count_nonzero(~np.isfinite(d[:, weight]))+np.count_nonzero(~np.isfinite(muon))])
+def odd_rows(d, whole=True):
+    """What the readers would take silently: an event's second muon row, and a number that isn't finite where they use it. d's
+    columns are FinalEvents.dat's, or if not whole only run, event, particle and weight."""
+    pid, w = d[:, 2], d[:, 4 if whole else 3]
+    muon = np.isin(pid, (901, 902, 903))
+    bad = np.count_nonzero(~np.isfinite(d[:, [0, 1, 2, 3, 4] if whole else [0, 1, 2, 3]]))
+    if whole:
+        seen = ~muon & (w != 0) & (((pid == 1) & (d[:, 3] == 1)) | ((pid == 101) & (np.abs(d[:, 3]) <= 1)) | (pid == 999))
+        bad += np.count_nonzero(~np.isfinite(d[muon][:, [8, 9, 10, 11, 14]]))+np.count_nonzero(~np.isfinite(d[seen, 8]))
+    return np.array([np.count_nonzero(muon)-len(np.unique(d[muon, 0]*10_000_000+d[muon, 1])), bad])
 
 
 class OneProcess:
@@ -407,6 +411,7 @@ def extra(R, run, pool, as_now, out):
         check(max(worst) < 1e-12 and np.array_equal(n, pn+nn), f"{what}: all events aren't the sum of both parts")
         return dict(largest_relative_difference=worst)
 
+    check(not pool.odd.any(), f"carbon: {pool.odd[0]} muon rows too many in an event, {pool.odd[1]} numbers that aren't finite")
     now, now_counts = {}, {}
     for var in R.variants(name):
         path = run.out/f"{name}_{var.name}.npz"
@@ -430,7 +435,8 @@ def extra(R, run, pool, as_now, out):
         *arrays, counts, cols = R.assemble(tag, parts, var, pools, {})
         return arrays, counts["main"], lambda: R.alignment(parts, cols, refs)["main"]
 
-    pools, minus, out["negative"] = None, {}, {}
+    gen = R.variants(name)[0]
+    pools, minus, out["negative"], out["as_without_direction"] = None, {}, {}, []
     with guarded(faults, "muon directions"):
         pools = run.load_pools()
     for var in R.variants(name):
@@ -441,12 +447,11 @@ def extra(R, run, pool, as_now, out):
             good_part(var.name, arrays, counts, -1, None)
             if var.seed is None:
                 minus[var.name] = arrays
-            else:
-                same = minus.get("gen" if var.w == "gen" else "wonly")
-                check(same is None or not np.array_equal(arrays[0], same[0]), f"{var.name}: as without a random direction")
+            elif np.array_equal(arrays[0], minus["gen" if var.w == "gen" else "wonly"][0]):
+                out["as_without_direction"].append(var.name)            # possible, so no fault: no event crossed an edge
             out["negative"][var.name] = dict(counts=counts, **sparse(*arrays))
 
-    gen, both, out["at_135"], out["sum_check"] = R.variants(name)[0], {}, {}, {}
+    both, out["at_135"], out["sum_check"] = {}, {}, {}
     for key, sign, like in (("as_now", 1, now_counts.get("gen")), ("negative", -1, out["negative"].get("gen", {}).get("counts"))):
         with guarded(faults, f"135 MeV, {key}"):
             arrays, counts, _ = made("> at 135" if key == "as_now" else "< at 135", gen)
@@ -475,7 +480,6 @@ def extra(R, run, pool, as_now, out):
         out["events"] = dict(all=events, positive=pool.positive, negative=negative)
         check((events, pool.positive) == (ON_RECORD["events"], ON_RECORD["positive"]), "other numbers of events than on record")
         check(events == pool.positive+negative, "events without a muon or with weight zero")
-        check(not pool.odd.any(), f"carbon: {pool.odd[0]} muon rows too many in an event, {pool.odd[1]} numbers that aren't finite")
     with guarded(faults, "entries"):
         out["entry_columns"] = ["file", *ENTRY, "eavail_135"]
         out["entries"] = [[i, *map(float, row)] for i, (r, o) in enumerate(zip(kept, pool.kept["< at 135"]))
@@ -491,7 +495,7 @@ def hydrogen(R, pins, out):
     for p in files:
         d = np.loadtxt(io.StringIO(inputs.read(p).decode("ascii")), comments="#", usecols=(0, 1, 2, 4))
         w = d[np.isin(d[:, 2], (901, 902, 903)), 3]
-        odd += odd_rows(d, 3)
+        odd += odd_rows(d, False)
         count["muon_rows"] += int(w.size)
         count["weight_zero"] += int((w == 0).sum())
         count["weight_negative"] += int((w < 0).sum())

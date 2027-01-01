@@ -23,7 +23,7 @@ Each is a fault (exit 3) if it fails. Nothing from a step with a fault is used b
 - All nine of today's files come out again bit for bit (`AS-NOW.json` holds the sums of their arrays).
 - At 135 MeV, today's cross section and squared weights come out again bit for bit. Its numbers of events aren't compared with the file; they have to be those at 139.57 MeV.
 - Every cell of the negative part is negative, and no event is without flux. At 135 MeV both parts are checked like this.
-- The numbers of events are those on record: 1,904,367 in all and 1,893,503 positive. None is without a muon, has weight zero, a second muon row or a number that isn't finite.
+- The numbers of events are those on record: 1,904,367 in all and 1,893,503 positive. None is without a muon, has weight zero or a second muon row, and every number that the calculation uses is finite.
 - The first file has the 150 negative events of 1 January, with the same sum.
 - In the two variants without a random muon direction (`gen`, `wonly`) and at 135 MeV, all events give the sum of both parts within 1e-12 for the cross section and the squared weights, and the numbers of events agree exactly. For `gen`, our reader also agrees with the original converter, switched in the same way.
 - Hydrogen: 1,529,523 muons, none with weight zero or below.
@@ -31,7 +31,7 @@ Each is a fault (exit 3) if it fails. Nothing from a step with a fault is used b
 
 The parts stand on their own: a changed pool, for example, takes only the variants with a random direction with it. The first fault in the list names the cause.
 
-In the seven other variants each event's muon direction is drawn at random. The negative events get their own random numbers, so today's events keep theirs, and the difference is the negative events alone.
+In the seven other variants each event's muon direction is drawn at random. The negative events get their own random numbers, so today's events keep theirs, and the difference is the negative events alone. If such a variant comes out the same as without a random direction, the step says so (`as_without_direction`). That isn't a fault, since a small turn needn't move an event over a bin edge.
 
 ## Reading and writing
 
