@@ -21,7 +21,8 @@ mkdir "$L/part-$K" || stop "part $K has been started before: a run is never cont
 [[ $STEP =~ ^(first|main)$ ]] || stop "no step $STEP"
 h=$(git -C "$D" rev-parse HEAD) && st=$(git -C "$D" status --porcelain --ignored --untracked-files=all) || stop "git"
 [ "$h" = "$C" ] && [ -z "$st" ] || stop "the clone is at $h, not clean at $C: $st"
-me=$(squeue -h -j "$SLURM_JOB_ID" -o '%j') || stop "squeue"
+# An array's last task has the whole array's number: squeue then answers once for each task that is left, always with the array's name.
+me=$(squeue -h -j "$SLURM_JOB_ID" -o '%j') && me=$(sort -u <<< "$me") || stop "squeue"
 [ "$me" = "fv2d_cover$STEP" ] || stop "this job is [$me], not fv2d_cover$STEP"
 sq=$(squeue -h -u josephrb -o '%j') || stop "squeue"
 for n in $FENCE; do ! grep -q "^$n" <<< "$sq" || stop "a job $n* is queued or running"; done
