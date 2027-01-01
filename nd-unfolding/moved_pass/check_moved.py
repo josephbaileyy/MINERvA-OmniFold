@@ -7,6 +7,7 @@ exception: the saved true E_avail was corrected to the charged pion's mass 139.5
 CONFIG: {"periods": ["1A", …], "bkg": "/…/bkg_dump.npz", "bank": {"Flux_0": "/…/Flux_0_bkgw.npy", …}, "shifted": {"Beam_Angle_X_0": "/…/lat_…_bkg.npz", …},
          "signal": "/…/of_inputs_5d_v2.npz", "counts": {"1A": [entries, background rows], …}, "sha256": {path: sum of each saved file}}      every sum is recorded; a saved file without its sum is refused
 The POT ratio is the one in bkg_dump.npz's own record.
+Each saved array must have the number format that its program writes (SAVED); another one is refused.
 The run periods' order in the saved file isn't assumed: each period's rows must be one block, and the blocks must fill the file. With only some of
 CONFIG's periods the report says "partial": then the rest of the file can't be compared.
 
@@ -14,14 +15,15 @@ CONFIG's periods the report says "partial": then the rest of the file can't be c
   marks     which rows may move, made again here from the true muon, the neutrino and the current; at least one in each period
   bkg       coordinates (float32) and weight x POT ratio (float64) of every background row in the reported range of the measured muon
   bank      the same rows' weight in each of the 175 variations, for the rows that may move (float32)
-  shifted   the ten shifted muon versions: the same as bkg, so no row can be missing
+  shifted   the ten shifted muon versions: the same as bkg, so no row can be missing; their coordinates are saved in float64 and compared unrounded.
+            If they differ, "apart" says whether the coordinates or the weights do, and between which limits saved over new weight lies. It still fails
   signal    the sampled signal rows found in the event file: measured and true coordinates, both weights
   new       what nobody saved before, for the rows that may move. The recoil energies: 1.17 (blob_all - fuzz) must be reco E_avail, and q0 + M must be
             sqrt(q3^2 + W^2) of the reco values where W > 0 (CVUniverse.h), both to 1e-9 GeV; all 18 are finite. Each row needs a finite true muon and a truth-mode weight
             wherever its reco-mode weight is finite. Only reported: how far the five blobs miss blob_all, and the rows in which q0 falls while the sum of the ten parts rises; rows without a finite true E_avail, q3 or W, and variations in which reco-mode over truth-mode weight isn't
             the central ratio. For flux and interaction it should be, because only detector corrections make the two differ
 
-It prints and writes counts only. Exit 0: everything agrees; 1: something doesn't; 2: refused."""
+It prints and writes counts only, and that ratio of weights. Exit 0: everything agrees; 1: something doesn't; 2: refused."""
 import hashlib
 import io
 import json
@@ -35,6 +37,11 @@ import numpy as np
 AXES = ("pt", "pz", "eavail", "q3", "W")
 RANGE = ((0.0, 4.5), (1.5, 60.0))
 EAVAIL_SCALE, NUCLEON, SAME_GEV = 1.17, (1.5 * 0.93956536 + 0.938272013) / 2.5, 1e-9      # CVUniverse.h: NewEavail, M_nucleon (GeV)
+
+# number formats in the saved files, from the programs that wrote them. The later steps for 139.57 MeV keep them
+SAVED = {"bkg": {"bkg_reco": "float32", "bkg_w": "float64"},                                             # s5c_dump_bkg.py
+         "shifted": {"bkg_reco": "float64", "bkg_w": "float64"},                                         # s5p_input_dumps.py, lateral(): not rounded
+         "signal": {"MCreco": "float32", "MCgen": "float32", "w_reco": "float64", "w_truth": "float64"}}  # nn_dump_inputs.py
 
 
 def stop(why):
@@ -55,6 +62,17 @@ def read(path, sums, pins):
             stop(f"{path} isn't the pinned file")
         fh.seek(0)
         return io.BytesIO(fh.read())
+
+
+
+def saved(kind, path, sums, pins):
+    """The arrays of a saved file that are compared, refused if one has another number format than its program writes."""
+    with np.load(read(path, sums, pins), allow_pickle=False) as z:
+        d = {k: z[k] for k in SAVED[kind]} | ({"meta": z["meta"]} if kind == "bkg" else {})
+    for k, want in SAVED[kind].items():
+        if d[k].dtype != want:
+            stop(f"{path}: {k} is {d[k].dtype}, not {want}")
+    return d
 
 
 def opened(path):
@@ -155,6 +173,20 @@ def blocks(files, saved, partial):
     return (at, None) if end == n else (None, f"{end} rows, but the saved file has {n}")
 
 
+
+def apart(new, old, partial):
+    """For a shifted version that differs: coordinates and weights each on its own. ``new``: {period: (coordinates, weights)}, ``old`` the same of the saved file."""
+    first, why = blocks({p: keys(*c.T) for p, (c, _) in new.items()}, keys(*old[0].T), partial)
+    out = {"coordinates": why or "agree", "weights": blocks({p: keys(w) for p, (_, w) in new.items()}, keys(old[1]), partial)[1] or "agree"}
+    if first:                                                    # the same rows: how do the weights differ?
+        a = np.concatenate([old[1][first[p]:first[p] + len(w)] for p, (_, w) in new.items()])
+        b = np.concatenate([w for _, w in new.values()])
+        out["weights_different"] = int((a != b).sum())
+        r = a[b != 0] / b[b != 0]
+        out["saved_over_new"] = [float(r.min()), float(r.max())] if len(r) else None
+    return out
+
+
 def check(cfg, files):
     if not files or not set(files) <= set(cfg["periods"]):
         stop(f"the periods are {cfg['periods']}, not {list(files)}")
@@ -170,9 +202,9 @@ def check(cfg, files):
         with open(path, "rb") as fh:
             sums[str(path)] = hashlib.file_digest(fh, "sha256").hexdigest()
 
-    with np.load(read(cfg["bkg"], sums, pins), allow_pickle=False) as z:
-        old = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])
-        record = json.loads(str(z["meta"]))["check"]
+    z = saved("bkg", cfg["bkg"], sums, pins)
+    old = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])
+    record = json.loads(str(z["meta"]))["check"]
     pot = record["data_pot"] / record["mc_pot"]
 
     # the background rows
@@ -255,28 +287,30 @@ def check(cfg, files):
         stop("the shifted versions of the files aren't those of the configuration")
     out["shifted"] = {}
     for u, n in enumerate(label):
-        with np.load(read(cfg["shifted"][n], sums, pins), allow_pickle=False) as z:
-            saved = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])
-        new = {}
+        z = saved("shifted", cfg["shifted"][n], sums, pins)
+        old = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])
+        new, both = {}, {}
         for p in periods:
             m = (lat[p]["u"] == u) & kept(lat[p])
-            new[p] = keys(*(f32(lat[p][f"reco_{a}"][m]) for a in AXES), lat[p]["w_reco"][m] * pot)
-        first, why = blocks(new, saved, partial)
-        out["shifted"][n] = {"rows": len(saved), "new_rows": sum(map(len, new.values())), "first_row": first,
+            both[p] = np.column_stack([lat[p][f"reco_{a}"][m] for a in AXES]), lat[p]["w_reco"][m] * pot
+            new[p] = keys(*both[p][0].T, both[p][1])
+        first, why = blocks(new, old, partial)
+        out["shifted"][n] = {"rows": len(old), "new_rows": sum(map(len, new.values())), "first_row": first,
                              "may_move": int(sum(((lat[p]["u"] == u) & (lat[p]["may_move"] == 1)).sum() for p in periods))}
         if why:
+            out["shifted"][n]["apart"] = apart(both, (z["bkg_reco"], z["bkg_w"]), partial)
             bad.append(f"shifted: {n}: {why}")
 
     # the sample of signal rows
     s = {p: tree(files[p], "sig", [*(f"{x}_{a}" for x in ("reco", "true") for a in AXES), "w_reco", "w_truth"]) for p in order}
     col = lambda k: np.concatenate([s[p][k] for p in order])
     inside = np.concatenate([kept(s[p]) for p in order])
-    with np.load(read(cfg["signal"], sums, pins), allow_pickle=False) as z:
-        gen = z["MCgen"]
-        saved = keys(*z["MCreco"].T, *np.delete(gen, 2, 1).T, z["w_reco"], z["w_truth"])
-        saved_ea = gen[:, 2]
+    z = saved("signal", cfg["signal"], sums, pins)
+    gen = z["MCgen"]
+    old = keys(*z["MCreco"].T, *np.delete(gen, 2, 1).T, z["w_reco"], z["w_truth"])
+    saved_ea = gen[:, 2]
     want = keys(*(f32(col(f"{x}_{a}")[inside]) for x in ("reco", "true") for a in AXES if (x, a) != ("true", "eavail")), *((col(k)[inside] * pot) for k in ("w_reco", "w_truth")))
-    place = in_order(want, saved)
+    place = in_order(want, old)
     lost = int((place < 0).sum())
     a, b = f32(col("true_eavail")[inside])[place >= 0], saved_ea[place[place >= 0]]
     near = (a == np.nextafter(b, f32(np.inf))) | (a == np.nextafter(b, f32(-np.inf)))

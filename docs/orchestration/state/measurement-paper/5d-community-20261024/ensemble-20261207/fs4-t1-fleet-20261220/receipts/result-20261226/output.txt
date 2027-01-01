@@ -1,0 +1,29 @@
+control spreads equal T0's: True
+control RMS and MAX equal T0's at 17 of 17 ; T0 has besides: ['A7_mnvtune']
+g3b equals T0's: True True
+RMS floor must lie in [0.000105459, 0.000582256]
+truth                dRMS     floor       dMAX     floor cell grade report  settled without products
+A7_genie_cv      0.000168    0.0004    0.00104   0.00128   10 ok    True   no worse, if MAX's cell is right
+A7_genie_mec    -0.000326  0.000418     -2e-05   0.00172   13 ok    True   no worse, if MAX's cell is right
+A7_gibuu         0.000174   0.00046    0.00189   0.00176    2 WORSE False  worse if MAX's cell is right
+A7_nuwro          0.00105   0.00051  -0.000264   0.00227    7 WORSE False  worse, for any floor
+P1g              -0.00149  0.000367   -0.00242   0.00128   10 ok    True   no worse, if MAX's cell is right
+P1r             -0.000555  0.000381  -0.000921   0.00128   10 ok    True   no worse, if MAX's cell is right
+P2g              0.000182  0.000551   0.000957   0.00227    7 ok    True   no worse, if MAX's cell is right
+P2r             -0.000216  0.000536   -0.00101   0.00233    3 ok    True   no worse, if MAX's cell is right
+P3g              7.12e-05   0.00038   0.000592   0.00128   10 ok    True   no worse, if MAX's cell is right
+P3r             -7.83e-06  0.000494   1.04e-05   0.00227    7 ok    True   no worse, if MAX's cell is right
+W1              -0.000546  0.000388    -0.0012   0.00128   10 ok    True   no worse, if MAX's cell is right
+W2              -8.26e-05   0.00041   -0.00015   0.00128   15 ok    True   no worse, if MAX's cell is right
+W3               0.000175  0.000384   0.000893   0.00128   10 ok    True   no worse, if MAX's cell is right
+closure_nuwro    0.000304  0.000515    0.00161   0.00233    3 ok    True   no worse, if MAX's cell is right
+nominal          6.09e-05  0.000375   0.000212   0.00172   13 ok    True   no worse, if MAX's cell is right
+q3              -0.000233  0.000441  -0.000302   0.00128   15 ok    True   no worse, if MAX's cell is right
+stage0c_gibuu    0.000518  0.000413    0.00137   0.00176    2 WORSE False  needs the per-cell values
+worse at ['A7_gibuu', 'A7_nuwro', 'stage0c_gibuu'] ; same as report: True ; truths 17
+(c) within 0.2: [('J98', 0.1004), ('J161', 0.0821), ('EW9', 0.1534)]
+over: [('J85', 0.4583), ('J88', 0.5321), ('J89', 0.4743), ('J90', 0.2604), ('J91', 2.8349), ('J93', 1.3158), ('J94', 0.5814), ('J97', 0.9147), ('J106', 0.8388), ('J107', 0.2057), ('total_integrated', 0.6185), ('EW33', 0.8126), ('EW40', 1.0349), ('EW15', 0.6586), ('J80', 0.2064), ('EW21', 0.7311), ('EW22', 0.736), ('EW16', 0.7291), ('EW10', 0.2876)] 19 of 22
+ratios equal the report's: True ; list equal: True
+stability products 52 different arrays: 1 different files: 52 jitter seeds 52
+s_c all zero: True
+(a) FAIL (b) as reported PASS (c) FAIL -> G4-FAIL-A ; report: G4-FAIL-A / C1 stops

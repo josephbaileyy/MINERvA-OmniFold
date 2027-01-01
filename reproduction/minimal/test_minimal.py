@@ -309,6 +309,16 @@ class Strangers(unittest.TestCase):
             self.assertEqual(foreign, [])
             self.assertEqual(run_case.unlisted_files(opened, d / "export", {"a"}), ["b"])
 
+    def test_the_checks_own_files_inside_the_folder_are_not_unlisted(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t).resolve()
+            (d / "small_case").mkdir()
+            for f in ("small_case/make_inputs.py", "b"):
+                (d / f).touch()
+            opened = {str(d / "small_case/make_inputs.py"), str(d / "b")}
+            self.assertEqual(run_case.unlisted_files(opened, d, set(), d / "small_case"), ["b"])
+            self.assertEqual(run_case.unlisted_files(opened, d, set(), d / "elsewhere"), ["b", "small_case/make_inputs.py"])
+
 
 class SmallCase(unittest.TestCase):
     def setUp(self):

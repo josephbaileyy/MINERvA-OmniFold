@@ -1,9 +1,11 @@
 # GENIE's two pion variations at 139.57 MeV
 
-By limitation-resolver, 26 December 2026. **State: written and tested on stand-ins, not run.** It authorizes nothing: each connection needs its own signed GO and cov2d's window.
+By limitation-resolver, 26 December 2026. **State (1 January 2027): has run once (job 64291711), and its GOs are used up.** The rule below holds. Another run would need its own signed GO and cov2d's window.
 
 **CITABLE FOR:** what the job calculates, and the rule fixed before it.
-**NOT CITABLE FOR:** any shift.
+**NOT CITABLE FOR:** the shifts themselves. They are in [`../RESULT-20270101.md`](../RESULT-20270101.md).
+
+**Result:** at 139.57 MeV the largest shifts are 0.75% (`FrInel_pi`) and 0.79% (`FrAbs_pi`), each below 1% with two statistical errors added. eav139 confirmed both on 1 January 2027 with a program of its own, starting from the job's sums.
 
 **Why:** the note says that GENIE's variations of pion rescattering in the nucleus (`FrInel_pi`) and of pion absorption (`FrAbs_pi`) change dσ/dE_avail by less than a percent, with 0.74% and 0.82% as the largest shifts. Both were calculated with 135 MeV subtracted per charged pion. Version 2 subtracts 139.57 MeV.
 
@@ -26,7 +28,7 @@ One job, `pionfsi`, on one CPU node of m5425 for at most 30 minutes (0.5 node-ho
 
 **What a shift is:** a bin's share of all charged-current events with the variation's weights, over its share without them, minus 1. The variations move energy between particles and leave the total cross section alone, so this is the shift of dσ/dE_avail.
 
-**What it reads on scratch:** one file, GENIE's reduced cross-section table `gxspl_CH.xml.gz`, copied without changing its access time. If it's gone, the login step stops, and the table is made again in a step of its own.
+**What it reads besides its clone:** one file, GENIE's reduced cross-section table `gxspl_CH.xml.gz`, from the permanent copy that cov2d made on 29 December, because NERSC may delete the file on scratch. The job copies it without changing its access time and stops if its sum isn't the recorded one. If it's gone, the login step stops.
 
 **Expected time:** about 10 minutes. From the first runs: 2 ms per event for making it, 4 ms per event and variation for the weights. GENIE is stopped 24 minutes after the start in any case.
 

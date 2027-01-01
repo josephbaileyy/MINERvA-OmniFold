@@ -54,7 +54,8 @@ take 2.7 GB.
 | the measurement and its limits | the analysis note: [START_HERE.md](START_HERE.md) shows where its text, figures and numbers are |
 | a number | [VALIDATION_LEDGER.md](VALIDATION_LEDGER.md), then the record it cites. It doesn't hold the numbers of version 1.0; for those see [START_HERE.md](START_HERE.md) |
 | which program made which result | [the repository map](docs/REPOSITORY_MAP.md#which-program-made-which-result) |
-| the folders, the setup and the full chain | [docs/REPOSITORY_MAP.md](docs/REPOSITORY_MAP.md) |
+| what each folder is for | [docs/REPOSITORY_MAP.md](docs/REPOSITORY_MAP.md) |
+| the setup and the full chain | [docs/REPOSITORY_DETAILS.md](docs/REPOSITORY_DETAILS.md) |
 | to replay the tests of event generators (at NERSC only, on files that aren't in the repository) | [reproduction/s5p/README.md](reproduction/s5p/README.md) |
 | to work here as an AI agent | [AGENTS.md](AGENTS.md) |
 

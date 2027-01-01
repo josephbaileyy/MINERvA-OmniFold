@@ -1,0 +1,103 @@
+--- a/runEventLoopOmniFold.cpp
++++ b/runEventLoopOmniFold.cpp
+@@ -39,6 +39,7 @@
+ 
+ //Includes from this package
+ #include "event/CVUniverse.h"
++#include "event/C6aColumns.h"
+ #include "event/MichelEvent.h"
+ #include "systematics/Systematics.h"
+ #include "cuts/MaxPzMu.h"
+@@ -68,6 +69,7 @@
+ #include "PlotUtils/LowRecoil2p2hReweighter.h"
+ #include "PlotUtils/RPAReweighter.h"
+ #include "PlotUtils/MINOSEfficiencyReweighter.h"
++#include "PlotUtils/GeantNeutronCVReweighter.h"
+ #pragma GCC diagnostic pop
+ 
+ //ROOT includes
+@@ -1104,6 +1106,13 @@
+               << nLatReco  << " lateral reco with shifted pT/pz).\n";
+   }
+ 
++  // MNV101_C6A: extra columns c6a_* (event/C6aColumns.h). Off by default; then the file is unchanged.
++  const bool dumpC6a = (getenv("MNV101_C6A") != nullptr);
++  c6a::Values c6aValues;
++  c6aValues.Reset();
++  if(dumpC6a) c6a::Attach(out, c6aValues);
++  const PlotUtils::GeantNeutronCVReweighter<CVUniverse, MichelEvent> c6aNeutronCV;   // for the column W_total only, never part of the model
++
+   std::cout << "Starting unbinned MC selected-signal-reco loop (reco tree)...\n";
+   const int nEntries = reco->GetEntries();
+ 
+@@ -1293,6 +1302,12 @@
+         id_subrun = recoCV->GetInt("mc_subrun");
+         id_nth    = recoCV->GetInt("mc_nthEvtInFile");
+       }
++      if(dumpC6a)
++      {
++        // Reco mode, central universe, entry i: the state that the weights above were read in.
++        CVUniverse::SetTruth(false);
++        if(passesReco) c6a::Compute(*recoCV, c6a::WeightOrUnset(c6aNeutronCV, *recoCV, evt), c6aValues); else c6aValues.Reset();
++      }
+       out->Fill();
+       if(outRecoIDs) outRecoIDs->insert(key);
+     }
+@@ -1433,6 +1448,13 @@
+               << " lateral with shifted reco pT/pz).\n";
+   }
+ 
++  // MNV101_C6A: extra columns c6a_* (event/C6aColumns.h). Off by default; then the file is unchanged.
++  const bool dumpC6a = (getenv("MNV101_C6A") != nullptr);
++  c6a::Values c6aValues;
++  c6aValues.Reset();
++  if(dumpC6a) c6a::Attach(out, c6aValues);
++  const PlotUtils::GeantNeutronCVReweighter<CVUniverse, MichelEvent> c6aNeutronCV;   // for the column W_total only, never part of the model
++
+   std::cout << "Starting unbinned MC background reco loop...\n";
+   const int nEntries = reco->GetEntries();
+   for(int i = 0; i < nEntries; ++i)
+@@ -1513,6 +1535,7 @@
+       id_subrun = recoCV->GetInt("mc_subrun");
+       id_nth    = recoCV->GetInt("mc_nthEvtInFile");
+     }
++    if(dumpC6a) c6a::Compute(*recoCV, c6a::WeightOrUnset(c6aNeutronCV, *recoCV, cvEvent), c6aValues);
+     out->Fill();
+   }
+   std::cout << "Finished unbinned MC background reco loop.\n";
+@@ -1776,6 +1799,15 @@
+                  "universe maps would not be constructed.\n";
+     return badCmdLine;
+   }
++  // The c6a_* columns belong to the central universe and to reconstructed events only.
++  const bool c6aPass = (getenv("MNV101_C6A") != nullptr);
++  if(c6aPass && (activeUniverse.enabled || !doSystematics || getenv("MNV101_TRUTH_ONLY") != nullptr ||
++                 getenv("MNV101_DISABLE_TRUTH_MISSES") == nullptr))
++  {
++    std::cerr << "MNV101_C6A needs MNV101_DISABLE_TRUTH_MISSES, and neither MNV101_ACTIVE_UNIVERSE, "
++                 "MNV101_SKIP_SYST, nor MNV101_TRUTH_ONLY.\n";
++    return badCmdLine;
++  }
+   if(!doSystematics){
+     std::cout << "Skipping systematics loops (CV-only output) because MNV101_SKIP_SYST is set.\n";
+     PlotUtils::MinervaUniverse::SetNFluxUniverses(2);
+@@ -1965,7 +1997,8 @@
+         options.m_truth, truthCV, mycuts, model, tuneComponents, mcTruthTree,
+         !truthOnly ? &truthDenomIDs : nullptr,
+         appendTruthMisses ? &truthDenomCache : nullptr,
+-        &truth_bands, comparisonTruthCV, &activeMigrationCounts);
++        c6aPass ? nullptr : &truth_bands,   // C6A: no extra weights per true event, they aren't used and cost time
++        comparisonTruthCV, &activeMigrationCounts);
+ 
+     if(!truthOnly)
+     {
+@@ -1984,7 +2017,8 @@
+     {
+       LoopAndFillUnbinnedMCBackground(options.m_mc, recoCV, mycuts, model, mcBkgTree,
+                                       &error_bands);
+-      LoopAndFillUnbinnedData(options.m_data, data_universe, mycuts, dataTree);
++      if(c6aPass) std::cout << "MNV101_C6A set: data loop skipped.\n";
++      else LoopAndFillUnbinnedData(options.m_data, data_universe, mycuts, dataTree);
+     }
+     else
+     {

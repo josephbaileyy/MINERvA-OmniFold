@@ -1,0 +1,226 @@
+{
+ "schema": "science-new2d/1",
+ "status": "PRELIMINARY, closed",
+ "program_sha256": "aa47fd07d6a570fe4b35548df949b4041da361278b7401fb6c1804dac7c1a849",
+ "side_sha256": "273309fe66ae1b3cdadb34283c25120fa04e1f3c42e30594c9d051e314e65bd9",
+ "controls": "A to E passed",
+ "earlier": {
+  "bins over 2 and 3 statistical errors [bins, share of the counts in %]": [
+   [
+    36,
+    19.4
+   ],
+   [
+    12,
+    5.6
+   ]
+  ],
+  "bins over half and over the whole of version 2's uncertainty": {
+   "with": [
+    [
+     34,
+     2.5
+    ],
+    [
+     14,
+     0.4
+    ]
+   ],
+   "without": [
+    [
+     35,
+     2.8
+    ],
+    [
+     15,
+     0.5
+    ]
+   ]
+  },
+  "G, with the data's statistics alone": [
+   3.389,
+   4.322
+  ],
+  "limit for a fit, for a misfit": [
+   1.296,
+   2
+  ],
+  "reads": "doesn't fit",
+  "counts over fold": 0.99999,
+  "rows and columns above their own limit": [
+   "pT 0.15-0.25",
+   "pT 0.55-0.7",
+   "pT 0.7-0.85",
+   "pT 1-1.25",
+   "pT 1.25-1.5",
+   "pT 1.5-2.5",
+   "pT 2.5-4.5",
+   "p|| 2-2.5",
+   "p|| 3-3.5",
+   "p|| 4-4.5",
+   "p|| 4.5-5",
+   "p|| 5-6",
+   "p|| 6-7",
+   "p|| 20-40",
+   "p|| 40-60"
+  ],
+  "regions, counts over fold - 1 in %": {
+   "pT < 0.075, p|| 5-10": -3.06,
+   "pT > 1, p|| 3-4.5": 1.21,
+   "p|| 20-40": -1.83,
+   "p|| 40-60": 14.76
+  },
+  "smooth part Q": {
+   "Q": 13.2,
+   "data statistics alone": 18.2,
+   "reads": "fits",
+   "fitted change of the fold at the ends, %": {
+    "p||": 0.45,
+    "pT": 0.07,
+    "p||^2": 0.73,
+    "p|| pT": -0.15,
+    "pT^2": -0.26
+   }
+  },
+  "smooth distance from the summed result and from IBU": {
+   "summed, separate 2D": 168.4,
+   "separate 2D, IBU": 12.4,
+   "summed: own, average weights (hadronic mix)": 55.0,
+   "summed: average weights, T1a (inside a bin)": 2.1
+  },
+  "smooth reading": {
+   "summed": "method: learner, background removal or missed-event correction; at least half of the smooth difference from the 2D result goes with it",
+   "separate 2D": "the two don't differ enough in a smooth way to tell"
+  },
+  "alpha_s of the summed result (0 = at the summed, 1 = at the separate 2D), its error": {
+   "summed": [
+    0.888,
+    0.077
+   ],
+   "summed, own weights": [
+    0.894,
+    0.092
+   ],
+   "summed, average weights": [
+    0.869,
+    0.075
+   ]
+  },
+  "D from the summed result": [
+   4.312,
+   "can be told apart"
+  ]
+ },
+ "new": {
+  "bins over 2 and 3 statistical errors [bins, share of the counts in %]": [
+   [
+    39,
+    20.0
+   ],
+   [
+    13,
+    6.6
+   ]
+  ],
+  "bins over half and over the whole of version 2's uncertainty": {
+   "with": [
+    [
+     34,
+     2.8
+    ],
+    [
+     14,
+     0.4
+    ]
+   ],
+   "without": [
+    [
+     35,
+     2.8
+    ],
+    [
+     14,
+     0.4
+    ]
+   ]
+  },
+  "G, with the data's statistics alone": [
+   3.421,
+   4.359
+  ],
+  "limit for a fit, for a misfit": [
+   1.296,
+   2
+  ],
+  "reads": "doesn't fit",
+  "counts over fold": 0.99995,
+  "rows and columns above their own limit": [
+   "pT 0.15-0.25",
+   "pT 0.55-0.7",
+   "pT 0.7-0.85",
+   "pT 1-1.25",
+   "pT 1.25-1.5",
+   "pT 1.5-2.5",
+   "pT 2.5-4.5",
+   "p|| 2-2.5",
+   "p|| 2.5-3",
+   "p|| 3-3.5",
+   "p|| 4-4.5",
+   "p|| 4.5-5",
+   "p|| 5-6",
+   "p|| 6-7",
+   "p|| 20-40",
+   "p|| 40-60"
+  ],
+  "regions, counts over fold - 1 in %": {
+   "pT < 0.075, p|| 5-10": -2.66,
+   "pT > 1, p|| 3-4.5": 1.22,
+   "p|| 20-40": -1.85,
+   "p|| 40-60": 14.48
+  },
+  "smooth part Q": {
+   "Q": 11.9,
+   "data statistics alone": 16.6,
+   "reads": "fits",
+   "fitted change of the fold at the ends, %": {
+    "p||": 0.41,
+    "pT": 0.09,
+    "p||^2": 0.69,
+    "p|| pT": -0.12,
+    "pT^2": -0.22
+   }
+  },
+  "smooth distance from the summed result and from IBU": {
+   "summed, separate 2D": 169.1,
+   "separate 2D, IBU": 11.2,
+   "summed: own, average weights (hadronic mix)": 55.0,
+   "summed: average weights, T1a (inside a bin)": 2.1
+  },
+  "smooth reading": {
+   "summed": "method: learner, background removal or missed-event correction; at least half of the smooth difference from the 2D result goes with it",
+   "separate 2D": "the two don't differ enough in a smooth way to tell"
+  },
+  "alpha_s of the summed result (0 = at the summed, 1 = at the separate 2D), its error": {
+   "summed": [
+    0.89,
+    0.077
+   ],
+   "summed, own weights": [
+    0.897,
+    0.092
+   ],
+   "summed, average weights": [
+    0.872,
+    0.075
+   ]
+  },
+  "D from the summed result": [
+   4.341,
+   "can be told apart"
+  ]
+ },
+ "IBU and summed, unchanged": {
+  "IBU": 0.511,
+  "summed, own weights": 8.979
+ }
+}
