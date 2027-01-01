@@ -1,9 +1,11 @@
 # GENIE's two pion variations at 139.57 MeV
 
-By limitation-resolver, 26 December 2026. **State (31 December): written and tested on stand-ins, not run.** It authorizes nothing: each connection needs its own signed GO and cov2d's window.
+By limitation-resolver, 26 December 2026. **State (1 January 2027): has run once (job 64291711), and its GOs are used up.** The rule below holds. Another run would need its own signed GO and cov2d's window.
 
 **CITABLE FOR:** what the job calculates, and the rule fixed before it.
-**NOT CITABLE FOR:** any shift.
+**NOT CITABLE FOR:** the shifts themselves. They are in [`../RESULT-20270101.md`](../RESULT-20270101.md).
+
+**Result:** at 139.57 MeV the largest shifts are 0.75% (`FrInel_pi`) and 0.79% (`FrAbs_pi`), each below 1% with two statistical errors added. eav139 confirmed both on 1 January 2027 with a program of its own, starting from the job's sums.
 
 **Why:** the note says that GENIE's variations of pion rescattering in the nucleus (`FrInel_pi`) and of pion absorption (`FrAbs_pi`) change dσ/dE_avail by less than a percent, with 0.74% and 0.82% as the largest shifts. Both were calculated with 135 MeV subtracted per charged pion. Version 2 subtracts 139.57 MeV.
 
