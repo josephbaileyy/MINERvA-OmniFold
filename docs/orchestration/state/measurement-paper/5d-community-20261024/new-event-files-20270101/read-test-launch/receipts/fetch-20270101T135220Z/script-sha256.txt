@@ -1,0 +1,1 @@
+e03259c4c1681d561953d5c9c6fdc463214e7a98bb34bd184cb83e4be9f38344  /home/agent/eav139-newread-20270101/docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/fetch_remote.sh (sent as its verified snapshot)
