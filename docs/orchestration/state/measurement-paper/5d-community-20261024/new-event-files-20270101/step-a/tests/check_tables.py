@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The tables against the made-up files, calculated again from the files' own columns: check_tables.py W FILES.tsv STORETOP.  Names and units as in STEP-A-COUNTING-3.md."""
+"""The tables against the made-up files, calculated again from the files' own columns: check_tables.py W FILES.tsv STORETOP.  Names and units as in STEP-A-COUNTING-4.md."""
 import hashlib
 import json
 import sys
@@ -59,7 +59,7 @@ for name, version, sample, period, run, size, path, use in rows:
     m = json.loads(str(z["meta"]))
     assert set(m) == {"source_name", "source_bytes", "version", "sample", "period", "rows_read", "rows_written", "nan_counts", "program_sha256", "cuts"}
     assert (m["source_name"], m["version"], m["sample"], m["period"]) == (path.rsplit("/", 1)[1], version, sample, period) and m["source_bytes"] == Path(path if version == "old" else store + path).stat().st_size
-    assert m["rows_written"] == {"frag": len(z["frag_run"]), "ref": len(refs), "rec": len(v)} and m["rows_read"] == {**m["rows_written"], "ref": len(refs) if mc else len(v)} and m["cuts"] == ["cut_" + c for c in CUTS]
+    assert m["rows_written"] == {"frag": len(z["frag_run"]), "ref": len(refs), "rec": len(v)} and m["rows_read"] == m["rows_written"] and m["cuts"] == CUTS and all("rec_cut_" + c in z for c in m["cuts"])
     assert m["nan_counts"]["rec_ann_x"] == np.isnan(ann[:, 0]).sum() and m["nan_counts"].get("ref_true_q3", 0) == (np.isnan(t["mc_d"]).sum() if mc else 0)
     full = list(zip(*(g[c].tolist() for c in ("run", "subrun", "event", "slice"))))
     assert counts[name]["doubled_keys"] == {"ref": len(refs) - len(set(refs)), "rec": len(full) - len(set(full))} and {k: counts[name][k] for k in m} == m and counts[name]["file_pot"] == float(z["file_pot"])

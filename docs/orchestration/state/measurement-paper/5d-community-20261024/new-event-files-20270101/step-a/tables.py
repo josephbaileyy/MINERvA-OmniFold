@@ -79,7 +79,7 @@ def agree(a):
 
 
 def sound(name, sample, cols, pot):
-    """What both comparison programs need (STEP-A-COUNTING-3.md, section 1): exactly these columns, each group of one length, and a use that fits the selection."""
+    """What both comparison programs need (STEP-A-COUNTING-4.md, section 1): exactly these columns, each group of one length, and a use that fits the selection."""
     want = {**TYPES, **(MC_TYPES if sample == "mc" else {})}
     if set(cols) != set(want):
         stop(f"{name}: missing or unknown columns {sorted(set(cols) ^ set(want))}", "other-columns")
@@ -120,13 +120,13 @@ def make(root, files, version, period, out, log, program):
                 else:                                             # every gate with a reconstructed event, once, in the order of the file; the files have no list of empty gates
                     ids = np.stack([rec[c] for c in INTS], 1)
                     first = np.sort(np.unique(ids, axis=0, return_index=True)[1]) if len(ids) else np.zeros(0, int)
-                    ref, n2 = {c: rec[c][first] for c in INTS}, n
+                    ref, n2 = {c: rec[c][first] for c in INTS}, len(first)      # the list of gates is made from the rows here, so this number can't show a loss; the check on rec does
                 pairs = np.unique(np.concatenate([np.stack([x["run"], x["subrun"]], 1) for x in (ref, rec)]), axis=0)
                 cols = {"frag_run": pairs[:, 0], "frag_subrun": pairs[:, 1], "frag_pot": np.full(len(pairs), np.nan), **{"ref_" + k: v for k, v in ref.items()}, **{"rec_" + k: v for k, v in rec.items()}}
                 doubled = {g: int(len(k) - len(np.unique(k, axis=0))) for g, k in (("ref", np.stack([ref[c] for c in INTS], 1)), ("rec", np.stack([rec[c] for c in INTS + ["slice"]], 1)))}
                 meta = {"source_name": os.path.basename(r["path"]), "source_bytes": int(r["bytes"]) or os.stat(r["path"]).st_size, "version": version, "sample": sample, "period": period,
                         "rows_read": {"frag": len(pairs), "ref": n2, "rec": n}, "rows_written": {"frag": len(pairs), "ref": len(ref["run"]), "rec": len(rec["run"])},
-                        "nan_counts": {k: int(np.isnan(v).sum()) for k, v in cols.items() if v.dtype == np.float64}, "program_sha256": program, "cuts": ["cut_" + c for c in CUTS]}
+                        "nan_counts": {k: int(np.isnan(v).sum()) for k, v in cols.items() if v.dtype == np.float64}, "program_sha256": program, "cuts": CUTS}
                 sound(r["name"], sample, cols, pot)
                 to = Path(out, r["use"], r["name"] + ".npz")
                 with open(to, "xb") as fh:

@@ -70,7 +70,7 @@ FAULTS = [
     (T, '(cols["rec_slice"] < -1)', '(cols["rec_slice"] < -2)', "small"),
     (T, '(cols["rec_slice"] < -1)', '(cols["rec_slice"] < 0)', "small"),
     (T, '                sound(r["name"], sample, cols, pot)\n', "", "no weight"),
-    (T, '"rows_read": {"frag": len(pairs), ', '"rows_read": {', "good"),
+    (T, '"rows_read": {"frag": len(pairs), ', '"rows_read": {', "good"), (T, '"cuts": CUTS}', '"cuts": ["cut_" + c for c in CUTS]}', "good"), (T, "for c in INTS}, len(first) ", "for c in INTS}, n "  , "good"),
     (J, "cp \"$PKG/StepATables.h\" \"$T/src/event/\"", "cp \"$PKG/noatime.c\" \"$T/src/event/StepATables.h\"", "good"),
     (J, 'LD_PRELOAD="$T/noatime.so" ', "", "good"),
     (J, '[ "$size" = "$3" ] ||', "true ||", "other size"),

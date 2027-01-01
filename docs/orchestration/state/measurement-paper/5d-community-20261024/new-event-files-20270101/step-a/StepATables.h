@@ -1,5 +1,5 @@
 // StepATables: every row of the event files with what version 2's selection sees, cut by cut (steps 0 and A of the rerun on MINERvA's new event files).
-// Names, units, and groups: hub/new-event-files-20270101/STEP-A-COUNTING-3.md, section 1. tables.py turns the output into one .npz per event file.
+// Names, units, and groups: hub/new-event-files-20270101/STEP-A-COUNTING-4.md, section 1. tables.py turns the output into one .npz per event file.
 //
 // Nothing is calculated anew here: cuts, weights, and quantities are the calls that runEventLoopOmniFold.cpp makes itself, in the same state (truth or reco mode).
 // Exceptions, because version 2 has no function for them: the volume cut with each of the two vertices, and the energies that are read straight from the file.

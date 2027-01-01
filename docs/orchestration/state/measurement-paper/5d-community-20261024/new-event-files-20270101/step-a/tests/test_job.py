@@ -31,8 +31,13 @@ run = lambda *a, **k: subprocess.run([str(x) for x in a], check=True, capture_ou
 KEEP = {"old_data_1L_0", "old_data_1L_1", "old_data_1L_2", "new_data_1L_0", "new_data_1L_1", "new_data_1L_2", "old_mc_1L_0", "old_mc_1L_1", "new_mc_1L_0", "new_mc_1L_1",
         "old_data_1A_0", "old_data_1A_1", "old_data_1A_7", "new_data_1A_0", "new_data_1A_1", "old_mc_1A_0", "new_mc_1A_0"}
 
+REST = "1B 1C 1D 1E 1F 1G 1M 1N 1O 1P".split()
+MORE = {f"{v}_{s}_{p}_0" for v in ("old", "new") for s in ("data", "mc") for p in REST}      # only in the case "all periods"; there the two files without events are left out
+NOT_THERE = {"old_data_1A_1", "new_data_1A_1"}
+
 CASES = {                                 # name: (settings for the event program, edits of the job, something done before)
     "good": ({}, {}, None),
+    "all periods": ({}, {}, None),
     "weight": ({"FAKE_WEIGHT": "1"}, {}, None),
     "truth": ({"FAKE_TRUTH": "1"}, {}, None),
     "data": ({"FAKE_DATA": "1"}, {}, None),
@@ -71,7 +76,7 @@ class Job(unittest.TestCase):
         cls.d = Path(tempfile.mkdtemp(dir="/dev/shm", prefix="stepa-test-"))
         cls.addClassCleanup(shutil.rmtree, cls.d)
         cls.env = {**{k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "MNV101_", "GIT_", "PYTHON", "FAKE_"))}, "PATH": f"{ROOT}/bin:{os.environ['PATH']}", "ROOTSYS": ROOT}
-        cls.rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines() if ln.split("\t")[0] in KEEP]
+        cls.rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines() if ln.split("\t")[0] in KEEP | MORE]
         cls.old = "/pscratch/sd/j/josephrb"
         (cls.d / "files.tsv").write_text("".join("\t".join([*r[:6], r[6].replace(cls.old, "") if r[1] == "old" else r[6], r[7]]) + "\n" for r in cls.rows))
         (cls.d / "root").mkdir()
@@ -120,8 +125,10 @@ class Job(unittest.TestCase):
         if before == "missing":
             next(ours.rglob(next(r[6].rsplit("/", 1)[1] for r in cls.rows if r[0] == "old_data_1A_7"))).unlink()
         size = lambda p: (cls.d / f"root{p}").stat().st_size
-        out = []
+        out, every = [], name == "all periods"
         for r in cls.rows:
+            if r[0] in (NOT_THERE if every else MORE):
+                continue
             if r[1] == "old":
                 r = [*r[:6], r[6].replace(cls.old, str(ps)), r[7]]
             else:
@@ -163,7 +170,7 @@ class Job(unittest.TestCase):
             blk, n = re.subn(rf"^{k}=(\"[^\"]*\"|\S+)", lambda _: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
         t = t[:a] + blk + t[b:]
-        for x, y in {**edits, 'REST="1A 1B 1C 1D 1E 1F 1G 1M 1N 1O 1P"': 'REST="1A"', "timeout 120 xrdfs \"${d%/}\"": "timeout 5 xrdfs \"${d%/}\""}.items():
+        for x, y in {**edits, **({} if every else {'REST="1A 1B 1C 1D 1E 1F 1G 1M 1N 1O 1P"': 'REST="1A"'}), "timeout 120 xrdfs \"${d%/}\"": "timeout 5 xrdfs \"${d%/}\""}.items():
             if x != "DOORS":
                 assert t.count(x) == 1, (x, t.count(x))
                 t = t.replace(x, y)
@@ -221,6 +228,40 @@ class Job(unittest.TestCase):
         self.assertEqual({p.stat().st_atime for p in g["ours"].rglob("*.root")}, {1e9})
         r = subprocess.run([PY, "-B", str(PKG / "tests/check_tables.py"), str(g["w"]), str(self.d / "good/code" / REL / "step-a/files.tsv"), str(self.d / "root")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-3000:])
+
+    def test_all_periods_and_the_reading_programs(self):
+        """Both versions, all twelve periods, gates with two rows. With STEPA_READERS="<compare.py> <second.py>" the two comparison programs, which aren't in this package, read these tables. Made-up
+        events pass none of their limits, so there is no verdict. But a table that they refuse makes every number null, and here the counts of events have to be there, the same from both."""
+        g = self.check("all periods", 0, r"TABLES COMPLETE: 55\n", *(f"TABLES {v} {p}: all written" for v in ("old", "new") for p in ("1L", "1A", *REST)))
+        if g is None:
+            return
+        made, twice = g["w"] / "tables/A", 0
+        with tempfile.TemporaryDirectory(dir=self.d) as tmp:
+            tmp = Path(tmp)
+            (tmp / "tables").mkdir()
+            for p in made.iterdir():
+                shutil.copy(p, tmp / "tables")
+            r = subprocess.run([PY, "-c", "import json, sys, numpy as np\nfrom pathlib import Path\nn = 0\nfor p in Path(sys.argv[1]).glob('*_data_*.npz'):\n    z = np.load(p); m = json.loads(str(z['meta']))\n"
+                                "    assert m['rows_read'] == m['rows_written'] and all('rec_cut_' + c in z for c in m['cuts'])\n    n += len(z['rec_run']) > len(z['ref_run'])\nprint(n)", str(tmp / "tables")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            self.assertEqual(int(r.stdout), len(list((tmp / "tables").glob("*_data_*"))), "a data file without a gate that has two rows")
+            if not os.environ.get("STEPA_READERS"):
+                return
+            run(sys.executable, "-B", PKG / "choose.py", self.d / "all-periods/code" / REL / "step-a/files.tsv", tmp / "expected.json", tmp / "step0.json")
+            e = [0, 1, 20.0]
+            (tmp / "u.json").write_text(json.dumps({"muon": {"pt_edges": e, "pz_edges": e, "cells": [0, 1, 2, 3], "u": [0.1] * 4}, "scale": {"muon_p": 0.1, "recoil": 0.1}, **{k: {"edges": e, "u": [0.1] * 2} for k in ("eavail", "q3", "w_had")}}))
+            got = []
+            for k, program in enumerate(os.environ["STEPA_READERS"].split()):
+                r = subprocess.run([PY, "-B", program, str(tmp / "tables"), str(tmp / "expected.json"), str(tmp / "u.json"), str(tmp / f"out{k}")], capture_output=True, text=True)
+                self.assertIn(r.returncode, (0, 1), r.stderr[-2000:])
+                got.append(json.loads((tmp / f"out{k}/numbers.json").read_text()))
+                if os.environ.get("STEPA_KEEP"):
+                    shutil.copytree(tmp / f"out{k}", Path(os.environ["STEPA_KEEP"], f"reader{k}"), dirs_exist_ok=True)
+            self.assertEqual(len(got), 2)
+            for n in got:
+                for p in ("1L", "1A", *REST):
+                    self.assertTrue(any(v is not None for k, v in n.items() if k.startswith(p + "/")), f"{p}: every number is null, so the tables were refused")
+            self.assertEqual({k for k, v in got[0].items() if v is None}, {k for k, v in got[1].items() if v is None})
 
     def test_another_answer_than_version_2(self):
         self.check("weight", 2, r"(?m)^CODE simulated-signal-rows-differ in (old|new)-1L-same$", "STOP period 1L; the others weren't started")

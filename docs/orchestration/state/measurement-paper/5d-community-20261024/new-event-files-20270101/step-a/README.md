@@ -23,7 +23,7 @@ Chosen by rule from names, run numbers and sizes, before any new file was opened
 Beside step 5, one old simulation file runs with all weight variations. This gives its time and the columns that a whole file uses, for step B. It decides nothing here.
 
 ## The tables
-One `.npz` for each event file, with the columns of the director's STEP-A-COUNTING-3, section 1: 174 tables in `tables/A`, and 1,748 in `tables/step0` for the old data files that only step 0 needs. The cuts, weights and kinematics come from version 2's own objects inside the event program (`StepATables.h`); `tables.py` writes the files.
+One `.npz` for each event file, with the columns of the director's STEP-A-COUNTING-4, section 1: 174 tables in `tables/A`, and 1,748 in `tables/step0` for the old data files that only step 0 needs. The cuts, weights and kinematics come from version 2's own objects inside the event program (`StepATables.h`); `tables.py` writes the files.
 
 **`rec_use`** says what version 2 does with a row, from its own signal and background loops, asked in their order with their calls:
 | value | meaning |
@@ -73,8 +73,8 @@ An event counts as seen from its first signal row on, selected or not, as in ver
 - `expected-step0.json` f019340e267874af5aadf8f259bf7d5049dbfecc8e59620aab398075b44685b2
 
 ## Tests
-- `tests/test_job.py` runs the whole job 27 times (about 75 s), with made-up files, real ROOT 6.28 and a real xrootd server. `tests/check_tables.py` calculates every column again from the files. Four more tests call single functions. It needs the variables named in the file.
-- `tests/faults_job.py` plants 77 faults, one at a time.
+- `tests/test_job.py` runs the whole job 28 times (about 80 s), with made-up files, real ROOT 6.28 and a real xrootd server. `tests/check_tables.py` calculates every column again from the files. Four more tests call single functions. One case has all twelve periods; with `STEPA_READERS="<compare.py> <second.py>"` its tables go through both comparison programs, which aren't in this package. On 1 January 2027 step-a-main-9 and step-a-second-6 read them, and gave the same 933 lines. It needs the variables named in the file.
+- `tests/faults_job.py` plants 81 faults, one at a time.
 - `StepATables.h` and the patched event program compile against MINERvA's public headers.
 - **How ROOT opens files,** traced with `strace` on a dummy file (ROOT 6.28, a chain and then `Meta` from the same file): two calls of `openat`, both with `O_RDONLY|O_NOATIME` when `noatime.c` is loaded, both without `O_NOATIME` when it isn't.
 
