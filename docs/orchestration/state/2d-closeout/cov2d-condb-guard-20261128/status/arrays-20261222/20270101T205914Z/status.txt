@@ -1,0 +1,515 @@
+local start 2027-01-01T20:59:24Z token=ACK-COV2D-STATUS-20270101T205914Z ids=64308246,64308247,64308248,64308249,64308250,64308251,64308252,64308253,64308254,64308255,64309774 qos=9
+status host=login40 utc=2027-01-01T20:59:38Z ids=64308246,64308247,64308248,64308249,64308250,64308251,64308252,64308253,64308254,64308255,64309774 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64308246|j139_start|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T00:49:29|2027-01-01T00:50:16|00:00:47|08:00:00|JobHeldUser
+64308247|j139_power_p1_mnvtune_v1_1|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:08:57|2027-01-01T01:40:04|00:31:07|08:00:00|Dependency
+64308248|j139_power_p1_mnvtune_v1_2|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:09:57|2027-01-01T01:41:19|00:31:22|08:00:00|Dependency
+64308249|j139_power_p1_mnvtune_v1_3|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:19:28|2027-01-01T01:50:52|00:31:24|08:00:00|Dependency
+64308250|j139_power_p1_mnvtune_v1_4|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:26:05|2027-01-01T01:57:29|00:31:24|08:00:00|Dependency
+64308251|j139_power_p1_mnvtune_v1_5|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:27:01|2027-01-01T01:58:19|00:31:18|08:00:00|Dependency
+64308252|j139_power_p2_mnvtune_v1_1|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:31:54|2027-01-01T02:03:08|00:31:14|08:00:00|Dependency
+64308253|j139_power_p2_mnvtune_v1_2|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:40|2027-01-01T01:33:44|2027-01-01T02:04:51|00:31:07|08:00:00|Dependency
+64308254|j139_power_p2_mnvtune_v1_3|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:41|2027-01-01T01:56:01|2027-01-01T02:27:56|00:31:55|08:00:00|Dependency
+64308255|j139_power_p2_mnvtune_v1_4|regular_milan_ss11|regular_1|COMPLETED|0:0|2027-01-01T00:35:41|2027-01-01T01:56:02|2027-01-01T02:27:59|00:31:57|08:00:00|Dependency
+64309774_0|fv2d_coverfirst|regular_milan_ss11|regular_1|FAILED|2:0|2027-01-01T01:42:31|2027-01-01T03:27:43|2027-01-01T03:43:43|00:16:00|01:00:00|JobHeldUser
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+64308607|j139_round10_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308606|j139_round10_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308605|j139_round10_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308604|j139_round10_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308603|j139_round10_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308602|j139_round10_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308600|j139_round10_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308599|j139_round10_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308598|j139_round10_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308597|j139_round10_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308596|j139_round10_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308595|j139_round10_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308594|j139_round10_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308592|j139_round10_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308591|j139_round10_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308590|j139_round10_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308589|j139_round10_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308588|j139_round10_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308587|j139_round10_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308586|j139_round10_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308584|j139_round10_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308583|j139_round10_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308582|j139_round10_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308581|j139_round10_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308580|j139_round10_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308579|j139_round10_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308578|j139_round10_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308577|j139_round10_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308573|j139_round9_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308572|j139_round9_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308571|j139_round9_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308570|j139_round9_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308569|j139_round9_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308567|j139_round9_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308566|j139_round9_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308564|j139_round9_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308563|j139_round9_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308562|j139_round9_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308561|j139_round9_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308560|j139_round9_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308559|j139_round9_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308558|j139_round9_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308557|j139_round9_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308556|j139_round9_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308555|j139_round9_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308554|j139_round9_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308552|j139_round9_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308551|j139_round9_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308550|j139_round9_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308549|j139_round9_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308548|j139_round9_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308547|j139_round9_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308546|j139_round9_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308545|j139_round9_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308544|j139_round9_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308543|j139_round9_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308542|j139_round8_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308540|j139_round8_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308539|j139_round8_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308538|j139_round8_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308537|j139_round8_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308536|j139_round8_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308535|j139_round8_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308534|j139_round8_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308533|j139_round8_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308531|j139_round8_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308530|j139_round8_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308529|j139_round8_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308528|j139_round8_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308527|j139_round8_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308526|j139_round8_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308525|j139_round8_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308524|j139_round8_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308523|j139_round8_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308522|j139_round8_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308521|j139_round8_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308520|j139_round8_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308519|j139_round8_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308518|j139_round8_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308517|j139_round8_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308516|j139_round8_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308515|j139_round8_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308514|j139_round8_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308513|j139_round8_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308512|j139_round7_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308511|j139_round7_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308510|j139_round7_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308509|j139_round7_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308508|j139_round7_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308506|j139_round7_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308505|j139_round7_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308504|j139_round7_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308503|j139_round7_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308502|j139_round7_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308501|j139_round7_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308498|j139_round7_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308494|j139_round7_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308490|j139_round7_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308486|j139_round7_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308484|j139_round7_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308480|j139_round7_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308478|j139_round7_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308477|j139_round7_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308471|j139_round7_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308470|j139_round7_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308469|j139_round7_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308467|j139_round7_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308466|j139_round7_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308465|j139_round7_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308464|j139_round7_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308463|j139_round7_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308462|j139_round7_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308461|j139_round6_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308460|j139_round6_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308459|j139_round6_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308458|j139_round6_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308457|j139_round6_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308456|j139_round6_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308455|j139_round6_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308454|j139_round6_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308453|j139_round6_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308452|j139_round6_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308451|j139_round6_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308450|j139_round6_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308449|j139_round6_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308448|j139_round6_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308447|j139_round6_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308446|j139_round6_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308445|j139_round6_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308444|j139_round6_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308443|j139_round6_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308442|j139_round6_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308441|j139_round6_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308440|j139_round6_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308439|j139_round6_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308437|j139_round6_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308436|j139_round6_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308435|j139_round6_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308434|j139_round6_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308433|j139_round6_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308432|j139_round5_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308431|j139_round5_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308430|j139_round5_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308429|j139_round5_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308428|j139_round5_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308427|j139_round5_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308426|j139_round5_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308425|j139_round5_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308424|j139_round5_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308423|j139_round5_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308422|j139_round5_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308421|j139_round5_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308420|j139_round5_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308419|j139_round5_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308418|j139_round5_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308417|j139_round5_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308416|j139_round5_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308415|j139_round5_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308414|j139_round5_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308412|j139_round5_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308411|j139_round5_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308410|j139_round5_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308408|j139_round5_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308407|j139_round5_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308406|j139_round5_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308405|j139_round5_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308404|j139_round5_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308403|j139_round5_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308402|j139_round4_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308401|j139_round4_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308400|j139_round4_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308399|j139_round4_gibuu_cv_5|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:48:55|10:44|8:00:00
+64308375|j139_round4_mnvtune_v1_1|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308376|j139_round4_mnvtune_v1_2|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308377|j139_round4_mnvtune_v1_3|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308378|j139_round4_mnvtune_v1_4|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308379|j139_round4_mnvtune_v1_5|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308380|j139_round4_genie_cv_1|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308381|j139_round4_genie_cv_2|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308382|j139_round4_genie_cv_3|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308383|j139_round4_genie_cv_4|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308384|j139_round4_genie_cv_5|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308385|j139_round4_genie_mec_1|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308386|j139_round4_genie_mec_2|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308387|j139_round4_genie_mec_3|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308388|j139_round4_genie_mec_4|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308389|j139_round4_genie_mec_5|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308390|j139_round4_nuwro_cv_1|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308391|j139_round4_nuwro_cv_2|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308392|j139_round4_nuwro_cv_3|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308393|j139_round4_nuwro_cv_4|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308394|j139_round4_nuwro_cv_5|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308395|j139_round4_gibuu_cv_1|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308396|j139_round4_gibuu_cv_2|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308397|j139_round4_gibuu_cv_3|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+64308398|j139_round4_gibuu_cv_4|regular_milan_ss11|regular_1|RUNNING|None|2027-01-01T12:47:55|11:44|8:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+64308400|j139_round4_finish_1|PENDING|Dependency|N/A
+64308401|j139_round4_finish_2|PENDING|Dependency|N/A
+64308402|j139_round4_finish_3|PENDING|Dependency|N/A
+64308403|j139_round5_mnvtune_v1_1|PENDING|Dependency|N/A
+64308404|j139_round5_mnvtune_v1_2|PENDING|Dependency|N/A
+64308405|j139_round5_mnvtune_v1_3|PENDING|Dependency|N/A
+64308406|j139_round5_mnvtune_v1_4|PENDING|Dependency|N/A
+64308407|j139_round5_mnvtune_v1_5|PENDING|Dependency|N/A
+64308408|j139_round5_genie_cv_1|PENDING|Dependency|N/A
+64308410|j139_round5_genie_cv_2|PENDING|Dependency|N/A
+64308411|j139_round5_genie_cv_3|PENDING|Dependency|N/A
+64308412|j139_round5_genie_cv_4|PENDING|Dependency|N/A
+64308414|j139_round5_genie_cv_5|PENDING|Dependency|N/A
+64308415|j139_round5_genie_mec_1|PENDING|Dependency|N/A
+64308416|j139_round5_genie_mec_2|PENDING|Dependency|N/A
+64308417|j139_round5_genie_mec_3|PENDING|Dependency|N/A
+64308418|j139_round5_genie_mec_4|PENDING|Dependency|N/A
+64308419|j139_round5_genie_mec_5|PENDING|Dependency|N/A
+64308420|j139_round5_nuwro_cv_1|PENDING|Dependency|N/A
+64308421|j139_round5_nuwro_cv_2|PENDING|Dependency|N/A
+64308422|j139_round5_nuwro_cv_3|PENDING|Dependency|N/A
+64308423|j139_round5_nuwro_cv_4|PENDING|Dependency|N/A
+64308424|j139_round5_nuwro_cv_5|PENDING|Dependency|N/A
+64308425|j139_round5_gibuu_cv_1|PENDING|Dependency|N/A
+64308426|j139_round5_gibuu_cv_2|PENDING|Dependency|N/A
+64308427|j139_round5_gibuu_cv_3|PENDING|Dependency|N/A
+64308428|j139_round5_gibuu_cv_4|PENDING|Dependency|N/A
+64308429|j139_round5_gibuu_cv_5|PENDING|Dependency|N/A
+64308430|j139_round5_finish_1|PENDING|Dependency|N/A
+64308431|j139_round5_finish_2|PENDING|Dependency|N/A
+64308432|j139_round5_finish_3|PENDING|Dependency|N/A
+64308433|j139_round6_mnvtune_v1_1|PENDING|Dependency|N/A
+64308434|j139_round6_mnvtune_v1_2|PENDING|Dependency|N/A
+64308435|j139_round6_mnvtune_v1_3|PENDING|Dependency|N/A
+64308436|j139_round6_mnvtune_v1_4|PENDING|Dependency|N/A
+64308437|j139_round6_mnvtune_v1_5|PENDING|Dependency|N/A
+64308439|j139_round6_genie_cv_1|PENDING|Dependency|N/A
+64308440|j139_round6_genie_cv_2|PENDING|Dependency|N/A
+64308441|j139_round6_genie_cv_3|PENDING|Dependency|N/A
+64308442|j139_round6_genie_cv_4|PENDING|Dependency|N/A
+64308443|j139_round6_genie_cv_5|PENDING|Dependency|N/A
+64308444|j139_round6_genie_mec_1|PENDING|Dependency|N/A
+64308445|j139_round6_genie_mec_2|PENDING|Dependency|N/A
+64308446|j139_round6_genie_mec_3|PENDING|Dependency|N/A
+64308447|j139_round6_genie_mec_4|PENDING|Dependency|N/A
+64308448|j139_round6_genie_mec_5|PENDING|Dependency|N/A
+64308449|j139_round6_nuwro_cv_1|PENDING|Dependency|N/A
+64308450|j139_round6_nuwro_cv_2|PENDING|Dependency|N/A
+64308451|j139_round6_nuwro_cv_3|PENDING|Dependency|N/A
+64308452|j139_round6_nuwro_cv_4|PENDING|Dependency|N/A
+64308453|j139_round6_nuwro_cv_5|PENDING|Dependency|N/A
+64308454|j139_round6_gibuu_cv_1|PENDING|Dependency|N/A
+64308455|j139_round6_gibuu_cv_2|PENDING|Dependency|N/A
+64308456|j139_round6_gibuu_cv_3|PENDING|Dependency|N/A
+64308457|j139_round6_gibuu_cv_4|PENDING|Dependency|N/A
+64308458|j139_round6_gibuu_cv_5|PENDING|Dependency|N/A
+64308459|j139_round6_finish_1|PENDING|Dependency|N/A
+64308460|j139_round6_finish_2|PENDING|Dependency|N/A
+64308461|j139_round6_finish_3|PENDING|Dependency|N/A
+64308462|j139_round7_mnvtune_v1_1|PENDING|Dependency|N/A
+64308463|j139_round7_mnvtune_v1_2|PENDING|Dependency|N/A
+64308464|j139_round7_mnvtune_v1_3|PENDING|Dependency|N/A
+64308465|j139_round7_mnvtune_v1_4|PENDING|Dependency|N/A
+64308466|j139_round7_mnvtune_v1_5|PENDING|Dependency|N/A
+64308467|j139_round7_genie_cv_1|PENDING|Dependency|N/A
+64308469|j139_round7_genie_cv_2|PENDING|Dependency|N/A
+64308470|j139_round7_genie_cv_3|PENDING|Dependency|N/A
+64308471|j139_round7_genie_cv_4|PENDING|Dependency|N/A
+64308477|j139_round7_genie_cv_5|PENDING|Dependency|N/A
+64308478|j139_round7_genie_mec_1|PENDING|Dependency|N/A
+64308480|j139_round7_genie_mec_2|PENDING|Dependency|N/A
+64308484|j139_round7_genie_mec_3|PENDING|Dependency|N/A
+64308486|j139_round7_genie_mec_4|PENDING|Dependency|N/A
+64308490|j139_round7_genie_mec_5|PENDING|Dependency|N/A
+64308494|j139_round7_nuwro_cv_1|PENDING|Dependency|N/A
+64308498|j139_round7_nuwro_cv_2|PENDING|Dependency|N/A
+64308501|j139_round7_nuwro_cv_3|PENDING|Dependency|N/A
+64308502|j139_round7_nuwro_cv_4|PENDING|Dependency|N/A
+64308503|j139_round7_nuwro_cv_5|PENDING|Dependency|N/A
+64308504|j139_round7_gibuu_cv_1|PENDING|Dependency|N/A
+64308505|j139_round7_gibuu_cv_2|PENDING|Dependency|N/A
+64308506|j139_round7_gibuu_cv_3|PENDING|Dependency|N/A
+64308508|j139_round7_gibuu_cv_4|PENDING|Dependency|N/A
+64308509|j139_round7_gibuu_cv_5|PENDING|Dependency|N/A
+64308510|j139_round7_finish_1|PENDING|Dependency|N/A
+64308511|j139_round7_finish_2|PENDING|Dependency|N/A
+64308512|j139_round7_finish_3|PENDING|Dependency|N/A
+64308513|j139_round8_mnvtune_v1_1|PENDING|Dependency|N/A
+64308514|j139_round8_mnvtune_v1_2|PENDING|Dependency|N/A
+64308515|j139_round8_mnvtune_v1_3|PENDING|Dependency|N/A
+64308516|j139_round8_mnvtune_v1_4|PENDING|Dependency|N/A
+64308517|j139_round8_mnvtune_v1_5|PENDING|Dependency|N/A
+64308518|j139_round8_genie_cv_1|PENDING|Dependency|N/A
+64308519|j139_round8_genie_cv_2|PENDING|Dependency|N/A
+64308520|j139_round8_genie_cv_3|PENDING|Dependency|N/A
+64308521|j139_round8_genie_cv_4|PENDING|Dependency|N/A
+64308522|j139_round8_genie_cv_5|PENDING|Dependency|N/A
+64308523|j139_round8_genie_mec_1|PENDING|Dependency|N/A
+64308524|j139_round8_genie_mec_2|PENDING|Dependency|N/A
+64308525|j139_round8_genie_mec_3|PENDING|Dependency|N/A
+64308526|j139_round8_genie_mec_4|PENDING|Dependency|N/A
+64308527|j139_round8_genie_mec_5|PENDING|Dependency|N/A
+64308528|j139_round8_nuwro_cv_1|PENDING|Dependency|N/A
+64308529|j139_round8_nuwro_cv_2|PENDING|Dependency|N/A
+64308530|j139_round8_nuwro_cv_3|PENDING|Dependency|N/A
+64308531|j139_round8_nuwro_cv_4|PENDING|Dependency|N/A
+64308533|j139_round8_nuwro_cv_5|PENDING|Dependency|N/A
+64308534|j139_round8_gibuu_cv_1|PENDING|Dependency|N/A
+64308535|j139_round8_gibuu_cv_2|PENDING|Dependency|N/A
+64308536|j139_round8_gibuu_cv_3|PENDING|Dependency|N/A
+64308537|j139_round8_gibuu_cv_4|PENDING|Dependency|N/A
+64308538|j139_round8_gibuu_cv_5|PENDING|Dependency|N/A
+64308539|j139_round8_finish_1|PENDING|Dependency|N/A
+64308540|j139_round8_finish_2|PENDING|Dependency|N/A
+64308542|j139_round8_finish_3|PENDING|Dependency|N/A
+64308543|j139_round9_mnvtune_v1_1|PENDING|Dependency|N/A
+64308544|j139_round9_mnvtune_v1_2|PENDING|Dependency|N/A
+64308545|j139_round9_mnvtune_v1_3|PENDING|Dependency|N/A
+64308546|j139_round9_mnvtune_v1_4|PENDING|Dependency|N/A
+64308547|j139_round9_mnvtune_v1_5|PENDING|Dependency|N/A
+64308548|j139_round9_genie_cv_1|PENDING|Dependency|N/A
+64308549|j139_round9_genie_cv_2|PENDING|Dependency|N/A
+64308550|j139_round9_genie_cv_3|PENDING|Dependency|N/A
+64308551|j139_round9_genie_cv_4|PENDING|Dependency|N/A
+64308552|j139_round9_genie_cv_5|PENDING|Dependency|N/A
+64308554|j139_round9_genie_mec_1|PENDING|Dependency|N/A
+64308555|j139_round9_genie_mec_2|PENDING|Dependency|N/A
+64308556|j139_round9_genie_mec_3|PENDING|Dependency|N/A
+64308557|j139_round9_genie_mec_4|PENDING|Dependency|N/A
+64308558|j139_round9_genie_mec_5|PENDING|Dependency|N/A
+64308559|j139_round9_nuwro_cv_1|PENDING|Dependency|N/A
+64308560|j139_round9_nuwro_cv_2|PENDING|Dependency|N/A
+64308561|j139_round9_nuwro_cv_3|PENDING|Dependency|N/A
+64308562|j139_round9_nuwro_cv_4|PENDING|Dependency|N/A
+64308563|j139_round9_nuwro_cv_5|PENDING|Dependency|N/A
+64308564|j139_round9_gibuu_cv_1|PENDING|Dependency|N/A
+64308566|j139_round9_gibuu_cv_2|PENDING|Dependency|N/A
+64308567|j139_round9_gibuu_cv_3|PENDING|Dependency|N/A
+64308569|j139_round9_gibuu_cv_4|PENDING|Dependency|N/A
+64308570|j139_round9_gibuu_cv_5|PENDING|Dependency|N/A
+64308571|j139_round9_finish_1|PENDING|Dependency|N/A
+64308572|j139_round9_finish_2|PENDING|Dependency|N/A
+64308573|j139_round9_finish_3|PENDING|Dependency|N/A
+64308577|j139_round10_mnvtune_v1_1|PENDING|Dependency|N/A
+64308578|j139_round10_mnvtune_v1_2|PENDING|Dependency|N/A
+64308579|j139_round10_mnvtune_v1_3|PENDING|Dependency|N/A
+64308580|j139_round10_mnvtune_v1_4|PENDING|Dependency|N/A
+64308581|j139_round10_mnvtune_v1_5|PENDING|Dependency|N/A
+64308582|j139_round10_genie_cv_1|PENDING|Dependency|N/A
+64308583|j139_round10_genie_cv_2|PENDING|Dependency|N/A
+64308584|j139_round10_genie_cv_3|PENDING|Dependency|N/A
+64308586|j139_round10_genie_cv_4|PENDING|Dependency|N/A
+64308587|j139_round10_genie_cv_5|PENDING|Dependency|N/A
+64308588|j139_round10_genie_mec_1|PENDING|Dependency|N/A
+64308589|j139_round10_genie_mec_2|PENDING|Dependency|N/A
+64308590|j139_round10_genie_mec_3|PENDING|Dependency|N/A
+64308591|j139_round10_genie_mec_4|PENDING|Dependency|N/A
+64308592|j139_round10_genie_mec_5|PENDING|Dependency|N/A
+64308594|j139_round10_nuwro_cv_1|PENDING|Dependency|N/A
+64308595|j139_round10_nuwro_cv_2|PENDING|Dependency|N/A
+64308596|j139_round10_nuwro_cv_3|PENDING|Dependency|N/A
+64308597|j139_round10_nuwro_cv_4|PENDING|Dependency|N/A
+64308598|j139_round10_nuwro_cv_5|PENDING|Dependency|N/A
+64308599|j139_round10_gibuu_cv_1|PENDING|Dependency|N/A
+64308600|j139_round10_gibuu_cv_2|PENDING|Dependency|N/A
+64308602|j139_round10_gibuu_cv_3|PENDING|Dependency|N/A
+64308603|j139_round10_gibuu_cv_4|PENDING|Dependency|N/A
+64308604|j139_round10_gibuu_cv_5|PENDING|Dependency|N/A
+64308605|j139_round10_finish_1|PENDING|Dependency|N/A
+64308606|j139_round10_finish_2|PENDING|Dependency|N/A
+64308607|j139_round10_finish_3|PENDING|Dependency|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.91K |       1.00M |          27.3% |
+|    pscratch |   18.09TiB |    20.00TiB |          90.5% |      8.97M |      10.00M |          89.7% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64308246|COMPLETED|0:0|0:0|2027-01-01T00:49:29|2027-01-01T00:50:16|00:00:47|nid006598|487802M|
+step 64308246.batch|COMPLETED|0:0||2027-01-01T00:49:29|2027-01-01T00:50:16|00:00:47|nid006598||338136K
+step 64308246.extern|COMPLETED|0:0||2027-01-01T00:49:29|2027-01-01T00:50:16|00:00:47|nid006598||
+step 64308247|COMPLETED|0:0|0:0|2027-01-01T01:08:57|2027-01-01T01:40:04|00:31:07|nid004758|487802M|
+step 64308247.batch|COMPLETED|0:0||2027-01-01T01:08:57|2027-01-01T01:40:04|00:31:07|nid004758||462808K
+step 64308247.extern|COMPLETED|0:0||2027-01-01T01:08:57|2027-01-01T01:40:04|00:31:07|nid004758||
+step 64308247.0|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:39:59|00:30:45|nid004758||17215652K
+step 64308247.1|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:40:01|00:30:47|nid004758||16567388K
+step 64308247.2|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:40:01|00:30:47|nid004758||16312692K
+step 64308247.3|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:40:02|00:30:48|nid004758||16970664K
+step 64308247.4|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:40:03|00:30:49|nid004758||16000608K
+step 64308247.5|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:39:59|00:30:45|nid004758||18091148K
+step 64308247.6|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:40:03|00:30:49|nid004758||16704496K
+step 64308247.7|COMPLETED|0:0||2027-01-01T01:09:14|2027-01-01T01:40:00|00:30:46|nid004758||17301940K
+step 64308248|COMPLETED|0:0|0:0|2027-01-01T01:09:57|2027-01-01T01:41:19|00:31:22|nid004990|487802M|
+step 64308248.batch|COMPLETED|0:0||2027-01-01T01:09:57|2027-01-01T01:41:19|00:31:22|nid004990||465680K
+step 64308248.extern|COMPLETED|0:0||2027-01-01T01:09:57|2027-01-01T01:41:19|00:31:22|nid004990||
+step 64308248.0|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:14|00:30:58|nid004990||17194648K
+step 64308248.1|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:11|00:30:55|nid004990||16863392K
+step 64308248.2|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:09|00:30:53|nid004990||16471588K
+step 64308248.3|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:08|00:30:52|nid004990||16003344K
+step 64308248.4|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:19|00:31:03|nid004990||16670424K
+step 64308248.5|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:04|00:30:48|nid004990||16842956K
+step 64308248.6|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:13|00:30:57|nid004990||17444252K
+step 64308248.7|COMPLETED|0:0||2027-01-01T01:10:16|2027-01-01T01:41:02|00:30:46|nid004990||18037320K
+step 64308249|COMPLETED|0:0|0:0|2027-01-01T01:19:28|2027-01-01T01:50:52|00:31:24|nid004382|487802M|
+step 64308249.batch|COMPLETED|0:0||2027-01-01T01:19:28|2027-01-01T01:50:52|00:31:24|nid004382||470476K
+step 64308249.extern|COMPLETED|0:0||2027-01-01T01:19:28|2027-01-01T01:50:52|00:31:24|nid004382||
+step 64308249.0|COMPLETED|0:0||2027-01-01T01:19:49|2027-01-01T01:50:52|00:31:03|nid004382||16135548K
+step 64308249.1|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:46|00:30:56|nid004382||17469264K
+step 64308249.2|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:50|00:31:00|nid004382||15594548K
+step 64308249.3|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:50|00:31:00|nid004382||16856652K
+step 64308249.4|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:41|00:30:51|nid004382||16488564K
+step 64308249.5|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:35|00:30:45|nid004382||17770160K
+step 64308249.6|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:47|00:30:57|nid004382||16843044K
+step 64308249.7|COMPLETED|0:0||2027-01-01T01:19:50|2027-01-01T01:50:38|00:30:48|nid004382||17839732K
+step 64308250|COMPLETED|0:0|0:0|2027-01-01T01:26:05|2027-01-01T01:57:29|00:31:24|nid007125|487802M|
+step 64308250.batch|COMPLETED|0:0||2027-01-01T01:26:05|2027-01-01T01:57:29|00:31:24|nid007125||465876K
+step 64308250.extern|COMPLETED|0:0||2027-01-01T01:26:05|2027-01-01T01:57:29|00:31:24|nid007125||
+step 64308250.0|COMPLETED|0:0||2027-01-01T01:26:28|2027-01-01T01:57:28|00:31:00|nid007125||19114812K
+step 64308250.1|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:25|00:30:56|nid007125||16811212K
+step 64308250.2|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:25|00:30:56|nid007125||16551688K
+step 64308250.3|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:25|00:30:56|nid007125||16108748K
+step 64308250.4|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:27|00:30:58|nid007125||17532420K
+step 64308250.5|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:23|00:30:54|nid007125||17105308K
+step 64308250.6|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:17|00:30:48|nid007125||16491828K
+step 64308250.7|COMPLETED|0:0||2027-01-01T01:26:29|2027-01-01T01:57:20|00:30:51|nid007125||16675712K
+step 64308251|COMPLETED|0:0|0:0|2027-01-01T01:27:01|2027-01-01T01:58:19|00:31:18|nid006459|487802M|
+step 64308251.batch|COMPLETED|0:0||2027-01-01T01:27:01|2027-01-01T01:58:19|00:31:18|nid006459||462764K
+step 64308251.extern|COMPLETED|0:0||2027-01-01T01:27:01|2027-01-01T01:58:19|00:31:18|nid006459||
+step 64308251.0|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:19|00:31:01|nid006459||17289296K
+step 64308251.1|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:18|00:31:00|nid006459||16493720K
+step 64308251.2|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:16|00:30:58|nid006459||16239120K
+step 64308251.3|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:14|00:30:56|nid006459||16500072K
+step 64308251.4|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:06|00:30:48|nid006459||17613820K
+step 64308251.5|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:11|00:30:53|nid006459||16522792K
+step 64308251.6|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:08|00:30:50|nid006459||16741108K
+step 64308251.7|COMPLETED|0:0||2027-01-01T01:27:18|2027-01-01T01:58:08|00:30:50|nid006459||17602160K
+step 64308252|COMPLETED|0:0|0:0|2027-01-01T01:31:54|2027-01-01T02:03:08|00:31:14|nid004488|487802M|
+step 64308252.batch|COMPLETED|0:0||2027-01-01T01:31:54|2027-01-01T02:03:08|00:31:14|nid004488||466340K
+step 64308252.extern|COMPLETED|0:0||2027-01-01T01:31:54|2027-01-01T02:03:08|00:31:14|nid004488||
+step 64308252.0|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:00|00:30:44|nid004488||16881452K
+step 64308252.1|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:02:52|00:30:36|nid004488||16810820K
+step 64308252.2|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:03|00:30:47|nid004488||16086448K
+step 64308252.3|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:01|00:30:45|nid004488||17742140K
+step 64308252.4|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:03|00:30:47|nid004488||17421556K
+step 64308252.5|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:08|00:30:52|nid004488||16248160K
+step 64308252.6|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:07|00:30:51|nid004488||17247552K
+step 64308252.7|COMPLETED|0:0||2027-01-01T01:32:16|2027-01-01T02:03:01|00:30:45|nid004488||16701132K
+step 64308253|COMPLETED|0:0|0:0|2027-01-01T01:33:44|2027-01-01T02:04:51|00:31:07|nid005864|487802M|
+step 64308253.batch|COMPLETED|0:0||2027-01-01T01:33:44|2027-01-01T02:04:51|00:31:07|nid005864||479588K
+step 64308253.extern|COMPLETED|0:0||2027-01-01T01:33:44|2027-01-01T02:04:51|00:31:07|nid005864||
+step 64308253.0|COMPLETED|0:0||2027-01-01T01:33:59|2027-01-01T02:04:43|00:30:44|nid005864||17141456K
+step 64308253.1|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:33|00:30:33|nid005864||17044688K
+step 64308253.2|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:43|00:30:43|nid005864||16973416K
+step 64308253.3|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:24|00:30:24|nid005864||16710212K
+step 64308253.4|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:44|00:30:44|nid005864||16208316K
+step 64308253.5|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:51|00:30:51|nid005864||17022444K
+step 64308253.6|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:40|00:30:40|nid005864||17653532K
+step 64308253.7|COMPLETED|0:0||2027-01-01T01:34:00|2027-01-01T02:04:28|00:30:28|nid005864||15931976K
+step 64308254|COMPLETED|0:0|0:0|2027-01-01T01:56:01|2027-01-01T02:27:56|00:31:55|nid005983|487802M|
+step 64308254.batch|COMPLETED|0:0||2027-01-01T01:56:01|2027-01-01T02:27:56|00:31:55|nid005983||460956K
+step 64308254.extern|COMPLETED|0:0||2027-01-01T01:56:01|2027-01-01T02:27:56|00:31:55|nid005983||
+step 64308254.0|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:44|00:31:06|nid005983||16638792K
+step 64308254.1|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:51|00:31:13|nid005983||16733524K
+step 64308254.2|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:56|00:31:18|nid005983||16390020K
+step 64308254.3|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:54|00:31:16|nid005983||17746628K
+step 64308254.4|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:54|00:31:16|nid005983||16935020K
+step 64308254.5|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:56|00:31:18|nid005983||14854448K
+step 64308254.6|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:43|00:31:05|nid005983||16909104K
+step 64308254.7|COMPLETED|0:0||2027-01-01T01:56:38|2027-01-01T02:27:40|00:31:02|nid005983||18044632K
+step 64308255|COMPLETED|0:0|0:0|2027-01-01T01:56:02|2027-01-01T02:27:59|00:31:57|nid005449|487802M|
+step 64308255.batch|COMPLETED|0:0||2027-01-01T01:56:02|2027-01-01T02:27:59|00:31:57|nid005449||469188K
+step 64308255.extern|COMPLETED|0:0||2027-01-01T01:56:02|2027-01-01T02:27:59|00:31:57|nid005449||
+step 64308255.0|COMPLETED|0:0||2027-01-01T01:56:39|2027-01-01T02:27:57|00:31:18|nid005449||17294600K
+step 64308255.1|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:48|00:31:08|nid005449||16425344K
+step 64308255.2|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:44|00:31:04|nid005449||16937328K
+step 64308255.3|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:37|00:30:57|nid005449||17232796K
+step 64308255.4|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:46|00:31:06|nid005449||16888052K
+step 64308255.5|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:59|00:31:19|nid005449||16528692K
+step 64308255.6|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:43|00:31:03|nid005449||18169424K
+step 64308255.7|COMPLETED|0:0||2027-01-01T01:56:40|2027-01-01T02:27:32|00:30:52|nid005449||17458200K
+step 64309774_0|FAILED|2:0|1:0|2027-01-01T03:27:43|2027-01-01T03:43:43|00:16:00|nid005913|487802M|
+step 64309774_0.batch|FAILED|2:0||2027-01-01T03:27:43|2027-01-01T03:43:43|00:16:00|nid005913||1014692K
+step 64309774_0.extern|COMPLETED|0:0||2027-01-01T03:27:43|2027-01-01T03:43:44|00:16:01|nid005913||
+step 64309774_0.0|COMPLETED|0:0||2027-01-01T03:28:01|2027-01-01T03:38:20|00:10:19|nid005913||17169824K
+step 64309774_0.1|COMPLETED|0:0||2027-01-01T03:28:01|2027-01-01T03:40:43|00:12:42|nid005913||16541612K
+step 64309774_0.2|COMPLETED|0:0||2027-01-01T03:28:01|2027-01-01T03:43:42|00:15:41|nid005913||34963400K
+step 64309774_0.3|COMPLETED|0:0||2027-01-01T03:28:01|2027-01-01T03:40:32|00:12:31|nid005913||16415720K
+step 64309774_0.4|FAILED|1:0||2027-01-01T03:28:01|2027-01-01T03:33:00|00:04:59|nid005913||12056412K
+step 64309774_0.5|COMPLETED|0:0||2027-01-01T03:28:01|2027-01-01T03:38:02|00:10:01|nid005913||14277136K
+step 64309774_0.6|FAILED|1:0||2027-01-01T03:28:01|2027-01-01T03:33:04|00:05:03|nid005913||18867340K
+step 64309774_0.7|COMPLETED|0:0||2027-01-01T03:28:01|2027-01-01T03:41:33|00:13:32|nid005913||16695792K
+== rc 0
+== end
+connect rc 0; local end 2027-01-01T20:59:40Z
