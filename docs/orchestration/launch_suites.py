@@ -321,6 +321,9 @@ EXTRA_PACKAGES = {
         "The factor 1.67 on the measured available energy (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-launch":
         "Science's energy-constants job (login route, one CPU job)",
+    # 2026-12-31, limitation-resolver: which scintillator planes the simulation has (science's job)
+    "docs/orchestration/state/iterations-20261224/simulated-planes-launch":
+        "Science's planes job (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-2-launch":
         "Science's second reading of the event files' energy fields (login route, one CPU job)",
 }

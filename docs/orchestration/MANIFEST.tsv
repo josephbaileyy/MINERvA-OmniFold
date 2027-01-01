@@ -11406,6 +11406,14 @@ docs/orchestration/state/iterations-20261224/reaction-split/power_shares.py	trac
 docs/orchestration/state/iterations-20261224/reaction-split/share-bound-139.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/reaction-split/share-bound.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/reaction-split/share_bound.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/README.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/connect_planes.sh	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/fetch_remote.sh	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/mk_connect.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/submit_remote.sh	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/tests/faults_planes.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/tests/test_planes_launch.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/unpack_planes.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/simulated-planes/PACKAGE.sha256	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/simulated-planes/PLANES-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/simulated-planes/README.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
