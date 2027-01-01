@@ -1,0 +1,1 @@
+00fda7d7a78109e5c806357503c6243070bcc66093f36c1eaf2a27c50e0a173c  /tmp/claude-1000/s/213295055587/scratchpad/wcl/docs/orchestration/state/measurement-scoping/pv-ladder/w-closures-20261231/connect_wclosures.sh

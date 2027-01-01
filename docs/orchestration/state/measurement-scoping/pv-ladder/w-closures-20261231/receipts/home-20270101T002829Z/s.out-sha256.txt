@@ -1,0 +1,2 @@
+41e51625df8d607395da04bb08cfd18f0d1d73e723fc25505319e1198791663e  s.out
+13434880 bytes; not in git: it is the tar with unfolded data cross sections
