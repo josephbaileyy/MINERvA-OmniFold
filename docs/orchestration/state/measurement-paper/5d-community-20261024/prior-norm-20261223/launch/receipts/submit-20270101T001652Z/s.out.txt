@@ -1,0 +1,19 @@
+login env: PYTHONPATH unset here
+host=login11 start=2027-01-01T00:16:55Z PW=/pscratch/sd/j/josephrb/pn139-20270101T001655Z
+squeue: [mt2_main ]
+m5425                227.7            10100.0       807.1      10100.0
+scratch: [19400178548 8954903 2074657932 1045097] KiB used, files used, KiB free, files free
+clone head=78402054dbded38269a5b4b28eef68069ce868d1 clean, files and folders=73
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=2163649648 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz
+== prior_norm/test_prior_norm.py rc=0
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.949s
+
+OK
+squeue: [mt2_main ]
+64290723|pn139|PENDING
+SUBMITTED job=64290723 PW=/pscratch/sd/j/josephrb/pn139-20270101T001655Z
+end=2027-01-01T00:17:44Z rc=0
