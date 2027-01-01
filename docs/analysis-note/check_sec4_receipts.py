@@ -54,6 +54,8 @@ import struct
 import sys
 from pathlib import Path
 
+import coverage139_rows
+
 HERE = Path(__file__).resolve().parent
 # Only the canonical layout <repo>/docs/analysis-note/ has receipts at <repo>/docs/orchestration/state/, and there they
 # are required. Anywhere else (the standalone note repository) there is nothing to check, and no unrelated directory may
@@ -4288,9 +4290,12 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # blob b6c8ccff, sec3_strategy blob 1ad51084). The frozen span is now ALL of sec_intro.tex and ALL of sec2_datasets.tex
 # (neither may hold a marker) plus sec3_strategy.tex from its start through the marker line;
 # RECORD-20261222-ben-marker-moved-to-sec3. main_note.tex and sec_intro.tex are unchanged.
-BEN_MARKER = "\\bencomment{\\textbf{\\color{red}{Left off here --bpn}}}"
-BEN_MARKER_FILE = "sec3_strategy.tex"
-BEN_WHOLE_FILES = ("sec_intro.tex", "sec2_datasets.tex")  # frozen whole; no marker allowed
+# Re-pinned 2027-01-01: Ben moved the marker to the top of Sec. 4, and Joseph answered Ben's comments on everything before it (six pushes to
+# Overleaf on 31 December 2026). The frozen span is now ALL of sec_intro.tex, sec2_datasets.tex and sec3_strategy.tex (none may hold a
+# marker) plus sec4_closure.tex from its start through the marker line; DECISION-20270101-joseph-bens-comments-marker-sec4.md.
+BEN_MARKER = "\\bpn{left off here}"
+BEN_MARKER_FILE = "sec4_closure.tex"
+BEN_WHOLE_FILES = ("sec_intro.tex", "sec2_datasets.tex", "sec3_strategy.tex")  # frozen whole; no marker allowed
 BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-19 (Joseph's own edit, DECISION-20261219-joseph-intro17-wording.md): Sec. 1's closure-test
     # sentence (line 17) replaced with his wording. Was a33e99bd...; sec2_datasets.tex and main_note.tex unchanged.
@@ -4303,7 +4308,8 @@ BEN_FREEZE_PINS = {
     # lists only GiBUU on carbon and says "All four". Was 93a357a7....
     # Re-pinned 2026-12-24 (Joseph's yes, DECISION-20261224-joseph-comments-hidden-in-release.md, second part): the last paragraph points to
     # Secs. 5.1 to 5.3 by label instead of "5a" to "5c", and says MINERvA. Was d3ee14dc....
-    "sec_intro.tex": "8b356ed4d9e6601e91a8303a719789028fd2a79ea028fbcc6ee5f6aac031d5ce",
+    # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): Joseph's work on Ben's comments. Was 8b356ed4....
+    "sec_intro.tex": "ed3d062a4a05a409094b13e953570196636f9466b49d44e61b71b2e0f48d919d",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
     # Re-pinned 2026-12-22 (Ben's edits, Overleaf 3f39f14): was 734442ef..., the span through the old marker.
@@ -4321,16 +4327,21 @@ BEN_FREEZE_PINS = {
     # reply to Ben. Was b0c5e048....
     # Re-pinned 2026-12-27 (Joseph, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the closure truths, shorter. Was e22b4f86....
     # Re-pinned 2026-12-28 (Joseph, DECISION-20261228-joseph-sec2-mec-factor-regions-w.md): MEC at low recoil, 1.67 tested, coarse regions, W as an input. Was 303ba02d....
-    "sec2_datasets.tex": "24695d643ddcfe3a3d1347d67f045ea91529381ea95d2cb5f12c6b2eeb85588e",
+    # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): the same, and Fig. 1's caption (not yet answered by Joseph). Was 24695d64....
+    "sec2_datasets.tex": "fbb4c409b20ff6830b8517c5680b9131750a8afe6f7dc4b6bde0bad7a728e7c8",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
-    "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
+    # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): now the whole section; the same, and the sentence on the starting normalization (not yet answered by Joseph). Was 69ad0395....
+    "sec3_strategy.tex": "94b868f42a2a5ad8d06e73f683866da75a3ae97dd21912608f412ba4a5d66d32",
+    # new: from the heading through the marker line, 2027-01-01 (the same record)
+    "sec4_closure.tex": "90065822417398f7b2b5a3e9240a368f7c0de674c62d48b3abe4445b77043b90",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
     # generators. Was ee9fdd62....
     # Re-pinned 2026-12-23 again (DECISION-20261223-joseph-fig10-nuwro-ch.md): the abstract says "all four hydrocarbon
     # predictions". Was c545403c....
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was cf7ae2f6....
     # Re-pinned 2026-12-24 again (the same record, second part): the title page says "Version 1" and the day of the release. Was d199cbda....
-    "main_note.tex": "0deeaf29db416a8dbe53dd520bb9c1aa968fb4cc21ca672737babb0053a687db",
+    # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): the abstract after Ben's comments. Was 0deeaf29....
+    "main_note.tex": "0b949007c9ad195e80045ebb6a74e28fdc9b3d5c54c82f5834c32f526cdff8bf",
 }
 
 
@@ -4339,10 +4350,10 @@ def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
     exactly once, in BEN_MARKER_FILE, and nowhere in BEN_WHOLE_FILES."""
     out: dict[str, str | None] = {}
     for f in BEN_WHOLE_FILES:
-        out[f] = sources[f] if sources[f].count("Left off here") == 0 else None
+        out[f] = sources[f] if sources[f].lower().count("left off here") == 0 else None
     lines = sources[BEN_MARKER_FILE].split("\n")
     at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
-    n = sum(x.count("Left off here") for x in lines)
+    n = sum(x.lower().count("left off here") for x in lines)
     out[BEN_MARKER_FILE] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
     lines = sources["main_note.tex"].split("\n")
     t0 = [i for i, x in enumerate(lines) if x.startswith("\\title{")]
@@ -4385,7 +4396,7 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     spans = ben_frozen_spans(sources)
     bad = [f for f, pin in BEN_FREEZE_PINS.items()
            if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
-    return ("BEN-FREEZE: the title, the abstract, Secs. 1 and 2, and Sec. 3 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+    return ("BEN-FREEZE: the title, the abstract, Secs. 1 to 3, and Sec. 4 through Ben's marker equal the pinned bytes (DECISION-20261205)",
             not bad, "all spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
 
@@ -6109,6 +6120,8 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += c2_claims(sources)
     rows += trim_claims(sources)
     rows += sec5r_claims(sources)  # Sec. 5 rewrite 2026-12-08
+    rows += coverage139_rows.claims(sources, text)  # coverage at 139.57 MeV against its record, 2027-01-01
+    rows.append(_hc_columns_135(sources))
     rows += fold_claims(sources)  # the misfit to our own muon counts, 2026-12-23
     rows += v2_front_claims(sources)  # version 2 (2026-12-23): the abstract's and Sec. 1's hand-written numbers
     rows += highpz_claims(sources)
@@ -8085,6 +8098,52 @@ def _hc_bins_table() -> str:
     return "    \\addlinespace[2pt]\n".join(parts)
 
 
+def _hc_columns_135(sources: dict[str, str]) -> tuple[str, bool, str]:
+    """App. A.4: the columns "135" of the joint table and of the table of the ten bins at 139.57 MeV, from the 135 MeV run's own record."""
+    lab = "COV-135 App. A.4: the columns 135 of the joint and bin tables (hadronic-cov135-20261224/run-135)"
+    n, bad, src = 0, [], sources["appD_reproducibility.tex"]
+    try:
+        for c in coverage139_rows._rows(src, "hadronic-coverage139-joint"):
+            sp = next((k for k, v in _HC_NAME.items() if v == c[0].strip()), None)
+            for t, i in zip(_HC_TUNES, (7, 13)):
+                if sp:
+                    j = v2rec("hcov")["spectra"][sp]["tunes"][t]["joint"]
+                    n += 1
+                    bad += [] if c[i].strip() == (f"\\textbf{{{j['covered']}}}" if j["low"] else str(j["covered"])) else [(sp, t)]
+        rows = {("$q_3$" if sp == "eavail_q3" else "$W$", _hc_range("eavail", r["eavail_bin"]), _hc_range("q3" if sp == "eavail_q3" else "w", r["q3_bin" if sp == "eavail_q3" else "w_bin"])): r
+                for sp in ("eavail_q3", "eavail_w") for r in _hc_rows(sp)}
+        k = 0
+        for c in coverage139_rows._rows(src, "hadronic-coverage139-bins"):
+            if "Count" in "&".join(c):
+                continue
+            t, (o, b) = _HC_TUNES[k >= 10], c[1].split()
+            r = rows[o, c[0].strip(), b]
+            k, n = k + 1, n + 1
+            bad += [] if c[8].strip() == (f"\\textbf{{{r[f'{t}_covered']}}}" if _hc_low(r, t) else r[f"{t}_covered"]) else [(o, c[0].strip(), b, t)]
+    except (KeyError, ValueError, IndexError) as e:
+        bad.append(repr(e)[:160])
+    return lab, n == 30 and not bad, f"{n} cells, {len(bad)} differ {bad[:2]}"
+
+
+def _hc_columns_135_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """One count moved and one mark of a low count taken away, in both tables, must fail COV-135."""
+    f, caught, ok = "appD_reproducibility.tex", 0, True
+    for lab, col in (("hadronic-coverage139-joint", 7), ("hadronic-coverage139-joint", 13), ("hadronic-coverage139-bins", 8)):
+        a = base[f]
+        i = a.index("\\midrule", a.index("\\label{tab:" + lab + "}"))
+        for m in [m for m in re.finditer(r"(?m)^[^\n%]*&[^\n]*", a[i:a.index("\\bottomrule", i)]) if "textbf" in (m[0].split("&") + [""] * 14)[col]][:3]:
+            c = m[0].split("&")
+            for what, new in (("moved", re.sub(r"(\d+)", lambda x: str(int(x[1]) + 1), c[col], count=1)), ("no longer bold", re.sub(r"\\textbf\{(\d+)\}", r"\1", c[col]))):
+                d = c[:col] + [new] + c[col + 1:]
+                if _hc_columns_135({**base, f: a[:i + m.start()] + "&".join(d) + a[i + m.end():]})[1]:
+                    ok = False
+                    print(f"  NOT CAUGHT  COV-135: {lab}, {c[col].strip()} {what}")
+                else:
+                    caught += 1
+    print(f"  caught      COV-135: {caught} planted changes")
+    return caught, ok
+
+
 def _hc_single_table() -> str:
     out = ""
     for sp in ("eavail", "q3", "w"):
@@ -9454,12 +9513,12 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """An edit before Ben's marker (anywhere in Secs. 1 and 2, the title, the abstract, or Sec. 3 above the marker), a
-    second marker, a marker in Sec. 1 or 2, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass
-    every row. Returns (caught, ok). Since the 2026-12-22 re-pin the marker is in BEN_MARKER_FILE (Sec. 3)."""
+    """An edit before Ben's marker (anywhere in Secs. 1 to 3, the title, the abstract, or Sec. 4 above the marker), a
+    second marker, a marker in Secs. 1 to 3, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass
+    every row. Returns (caught, ok). Since the 2027-01-01 re-pin the marker is in BEN_MARKER_FILE (Sec. 4)."""
     caught, ok = 0, True
     lab = ben_freeze_row(base)[0]
-    si, mn, s2, s3 = "sec_intro.tex", "main_note.tex", "sec2_datasets.tex", BEN_MARKER_FILE
+    si, mn, s2, s3, s4 = "sec_intro.tex", "main_note.tex", "sec2_datasets.tex", "sec3_strategy.tex", BEN_MARKER_FILE
     for what, f, old, new, must_fail in (
             ("before the marker: Sec. 1", si, "Oscillation probabilities depend on neutrino energy",
              "Oscillation probabilities depend strongly on neutrino energy", True),
@@ -9476,11 +9535,14 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("a marker put back into Sec. 2", s2, None, "\n" + BEN_MARKER + "\n", True),
             ("before the marker: Sec. 3's heading", s3, "\\section{Measurement strategy}",
              "\\section{Measurement Strategy}", True),
-            ("the marker removed", s3, BEN_MARKER + "\n", "\n", True),
-            ("a second marker appended after the marker", s3, None, "\n" + BEN_MARKER + "\n", True),
+            ("before the marker: a sentence appended to Sec. 3", s3, None, "\nThis sentence is planted at the end of Sec. 3.\n", True),
+            ("a marker put back into Sec. 3", s3, None, "\n" + BEN_MARKER + "\n", True),
+            ("before the marker: Sec. 4's heading", s4, "\\section{Closure tests}", "\\section{Closure Tests}", True),
+            ("the marker removed", s4, BEN_MARKER + "\n", "\n", True),
+            ("a second marker appended after the marker", s4, None, "\n" + BEN_MARKER + "\n", True),
             ("another day of the release on the title page", mn, "\\newcommand{\\notedate}{\\textbf{[date pending]}}", "\\newcommand{\\notedate}{2 January 2027}", False),
             ("the version on the title page", mn, "\\newcommand{\\noteversion}{Version 1}", "\\newcommand{\\noteversion}{Version 2}", True),
-            ("after the marker: a sentence inserted right after it", s3, BEN_MARKER + "\n",
+            ("after the marker: a sentence inserted right after it", s4, BEN_MARKER + "\n",
              BEN_MARKER + "\n\nThis sentence is planted after the marker.\n", False)):
         if old is not None and base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
@@ -12156,6 +12218,10 @@ def self_test() -> int:
     c, o = _trim_self_test(base)
     caught += c; ok = ok and o
     c, o = _s5r_self_test(base)  # Sec. 5 rewrite 2026-12-08
+    caught += c; ok = ok and o
+    c, o = coverage139_rows.self_test(base, text)  # coverage at 139.57 MeV, 2027-01-01
+    caught += c; ok = ok and o
+    c, o = _hc_columns_135_self_test(base)
     caught += c; ok = ok and o
     c, o = _fold_self_test(base)  # the misfit to our own muon counts
     caught += c; ok = ok and o
