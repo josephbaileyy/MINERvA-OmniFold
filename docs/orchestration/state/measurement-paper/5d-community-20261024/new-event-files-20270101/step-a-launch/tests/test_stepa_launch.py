@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parents[8]
 P = "/pscratch/sd/j/josephrb"
 GIT = shutil.which("git")
 TOKEN = "ACK-COV2D-T1"
+DONE = "-- 1 checks done 12:34:56Z\nSTEPA rc=0 DONE end=2027-01-20T01:02:03Z\n"
 SECRET = "SECRET-VALUE"
 SIZE = 7654
 
@@ -119,31 +120,40 @@ class Run(Base):
         for f in ("evlogs/old-1L.log", "counts/old-1L.jsonl"):
             (self.w / f).parent.mkdir(parents=True)
             (self.w / f).write_text(SECRET)
-        (self.stage / "slurm-777.out").write_text("-- 1 log line\nSTEPA rc=0 DONE\n")
+        (self.stage / "slurm-777.out").write_text(DONE)
         ok = {"SA": "777|stepa_tables|m5425|regular_1|COMPLETED|0:0|x\n777.batch|batch|m5425||COMPLETED|0:0|x\n"}
         before = sorted((p, p.stat().st_mtime_ns) for p in self.ps.rglob("*") if p.is_file() and ".git" not in p.parts)
         r = self.fetch(**ok)
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
         self.assertIn(f"the whole list has sha256={sha(self.w / 'tables.sha256')}\n{first}\n", r.stdout)
-        self.assertIn("STEPA rc=0 DONE\n", r.stdout)
+        self.assertIn(DONE.split("\n", 1)[1], r.stdout)
         self.assertIn("\ncounts/old-1L.jsonl\nevlogs/old-1L.log\ntables.sha256\n", r.stdout)
         for no in (SECRET, f" {SIZE}", f"={SIZE}", "bytes", "\ntables/A/"):           # no count, no size of a table, and each table's name once
             self.assertNotIn(no, r.stdout)
         self.assertEqual(before, sorted((p, p.stat().st_mtime_ns) for p in self.ps.rglob("*") if p.is_file() and ".git" not in p.parts))
         r = self.fetch(SQ="777\n", **ok)
-        self.assertEqual((r.returncode, "has not ended" in r.stdout, "log line" in r.stdout), (2, True, False))
+        self.assertEqual((r.returncode, "has not ended" in r.stdout, "1 checks done" in r.stdout), (2, True, False))
         r = self.fetch(SA="777|stepa_tables|m5425|regular_1|FAILED|2:0|x\n")
-        self.assertEqual((r.returncode, "JOB NOT GOOD: Slurm says [FAILED 2:0]" in r.stdout, "log line" in r.stdout), (3, True, True))
-        own = ["host=nid1 job=777 cpus=256 start=x M=ab", "-- 4 period 1L done, and the same as version 2 12:34:56Z", "RUN old-1L rc=124", "CODE number-of-rows in old-1L-make", "STOP period 1L; the others weren't started", "slurmstepd: error: x",
-               "STEPA rc=2 STOP end=2027-01-20T01:02:03Z"]                                      # the job's own lines come whole; numbers of events don't, in whatever line they stand
-        (self.stage / "slurm-777.out").write_text("\n".join(own + ["STOP ref: 4711 rows, the files have 4712", "SLIM new_mc_1L_0, try 2, failed: STOP Truth: 4711 rows, not 4712", "RUN old-1L rc=0 events=4711", "ValueError: shape (4711,)",
-                                                                   "selected 4711 events", "TABLES: 4711 KiB", "CODE rows 4711", " STOP 4711"]) + "\n")
+        self.assertEqual((r.returncode, "JOB NOT GOOD: Slurm says [FAILED 2:0]" in r.stdout, "1 checks done" in r.stdout), (3, True, True))
+        z, x64 = "12:34:56Z", "0a" * 32
+        own = [f"host=nid001234 job=777 cpus=256 start=2027-01-20T01:02:03Z M={'ab' * 20}", f"-- 1 checks done {z}", f"-- 2 store reached through root://fndca1.fnal.gov:1095/ {z}", f"-- 3 program {x64} and slim copies there {z}",
+               f"-- 4 period 1L done, and the same as version 2 {z}", f"-- 5 all periods done {z}", "protected flux file before: [1, 2] x", "times of 1835 of our event files unchanged", "SLIM: 87 new files there",
+               "SLIM new_mc_1L_0, try 2, failed: number-of-rows", "SLIM new_data_1A_12: the store says [] bytes, the list of 1 January 99", "BUILD| make: *** [x] Error 2", "RUN old-1L-ordinary rc=124", "RUN weights rc=0", "CODE number-of-rows",
+               "CODE number-of-rows in old-1L-make", "CODE its log says: Can't find, in new-1P", "SAME AS VERSION 2: new 1L", "TABLES old 1A: all written", "TABLES COMPLETE: 1922", "FAILED: old-1A new-1B",
+               "COLUMNS mc: 1130 used in a whole file, not in the slim copies' list: []", "STOP only [123] KiB free in /dev/shm", "STOP period 1L; the others weren't started", "slurmstepd: error: x", "STEPA rc=2 STOP end=2027-01-20T01:02:03Z"]
+        hit = {"STOP ref: 4711 rows, the files have 4712": "STOP ref: # rows, the files have #", "STOP rows_4711": "STOP rows_#", "STOP x4711y": "STOP x#y", "CODE rows 4711": "CODE rows #", "CODE number-of-rows in old-1L-make 4711": "CODE number-of-rows in old-#L-make #",
+               "CODE its log says: 4711, in old-1L": "CODE its log says: #, in old-#L", "SLIM new_mc_1L_0, try 2, failed: 4711": "SLIM new_mc_#L_#, try #, failed: #", "SLIM: 4711 new files there": "SLIM: # new files there", "RUN old-1L rc=0 events=4711": "RUN old-#L rc=# events=#",
+               "RUN old-1L rc=4711": "RUN old-#L rc=#", "TABLES: 4711 KiB": "TABLES: # KiB", "TABLES COMPLETE: 4711": "TABLES COMPLETE: #", "TABLES old 1A: 4711 written": "TABLES old #A: # written", "SAME AS VERSION 2: 4711": "SAME AS VERSION #: #",
+               "FAILED: old-1A 4711": "FAILED: old-#A #", "STOP only [4711] KiB": "STOP only [#] KiB", "NOT REACHED: 4711": "NOT REACHED: #"}
+        gone = ["ValueError: shape (4711,)", "selected 4711 events", " STOP 4711", "-- 4 period 1L done, 4711", "-- 6 x4711", "host=nid1 job=777 cpus=256 start=4711", "times of 4711 of our event files unchanged", "STEPA rc=0 DONE end=4711", "COLUMNS mc: 4711 rows"]
+        (self.stage / "slurm-777.out").write_text("\n".join([*own, *hit, *gone]) + "\n")
         for env in (ok, {"SA": "777|stepa_tables|m5425|regular_1|FAILED|2:0|x\n"}):
             r = self.fetch(**env)
+            self.assertNotIn("471", re.search(r"(?s)== FILE [^\n]*\n(.*?)== END", r.stdout).group(1))      # the sums of the tables can hold these digits by chance
             self.assertNotRegex(r.stdout, r"\b471[12]\b")
-            self.assertIn("\n" + "\n".join(own) + "\nSTOP ref: # rows, the files have #\n", r.stdout)
-            self.assertEqual(r.stdout.count("stays on scratch)"), 3)
-        (self.stage / "slurm-777.out").write_text("-- 1 log line\nSTEPA rc=0 DONE\n")
+            self.assertIn("\n" + "\n".join([*own, *hit.values()]) + "\n(a line", r.stdout)
+            self.assertEqual(r.stdout.count("stays on scratch)"), len(gone))
+        (self.stage / "slurm-777.out").write_text(DONE)
         def bad(want, **kw):
             r = self.fetch(**{**ok, **kw})
             self.assertEqual((r.returncode, want in r.stdout, "== TABLES" in r.stdout, f" {SIZE}" in r.stdout), (3, True, False, False), want + r.stdout[-1500:])
@@ -163,11 +173,19 @@ class Run(Base):
         bad(f"missing {names[5]}")
         one.symlink_to(self.w / "tables" / names[6])
         bad(f"{names[5]} has another size, or isn't a plain file")
+        self.assertNotIn("FAILED", self.fetch(**ok).stdout)                                 # what isn't a plain file isn't read
         one.unlink()
         one.write_bytes(whole)
         (self.w / "tables/A/more.npz").write_bytes(b"1")
         bad("too many A/more.npz")
         (self.w / "tables/A/more.npz").unlink()
+        for d in ("", "/A", "/step0"):                                                     # a folder that is a link isn't followed
+            t = self.w / f"tables{d}"
+            t.rename(self.d / "moved")
+            t.symlink_to(self.d / "moved")
+            bad(f"{t} isn't a plain folder")
+            t.unlink()
+            (self.d / "moved").rename(t)
         listed = job.parent / "files.tsv"
         text = listed.read_text()
         listed.write_text(text.replace("new_data_1A_0\t", "new_data_1A_9\t"))
