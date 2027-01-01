@@ -25,7 +25,7 @@ The note was carrying the campaign's audit trail inside its physics argument. Me
 build, in text that reaches the reader:
 
 - **16 reviewer-comment macros** (`\gk`/`\jrb`/`\bpn`) rendered in `main_note.pdf` and 0 in
-  `main_paper.pdf` — including a reading bookmark (`\bpn{left off here}`) and a ~250-word inline
+  `main_paper.pdf` — including a reading bookmark and a ~250-word inline
   reply in `sec_experiment.tex`.
 - **31 `\dead{}` struck values**, 12 of them in physics sections, each with prose explaining its own
   retraction.

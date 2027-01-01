@@ -20,3 +20,5 @@
 If Joseph changes one of them, the pin moves with it. The pull request stays a draft until then.
 
 **The guard.** BEN-FREEZE now pins the title, the abstract, all of Secs. 1 to 3, and Sec. 4 through the marker line.
+
+**On main, the marker is a source comment** (the director, 1 January 2027): no remark of a coauthor and no reply to one stays in `docs/analysis-note`, because the repository is public. Overleaf keeps the coauthor's own marker. RELEASE-COMMENTS refuses any such remark in the whole folder.

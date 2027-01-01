@@ -4293,7 +4293,8 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Re-pinned 2027-01-01: Ben moved the marker to the top of Sec. 4, and Joseph answered Ben's comments on everything before it (six pushes to
 # Overleaf on 31 December 2026). The frozen span is now ALL of sec_intro.tex, sec2_datasets.tex and sec3_strategy.tex (none may hold a
 # marker) plus sec4_closure.tex from its start through the marker line; DECISION-20270101-joseph-bens-comments-marker-sec4.md.
-BEN_MARKER = "\\bpn{left off here}"
+# 2027-01-01, later: on main the marker is a source comment, because no remark of a coauthor stays in this folder (the director).
+BEN_MARKER = "% BEN-FREEZE: the text above this line changes only on a decision record"
 BEN_MARKER_FILE = "sec4_closure.tex"
 BEN_WHOLE_FILES = ("sec_intro.tex", "sec2_datasets.tex", "sec3_strategy.tex")  # frozen whole; no marker allowed
 BEN_FREEZE_PINS = {
@@ -4333,7 +4334,8 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): now the whole section; the same, and the sentence on the starting normalization (not yet answered by Joseph). Was 69ad0395....
     "sec3_strategy.tex": "94b868f42a2a5ad8d06e73f683866da75a3ae97dd21912608f412ba4a5d66d32",
     # new: from the heading through the marker line, 2027-01-01 (the same record)
-    "sec4_closure.tex": "90065822417398f7b2b5a3e9240a368f7c0de674c62d48b3abe4445b77043b90",
+    # Re-pinned the same day: the marker line is now a source comment; nothing else. Was 90065822....
+    "sec4_closure.tex": "1bdc298671080c64226977d47917a0bb563fa108c4dd84100542809db30cc267",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
     # generators. Was ee9fdd62....
     # Re-pinned 2026-12-23 again (DECISION-20261223-joseph-fig10-nuwro-ch.md): the abstract says "all four hydrocarbon
@@ -4350,10 +4352,10 @@ def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
     exactly once, in BEN_MARKER_FILE, and nowhere in BEN_WHOLE_FILES."""
     out: dict[str, str | None] = {}
     for f in BEN_WHOLE_FILES:
-        out[f] = sources[f] if sources[f].lower().count("left off here") == 0 else None
+        out[f] = sources[f] if sources[f].count(BEN_MARKER) == 0 and "left off here" not in sources[f].lower() else None
     lines = sources[BEN_MARKER_FILE].split("\n")
     at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
-    n = sum(x.lower().count("left off here") for x in lines)
+    n = sum(x.count(BEN_MARKER) + x.lower().count("left off here") for x in lines)
     out[BEN_MARKER_FILE] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
     lines = sources["main_note.tex"].split("\n")
     t0 = [i for i, x in enumerate(lines) if x.startswith("\\title{")]
@@ -4365,31 +4367,35 @@ def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
     return out
 
 
-def _outside_switch(src: str) -> str:
-    """The source without its comment lines and without every \\bencomment{...} and \\jrb{...} group."""
-    s = "\n".join(x for x in src.split("\n") if not x.startswith("%"))
-    for m in ("\\bencomment{", "\\jrb{", "\\bpn{", "\\gk{"):
-        while (i := s.find(m)) >= 0:
-            j, depth = i + len(m), 1
-            while depth and j < len(s):
-                j += 1 if s[j] == "\\" else 0
-                depth += (s[j:j + 1] == "{") - (s[j:j + 1] == "}")
-                j += 1
-            s = s[:i] + s[j:]
-    return s
+# 2027-01-01 (the director): no remark of a coauthor, and no reply to one, stands anywhere in this folder, because the repository is public.
+# The macros keep their definitions in preamble.tex, because the review copy on Overleaf uses them.
+REMARK = re.compile(r"\\(?:bencomment|bpn|jrb|gk)\s*\{|--\s*(?:bpn|jrb|gk)\b|left off here", re.I)
+REMARK_FOLDER_PLANT: dict[str, str] = {}   # the self-test's: path -> text
+
+
+def _remark_lines(t: str) -> int:
+    return sum(1 for x in t.split("\n") if REMARK.search(x) and "\\newcommand{" not in x)
+
+
+@functools.lru_cache(maxsize=1)
+def _remarks_in_folder() -> tuple[str, ...]:
+    """Files below this folder that hold a remark. Programs are left out: they name the macros and plant remarks in their tests."""
+    return tuple(sorted(str(p.relative_to(HERE)) for p in HERE.rglob("*") if p.suffix in (".tex", ".tsv", ".md", ".txt", ".bib", ".csv", ".json")
+                        and p.is_file() and _remark_lines(p.read_text(encoding="utf-8", errors="replace"))))
 
 
 def release_comments_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     files = ("main_note.tex", "sec_intro.tex", "sec2_datasets.tex", "sec3_strategy.tex", "sec4_closure.tex", "sec5_xsec.tex",
              "sec6_conclusions.tex", "appD_reproducibility.tex")
-    bad = [f for f in files if re.search(r"color\{red\}|--\s*bpn|\\new\{|\\waiting\{", _outside_switch(sources[f]), re.I)]  # \\new and \\waiting: the colors of Joseph's pages
+    bad = [f for f in files if re.search(r"color\{red\}|\\new\{|\\waiting\{", "\n".join(x for x in sources[f].split("\n") if not x.startswith("%")), re.I)]  # \\new and \\waiting: the colors of Joseph's pages
+    bad += [f for f, s in sources.items() if _remark_lines(s)] + list(_remarks_in_folder()) + [f for f, s in REMARK_FOLDER_PLANT.items() if _remark_lines(s)]
     pre = (HERE / "preamble.tex").read_text()
     switch = (pre.count("\\IfFileExists{show-comments.tex}{\\showcommentstrue}{\\showcommentsfalse}") == 1
               and pre.count("\\newcommand{\\bencomment}[1]{\\ifshowcomments#1\\else\\ifhmode\\unskip\\fi\\fi}") == 1
               and all(pre.count("\\newcommand{\\%s}[1]{\\bencomment{" % c) == 1 for c in ("bpn", "jrb", "gk")))
     absent = not (HERE / "show-comments.tex").exists()
-    return ("RELEASE-COMMENTS: every red comment stands inside the switch, and show-comments.tex is not in the repository (DECISION-20261224)",
-            not bad and switch and absent, f"outside the switch: {bad} | switch in preamble.tex {switch} | show-comments.tex absent {absent}")
+    return ("RELEASE-COMMENTS: no remark of a coauthor and no reply to one in this folder, no color of the review copy, and show-comments.tex is not in the repository (DECISION-20261224; the director, 2027-01-01)",
+            not bad and switch and absent, f"remarks or colors in: {sorted(set(bad))} | switch in preamble.tex {switch} | show-comments.tex absent {absent}")
 
 
 def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
@@ -4695,7 +4701,7 @@ def _weights139_self_test(base: dict[str, str]) -> tuple[int, bool]:
         for p in d["completeness"]["each_pair"]:
             p["c_minus_1"] = [0.9 * x for x in p["c_minus_1"]]
         d["completeness"]["largest_difference"] = max(abs(x) for p in d["completeness"]["each_pair"] for x in p["c_minus_1"])
-    AD = "appD_reproducibility.tex"
+    AD = "records_r21_202701.tex"
     for old, new, k in (("in 34 cells, by at most \\num{4.4e-4}.", "in 34 cells, by at most \\num{4.5e-4}.", "largest"),
                         ("in 34 cells, by at most \\num{4.4e-4}.", "in 34 cells, by at most \\num{4.3e-4}.", "largest"),
                         ("in 34 cells, by at most \\num{4.4e-4}.", "in 34 cells, by about \\num{4.4e-4}.", "largest"),
@@ -4759,7 +4765,7 @@ def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
     lab = s6_2d_row(base)[0]
     s6 = "sec6_conclusions.tex"
     sent = " " + S6_2D_SENTENCE
-    p21 = "because the unfolding correlates their weights."  # moved to appD_reproducibility.tex in the Sec. 6 trim
+    p21 = "so they should not be treated as independent events in a likelihood."  # App. A.1, in its words of 2027-01-01
     p4 = ("The central values support comparisons with generator predictions and the integral benchmark, allowing for the "
           "mismatch with the measured counts and, for the hadronic spectra, for the errors of single bins in simulated data (Sec.~\\ref{sec:hadronic-closure}).")
     prev = S6_2D_PREV  # it opens the paragraph
@@ -7360,7 +7366,7 @@ S5R_CLAIMS = (
     ("S5R-84 Table tab:muon-pairs, caption: the counts of our result and muon-only OmniFold without the scaling (muon-only-20261231/pairs-new.json.txt)",
      "Without the uncertainty scaling, our result and muon-only OmniFold differ by more than our uncertainty in 12 bins, and by more than twice in none.",
      lambda s: v2rec("new2d-pairs")["without the scaling"]["ours-of"]["beyond_ours"] == [12, 0]),
-    ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (draw.py; installed figure 1db762f3)",
+    ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (draw.py; installed figure 6e778d07)",
      "Open triangles mark where our result is less accurate than an earlier version of muon-only OmniFold in \\SI{135}{MeV} pseudo-experiments.", _four_way),
     ("S5R-43 Sec. 5.3: each joint test compares the data with pseudo-experiments made with the prediction as the truth "
      "(records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
@@ -9559,12 +9565,22 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  WRONG       ben-freeze: {what} (failing {sorted(failed)})")
     lab = release_comments_row(base)[0]
-    for f, plant in ((s2, "\nText. \\textbf{\\color{red}{why? --bpn}}\n"), ("sec5_xsec.tex", "\n{\\color{red}Too long. --bpn}\n"), (mn, "\nToo long. --bpn\n"), (s2, "\n\\new{A green sentence.}\n")):
+    for f, plant in ((s2, "\nText. \\textbf{\\color{red}{why? --bpn}}\n"), ("sec5_xsec.tex", "\n{\\color{red}Too long. --bpn}\n"), (mn, "\nToo long. --bpn\n"), (s2, "\n\\new{A green sentence.}\n"),
+                     (s3, "\nText. \\bencomment{why?} More.\n"), (s4, "\nText. \\jrb{Added.}\n"), ("sec6_conclusions.tex", "\n\\bpn{left off here}\n"), ("records_r19_sec2to6_20261231.tex", "\nText. \\gk{x}\n"),
+                     ("sec5_xsec.tex", "\n% \\bpn{a remark in a source comment}\n")):
         trial = dict(base); trial[f] = base[f] + plant
         if lab in {r[0] for r in evaluate(trial) if not r[1]}:
-            caught += 1; print(f"  caught      release-comments: a comment outside the switch in {f}")
+            caught += 1; print(f"  caught      release-comments: a remark or a color put into {f}")
         else:
             ok = False; print(f"  NOT CAUGHT  release-comments: {f}")
+    REMARK_FOLDER_PLANT["records-reorg/adds.tsv"] = "Text. \\jrb{Added.}\treason\tP"
+    try:
+        if release_comments_row(base)[1]:
+            ok = False; print("  NOT CAUGHT  release-comments: a remark in another file of the folder")
+        else:
+            caught += 1; print("  caught      release-comments: a remark in another file of the folder")
+    finally:
+        REMARK_FOLDER_PLANT.clear()
     return caught, ok
 
 
