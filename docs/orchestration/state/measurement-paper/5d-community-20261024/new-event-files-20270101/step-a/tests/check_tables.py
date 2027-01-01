@@ -11,7 +11,7 @@ import uproot
 W, files, store = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 FRAG, REF, TRUE = {"run", "subrun", "pot"}, {"run", "subrun", "event"}, {"is_signal", "true_pt", "true_pz", "true_eavail", "true_q3", "true_w", "w_truth"}
 CUTS = ["tracker_z", "apothem", "muon_angle", "minos_match", "deadtime", "muon_charge"]
-REC = {"run", "subrun", "event", "slice", "selected", *("cut_" + c for c in CUTS), "vtx_x", "vtx_y", "vtx_z", "ann_x", "ann_y", "ann_z", "in_vol_vtx", "in_vol_ann", "mu_pt", "mu_pz", "mu_theta", "minos_match",
+REC = {"run", "subrun", "event", "slice", "use", "selected", *("cut_" + c for c in CUTS), "vtx_x", "vtx_y", "vtx_z", "ann_x", "ann_y", "ann_z", "in_vol_vtx", "in_vol_ann", "mu_pt", "mu_pz", "mu_theta", "minos_match",
        "recoil", "recoil_tracker", "recoil_ecal", "recoil_hcal", "recoil_nucl", "recoil_od", "recoil_fuzz_tracker", "recoil_fuzz_ecal", "eavail", "q3", "w_had"}
 eq = lambda a, b: np.array_equal(np.asarray(a, float), np.asarray(b, float), equal_nan=True)
 rows = [ln.rstrip("\n").split("\t") for ln in open(files)]
@@ -19,6 +19,7 @@ sums = {ln.split()[2]: ln.split()[:2] for ln in open(W / "tables.sha256")}
 counts = {j["table"]: j for p in (W / "counts").iterdir() for j in map(json.loads, open(p))}
 assert len(sums) == len(rows) == len(counts) == 17
 nans = doubles = 0
+uses = set()
 for name, version, sample, period, run, size, path, use in rows:
     f = W / "tables" / use / f"{name}.npz"
     assert sums[f"{use}/{name}.npz"] == [hashlib.sha256(f.read_bytes()).hexdigest(), str(f.stat().st_size)]
@@ -56,12 +57,22 @@ for name, version, sample, period, run, size, path, use in rows:
     assert list(zip(z["frag_run"], z["frag_subrun"])) == sorted({r[:2] for r in refs}) and np.isnan(z["frag_pot"]).all()
     assert float(z["file_pot"]) == int(run) * 1e15 + int(run) * 1e12
     m = json.loads(str(z["meta"]))
-    assert set(m) == {"source_name", "source_bytes", "version", "sample", "period", "rows_read", "rows_written", "nan_counts", "doubled_keys", "program_sha256", "cuts"}
+    assert set(m) == {"source_name", "source_bytes", "version", "sample", "period", "rows_read", "rows_written", "nan_counts", "program_sha256", "cuts"}
     assert (m["source_name"], m["version"], m["sample"], m["period"]) == (path.rsplit("/", 1)[1], version, sample, period) and m["source_bytes"] == Path(path if version == "old" else store + path).stat().st_size
     assert m["rows_written"] == {"frag": len(z["frag_run"]), "ref": len(refs), "rec": len(v)} and m["rows_read"] == {**m["rows_written"], "ref": len(refs) if mc else len(v)} and m["cuts"] == ["cut_" + c for c in CUTS]
     assert m["nan_counts"]["rec_ann_x"] == np.isnan(ann[:, 0]).sum() and m["nan_counts"].get("ref_true_q3", 0) == (np.isnan(t["mc_d"]).sum() if mc else 0)
     full = list(zip(*(g[c].tolist() for c in ("run", "subrun", "event", "slice"))))
-    assert m["doubled_keys"] == {"ref": len(refs) - len(set(refs)), "rec": len(full) - len(set(full))} and {k: counts[name][k] for k in m} == m and counts[name]["file_pot"] == float(z["file_pot"])
-    nans, doubles = nans + sum(m["nan_counts"].values()), doubles + m["doubled_keys"]["ref"]
-assert nans and doubles == 6, (nans, doubles)
+    assert counts[name]["doubled_keys"] == {"ref": len(refs) - len(set(refs)), "rec": len(full) - len(set(full))} and {k: counts[name][k] for k in m} == m and counts[name]["file_pot"] == float(z["file_pot"])
+    nans, doubles = nans + sum(m["nan_counts"].values()), doubles + counts[name]["doubled_keys"]["ref"]
+    use = []                                                      # by hand: the first row of a signal event counts, selected or not
+    true, seen = {r for r, s in zip(refs, t["mc_signal"]) if s} if mc else set(), set()
+    for k, key in enumerate(full):
+        sel, sig, e = bool(g["selected"][k]), bool(mc and a["mc_signal"][k]), key[:3]
+        later = sig and e in true and e in seen
+        if sig and e in true:
+            seen.add(e)
+        use.append(0 if not sel else 1 if not mc else 2 if not sig else 3 if e not in true else 4 if later else 1)
+    assert g["use"].tolist() == use and counts[name]["uses"] == [use.count(k) for k in range(5)], name
+    uses |= set(use)
+assert nans and doubles == 6 * 12 and uses == set(range(5)), (nans, doubles, uses)
 print("tables as the files say")

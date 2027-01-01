@@ -18,15 +18,21 @@ import sys
 PERIODS = "1A 1B 1C 1D 1E 1F 1G 1L 1M 1N 1O 1P".split()
 
 
+def add(to, key, what):
+    if key in to:
+        raise SystemExit(f"STOP two files of {key}: {to[key][1]} and {what[1]}")
+    to[key] = what
+
+
 def main(old, new, files):
     o, n = {}, {}
     for line in open(old):
         m = re.search(r"/(Data|MC)/(?:StandardMC/)?Playlist(\w+)/[^/]*_run(\d+)_Playlist\.root$", line.strip())
-        o[(m[1].lower(), m[2], int(m[3]))] = (0, line.strip())
+        add(o, (m[1].lower(), m[2], int(m[3])), (0, line.strip()))
     for r in csv.DictReader(open(new), delimiter="\t"):
         m = re.search(r"_FHC_(Data|MC)_Standard\w+_Run(\d+)_Playlist(\w+)\.root$", r["file"])
         if m:
-            n[(m[1].lower(), m[3], int(m[2]))] = (int(r["bytes"]), r["folder"] + "/" + r["file"])
+            add(n, (m[1].lower(), m[3], int(m[2])), (int(r["bytes"]), r["folder"] + "/" + r["file"]))
     if len(o) != 2307 or set(o) != set(n):
         raise SystemExit(f"STOP {len(o)} old and {len(n)} new files, and they aren't the same runs")
     rows = []

@@ -18,7 +18,7 @@ static int ours(const char *path, int flags) {
     va_list a; mode_t mode;                                                \
     if (!next) *(void **)&next = dlsym(RTLD_NEXT, #NAME);                  \
     va_start(a, flags);                                                    \
-    mode = flags & (O_CREAT | O_TMPFILE) ? va_arg(a, mode_t) : 0;          \
+    mode = (flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE ? va_arg(a, mode_t) : 0;          \
     va_end(a);                                                             \
     return next(path, ours(path, flags) ? flags | O_NOATIME : flags, mode); \
   }
@@ -32,7 +32,7 @@ WRAP(open64)
     va_list a; mode_t mode;                                                \
     if (!next) *(void **)&next = dlsym(RTLD_NEXT, #NAME);                  \
     va_start(a, flags);                                                    \
-    mode = flags & (O_CREAT | O_TMPFILE) ? va_arg(a, mode_t) : 0;          \
+    mode = (flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE ? va_arg(a, mode_t) : 0;          \
     va_end(a);                                                             \
     return next(at, path, ours(path, flags) ? flags | O_NOATIME : flags, mode); \
   }

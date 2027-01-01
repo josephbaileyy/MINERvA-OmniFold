@@ -3,14 +3,23 @@
 //
 // Nothing is calculated anew here: cuts, weights, and quantities are the calls that runEventLoopOmniFold.cpp makes itself, in the same state (truth or reco mode).
 // Exceptions, because version 2 has no function for them: the volume cut with each of the two vertices, and the energies that are read straight from the file.
+// "use" says what version 2 does with a row: its signal loop and its background loop, asked in their order, with their calls and its own event key.
 // No row is left out, no doubled event is merged, and a value that isn't a number stays as it is.
 #ifndef STEPATABLES_H
 #define STEPATABLES_H
 
+#include <dirent.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include <cmath>
+#include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -29,6 +38,27 @@ inline bool InVolume(double x, double y, double z, double minZ, double maxZ, dou
   return z >= minZ && z <= maxZ && std::fabs(y) < -1. / std::sqrt(3.) * std::fabs(x) + 2. * apothem / std::sqrt(3.) && std::fabs(x) < apothem;
 }
 
+// Every open descriptor of this file must have O_NOATIME, whatever way ROOT opened it, if the file is one of ours (below $STEPA_NOATIME). At least one must be open.
+inline bool Quiet(const std::string& source) {
+  const char* top = std::getenv("STEPA_NOATIME");
+  if (!top || !*top || source.compare(0, std::string(top).size(), top) != 0) return true;
+  struct stat want, have;
+  int seen = 0, loud = 0;
+  DIR* d = stat(source.c_str(), &want) == 0 ? opendir("/proc/self/fd") : nullptr;
+  if (d) {
+    while (const dirent* e = readdir(d)) {
+      const int fd = std::atoi(e->d_name);
+      if (e->d_name[0] == '.' || fstat(fd, &have) != 0 || have.st_dev != want.st_dev || have.st_ino != want.st_ino) continue;
+      ++seen;
+      if (!(fcntl(fd, F_GETFL) & O_NOATIME)) ++loud;
+    }
+    closedir(d);
+  }
+  if (seen && !loud) return true;
+  std::cerr << "STEP A: " << source << (seen ? " is open without O_NOATIME\n" : " isn't among the open files\n");
+  return false;
+}
+
 struct Where {                // which file a row of the chain belongs to
   std::vector<Long64_t> first;
   std::vector<std::string> names;
@@ -44,13 +74,13 @@ struct Where {                // which file a row of the chain belongs to
 };
 
 struct Row {
-  int file; Long64_t run, subrun, event, slice;
+  int file; Long64_t run, subrun, event, slice, use;
   double vtx[3], ann[3], mu_pt, mu_pz, mu_theta, recoil, tracker, ecal, hcal, nucl, od, fuzz_tracker, fuzz_ecal, eavail, q3, w_had, w, w_minos;
   Bool_t selected, minos_match, in_vol_vtx, in_vol_ann, cut[kCuts];
 
   void Attach(TTree* t, bool mc) {
     t->Branch("file", &file, "file/I");
-    for (auto& c : std::vector<std::pair<const char*, Long64_t*>>{{"run", &run}, {"subrun", &subrun}, {"event", &event}, {"slice", &slice}}) t->Branch(c.first, c.second, (std::string(c.first) + "/L").c_str());
+    for (auto& c : std::vector<std::pair<const char*, Long64_t*>>{{"run", &run}, {"subrun", &subrun}, {"event", &event}, {"slice", &slice}, {"use", &use}}) t->Branch(c.first, c.second, (std::string(c.first) + "/L").c_str());
     std::vector<std::pair<std::string, double*>> d{{"vtx_x", vtx}, {"vtx_y", vtx + 1}, {"vtx_z", vtx + 2}, {"ann_x", ann}, {"ann_y", ann + 1}, {"ann_z", ann + 2}, {"mu_pt", &mu_pt}, {"mu_pz", &mu_pz},
       {"mu_theta", &mu_theta}, {"recoil", &recoil}, {"recoil_tracker", &tracker}, {"recoil_ecal", &ecal}, {"recoil_hcal", &hcal}, {"recoil_nucl", &nucl}, {"recoil_od", &od},
       {"recoil_fuzz_tracker", &fuzz_tracker}, {"recoil_fuzz_ecal", &fuzz_ecal}, {"eavail", &eavail}, {"q3", &q3}, {"w_had", &w_had}};
@@ -110,26 +140,31 @@ inline bool Done(TFile* out, TTree* t, const char* name, const Where& w) {
     source = w.names[i];
     pot = 0;
     TFile* f = TFile::Open(source.c_str());
+    if (f && !Quiet(source)) read = false;
     TTree* meta = f && !f->IsZombie() ? (TTree*)f->Get("Meta") : nullptr;
     TLeaf* leaf = meta ? meta->GetLeaf("POT_Used") : nullptr;
     if (!leaf || meta->GetEntries() < 1) { std::cerr << "STEP A: no POT_Used in " << source << "\n"; read = false; }
-    else for (Long64_t k = 0; k < meta->GetEntries(); ++k) { leaf->GetBranch()->GetEntry(k); pot += leaf->GetValue(); }
+    else for (Long64_t k = 0; k < meta->GetEntries(); ++k) {
+      if (leaf->GetBranch()->GetEntry(k) <= 0 || !std::isfinite(leaf->GetValue())) { std::cerr << "STEP A: POT_Used can't be read in " << source << "\n"; read = false; break; }
+      pot += leaf->GetValue();                                   // a failed read would leave the last entry's value here
+    }
     delete f;
-    n.Fill();
+    if (n.Fill() <= 0) read = false;
   }
   out->cd();
-  const bool ok = read && whole && t->Write() > 0 && n.Write() > 0;
+  const bool ok = read && whole && t->Write() > 0 && n.Write() > 0 && !out->TestBit(TFile::kWriteError);
   std::cout << "STEP A: table " << name << (ok ? " written" : " FAILED") << "\n";
   return ok;
 }
 
-template <class Universe, class Event, class Chain, class Cutter, class Cut, class Model, class Reweighter>
+template <class Universe, class Event, class Chain, class Cutter, class Cut, class Model, class Reweighter, class Key>
 int Run(Chain* truth, Universe* truthCV, Chain* reco, Universe* recoCV, Chain* data, Universe* dataCV, Cutter& cutter, const std::vector<Cut*>& cuts, Model& model,
-        const Reweighter* minos, double minZ, double maxZ, double apothem, const char* to) {
+        const Reweighter* minos, double minZ, double maxZ, double apothem, Key key, const char* to) {
   if (cuts.size() != kCuts) { std::cerr << "STEP A: " << cuts.size() << " cuts, not " << kCuts << "\n"; return 1; }
   TFile* out = TFile::Open(to, "CREATE");
   if (!out || out->IsZombie()) { std::cerr << "STEP A: cannot write " << to << "\n"; return 1; }
   bool ok = true;
+  std::unordered_set<uint64_t> known, seen;                      // version 2's truthDenomIDs and seenRecoKeys
   {   // every true event
     out->cd();
     TTree* t = new TTree("ref", "");
@@ -141,6 +176,7 @@ int Run(Chain* truth, Universe* truthCV, Chain* reco, Universe* recoCV, Chain* d
     Where where(truth);
     for (Long64_t i = 0; i < where.Rows(); ++i) {
       file = where.Of(i);
+      const bool first = i == where.first[file];
       Universe::SetTruth(true);
       Event e;
       truthCV->SetEntry(i);
@@ -148,9 +184,10 @@ int Run(Chain* truth, Universe* truthCV, Chain* reco, Universe* recoCV, Chain* d
       w_truth = model.GetWeight(*truthCV, e);                    // truth mode: the MINOS efficiency counts as 1 there
       run = truthCV->GetInt("mc_run"); subrun = truthCV->GetInt("mc_subrun"); event = truthCV->GetInt("mc_nthEvtInFile");
       is_signal = cutter.isEfficiencyDenom(*truthCV, w_truth);
+      if (is_signal) known.insert(key(run, subrun, event));
       pt = truthCV->GetMuonPTTrue(); pz = truthCV->GetMuonPzTrue();
       eavail = truthCV->GetEAvailableTrue() / 1000.0; q3 = truthCV->Getq3True() / 1000.0; w = truthCV->GetTrueExperimentersW() / 1000.0;
-      t->Fill();
+      if (t->Fill() <= 0 || (first && !Quiet(where.names[file]))) ok = false;
     }
     ok = Done(out, t, "ref", where) && ok;
   }
@@ -165,23 +202,36 @@ int Run(Chain* truth, Universe* truthCV, Chain* reco, Universe* recoCV, Chain* d
     Where where(c);
     for (Long64_t i = 0; i < where.Rows(); ++i) {
       r.file = where.Of(i);
+      const bool first = i == where.first[r.file];
       Universe::SetTruth(false);
       Event e;
       u->SetEntry(i);
+      bool signal = false;
       if (mc) {
         model.SetEntry(*u, e);
         r.w = model.GetWeight(*u, e);
         r.w_minos = minos->GetWeight(*u, e);
+        Universe::SetTruth(true);                                // the signal loop asks for the weight and the signal in truth mode
+        const double wt = model.GetWeight(*u, e);
+        signal = cutter.isSignal(*u, wt) && cutter.isEfficiencyDenom(*u, wt);
+        Universe::SetTruth(false);
         r.run = u->GetInt("mc_run"); r.subrun = u->GetInt("mc_subrun"); r.event = u->GetInt("mc_nthEvtInFile");
       } else { r.run = u->GetInt("ev_run"); r.subrun = u->GetInt("ev_subrun"); r.event = u->GetInt("ev_gate"); }
       Fill(*u, e, cuts, minZ, maxZ, apothem, r);
       r.selected = mc ? cutter.isMCSelected(*u, e, r.w).all() : cutter.isDataSelected(*u, e).all();
-      t->Fill();
+      r.use = r.selected;
+      if (mc) {
+        const bool agrees = signal && known.count(key(r.run, r.subrun, r.event)), again = agrees && !seen.insert(key(r.run, r.subrun, r.event)).second;
+        const bool background = r.selected && !(cutter.isSignal(*u, r.w) && cutter.isEfficiencyDenom(*u, r.w));     // the background loop asks in reco mode
+        if (r.selected && background == signal) { if (ok) std::cerr << "STEP A: a row that is both signal and background, or neither\n"; ok = false; }
+        if (r.selected) r.use = background ? 2 : !agrees ? 3 : again ? 4 : 1;
+      }
+      if (t->Fill() <= 0 || (first && !Quiet(where.names[r.file]))) ok = false;
     }
     ok = Done(out, t, name, where) && ok;
   }
   out->Close();
-  return ok && !out->IsZombie() ? 0 : 1;
+  return ok && !out->IsZombie() && !out->TestBit(TFile::kWriteError) ? 0 : 1;
 }
 
 }  // namespace stepa

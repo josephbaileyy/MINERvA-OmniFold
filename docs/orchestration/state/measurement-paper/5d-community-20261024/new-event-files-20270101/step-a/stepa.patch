@@ -33,7 +33,7 @@
 +    }
 +    const int rc = stepa::Run<CVUniverse, MichelEvent>(
 +        options.m_truth, truth_bands["cv"].front(), options.m_mc, error_bands["cv"].front(), options.m_data, data_universe,
-+        mycuts, stepACuts, model, tuneComponents[3], minZ, maxZ, apothem, stepA);
++        mycuts, stepACuts, model, tuneComponents[3], minZ, maxZ, apothem, makeEventKey, stepA);
 +    std::cout << "STEP A: POT " << std::hexfloat << options.m_mc_pot << " " << options.m_data_pot << std::defaultfloat << "\n";
 +    return rc == 0 ? success : badOutputFile;
 +  }

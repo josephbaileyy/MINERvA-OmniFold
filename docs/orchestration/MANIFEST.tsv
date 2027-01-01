@@ -44229,6 +44229,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/job.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/noatime.c	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/pack.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/slim.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/sources.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/stepa.patch	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/tables.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

@@ -1,5 +1,5 @@
 // Stand-in for runEventLoopOmniFold in the tests: the real StepATables.h with a small universe, model, and cutter on made-up files, and version 2's ordinary output in the same form.
-// Settings for planted failures: FAKE_WEIGHT, FAKE_TRUTH, FAKE_DATA (the ordinary run differs), FAKE_CUT (the cuts disagree), FAKE_CRASH=<part of the name of the first data file>.
+// Settings for planted failures: FAKE_WEIGHT, FAKE_TRUTH, FAKE_DATA (the ordinary run differs), FAKE_CUT (the cuts disagree), FAKE_BKG (the ordinary run has one background row less), FAKE_MODES (signal depends on the mode), FAKE_CRASH=<part of the name of the first data file>.
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -62,6 +62,7 @@ struct Cutter {
   std::vector<Cut*> c;
   Answer isDataSelected(const Universe& u, Event& e) { for (size_t i = getenv("FAKE_CUT") ? 1 : 0; i < c.size(); ++i) if (!c[i]->passesCut(u, e)) return {false}; return {true}; }
   Answer isMCSelected(const Universe& u, Event& e, double) { return isDataSelected(u, e); }
+  bool isSignal(const Universe& u, double) { return u.GetInt("mc_signal") > 0 && (Universe::truth || !getenv("FAKE_MODES")); }
   bool isEfficiencyDenom(const Universe& u, double) { return u.GetInt("mc_signal") == 1; }
 };
 
@@ -76,7 +77,7 @@ int main(int argc, char** argv) {
   std::cout << "selected 4711 events\n";                       // must never reach the job's log
   if (const char* to = getenv("MNV101_STEP_A")) {
     if (!getenv("MNV101_SKIP_SYST")) return 1;
-    return stepa::Run<Universe, Event>(&truth, &tu, &reco, &ru, &dat, &du, cutter, cuts, model, &minos, 5980, 8422, 850, to);
+    return stepa::Run<Universe, Event>(&truth, &tu, &reco, &ru, &dat, &du, cutter, cuts, model, &minos, 5980, 8422, 850, [](int r, int s, int n) { return (uint64_t(r) * 100000000ULL + uint64_t(s)) * 100000000ULL + uint64_t(n); }, to);
   }
   if (!getenv("MNV101_DUMP_UNIVERSES") && !getenv("MNV101_DISABLE_TRUTH_MISSES")) return 1;
   TFile* out = TFile::Open("runEventLoopOmniFold.root", "RECREATE");
@@ -95,11 +96,12 @@ int main(int argc, char** argv) {
   }
   TTree* ts = book("mc_signal_reco", {"sim", "sim_pz", "sim_eavail", "sim_q3", "sim_W", "w_reco"}); ts->Branch("sim_pass", &pass);
   TTree* tb = book("mc_background", {"sim_background", "sim_background_pz", "sim_background_eavail", "sim_background_q3", "sim_background_W", "w_bkg"});
+  int skipped = 0;
   for (Long64_t i = 0; i < reco.GetEntries(); ++i) {
     Universe::SetTruth(false); ru.SetEntry(i); model.SetEntry(ru, ev); f = model.GetWeight(ru, ev); see(ru);
     if (i > 50 && getenv("FAKE_WEIGHT")) f = std::nextafter(f, 9.);
     pass = cutter.isMCSelected(ru, ev, f).all();
-    if (cutter.isEfficiencyDenom(ru, 1)) { if (!seen.count(key(ru)) || !seenReco.insert(key(ru)).second) continue; if (!pass) a = b = c = d = e = -9999.; ts->Fill(); } else if (pass) tb->Fill();
+    if (cutter.isEfficiencyDenom(ru, 1)) { if (!seen.count(key(ru)) || !seenReco.insert(key(ru)).second) continue; if (!pass) a = b = c = d = e = -9999.; ts->Fill(); } else if (pass && !(getenv("FAKE_BKG") && tb->GetEntries() == 2 && !skipped++)) tb->Fill();
   }
   TTree* tt = book("data", {"measured", "measured_pz", "measured_eavail", "measured_q3", "measured_W"});
   for (Long64_t i = 0; i < dat.GetEntries(); ++i) { du.SetEntry(i); if (!cutter.isDataSelected(du, ev).all() || (i > 60 && getenv("FAKE_DATA"))) continue; see(du); tt->Fill(); }

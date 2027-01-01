@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Made-up event files for the tests (PyROOT): make_world.py FILES.tsv OLDTOP STORETOP COLUMNS.json.  Old and new hold the same events; the new ones lack some reconstructed rows and have other
-vertices.  Each file has doubled events, values that aren't numbers, a row without a slice, and a row without a machine-learning vertex."""
+vertices.  Each file has doubled events, signal events that the tree of true events doesn't call signal, values that aren't numbers, a row without a slice, and a row without a machine-learning vertex."""
 import json
 import random
 import sys
@@ -25,10 +25,11 @@ def write(path, sample, run, new, zero):
     i1 = {c: array("i", [0]) for c in [*ID[sample], "isMinosMatchTrack", "dead", "n_slices", "mc_signal", "ANN_vtx_sz"]}
     d1 = {c: array("d", [0.0]) for c in [*D, *T, "mw"]}
     vtx, ann, sl = array("d", [0.0] * 4), array("d", [0.0] * 3), array("i", [0] * 4)
-    truth = [(run, s, e, rnd.random() < 0.7, [rnd.uniform(0, 5), rnd.uniform(1, 50), rnd.uniform(0, 3000), float("nan") if e == 5 else rnd.uniform(0, 3000), rnd.uniform(900, 5000), rnd.uniform(0.5, 1.5)])
+    truth = [(run, s, e, rnd.random() < 0.7 or e % 10 == 0, [rnd.uniform(0, 5), rnd.uniform(1, 50), rnd.uniform(0, 3000), float("nan") if e == 5 else rnd.uniform(0, 3000), rnd.uniform(900, 5000), rnd.uniform(0.5, 1.5)])
              for s in ((1, 2, 3, 4) if sample == "mc" else (2, 1, 4, 3)) for e in range(0 if zero else 40)]
     if sample == "mc":
-        truth.insert(9, truth[8])                                  # the same event written twice
+        for k in range(140, 0, -12):                               # the same event written twice
+            truth.insert(k, truth[k - 1])
         f.cd()
         t = ROOT.TTree("Truth", "")
         for c in [*ID["mc"], "mc_signal"]:
@@ -36,7 +37,7 @@ def write(path, sample, run, new, zero):
         for c in [*T, "unused"]:
             t.Branch(c, d1[c], c + "/D")
         for r, s, e, sig, v in truth:
-            i1["mc_run"][0], i1["mc_subrun"][0], i1["mc_nthEvtInFile"][0], i1["mc_signal"][0] = r, s, e, sig
+            i1["mc_run"][0], i1["mc_subrun"][0], i1["mc_nthEvtInFile"][0], i1["mc_signal"][0] = r, s, e, sig and e % 10 != 0
             for c, x in zip(T, v):
                 d1[c][0] = x
             t.Fill()
@@ -69,12 +70,15 @@ def write(path, sample, run, new, zero):
                 t.Fill()
     t.Write()
     m = ROOT.TTree("Meta", "")
+    m.SetAutoFlush(1)                                              # one basket for each entry, so that a test can break the second
     pot = array("d", [0.0])
     m.Branch("POT_Used", pot, "POT_Used/D")
     for x in (run * 1e15, run * 1e12):
         pot[0] = x
         m.Fill()
     m.Write()
+    if name == "old_mc_1L_0":
+        Path(oldtop, "second-pot").write_text(str(m.GetBranch("POT_Used").GetBasketSeek(1)))
     f.Close()
 
 

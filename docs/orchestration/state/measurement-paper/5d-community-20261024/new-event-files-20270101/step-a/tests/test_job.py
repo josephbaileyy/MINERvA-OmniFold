@@ -37,6 +37,12 @@ CASES = {                                 # name: (settings for the event progra
     "truth": ({"FAKE_TRUTH": "1"}, {}, None),
     "data": ({"FAKE_DATA": "1"}, {}, None),
     "cut": ({"FAKE_CUT": "1"}, {}, None),
+    "background": ({"FAKE_BKG": "1"}, {}, None),
+    "modes": ({"FAKE_MODES": "1"}, {}, None),
+    "loud": ({}, {' LD_PRELOAD="$T/noatime.so"': ""}, None),
+    "bad exposure": ({}, {}, "meta"),
+    "no room": ({}, {'timeout -k 10 $T_RUN "$BIN"': """bash -c 'trap "" XFSZ; ulimit -f 40; exec "$@"' x timeout -k 10 $T_RUN "$BIN\""""}, None),
+    "no room for copies": ({}, {'timeout -k 10 $T_SLIM python3': """bash -c 'trap "" XFSZ; ulimit -f 40; exec "$@"' x timeout -k 10 $T_SLIM python3"""}, None),
     "no weight": ({"FAKE_NOWEIGHT": "1"}, {}, None),
     "crash": ({"FAKE_CRASH": "Playlist1A"}, {}, None),
     "atime": ({}, {'STEPA_NOATIME="$OURS"': 'STEPA_NOATIME='}, None),
@@ -45,10 +51,14 @@ CASES = {                                 # name: (settings for the event progra
     "other size": ({}, {}, "size"),
     "broken file": ({}, {}, "broken"),
     "no build": ({"FAKE_BUILD": "1"}, {}, None),
-    "other patch": ({}, {"PATCHED=4": "PATCHED=5"}, None),
+    "other patch": ({}, {"PATCHED=0": "PATCHED=5"}, None),
     "changed file": ({}, {}, "package"),
     "missing old": ({}, {}, "missing"),
     "signal": ({"FAKE_SLOW": "1"}, {}, "signal"),
+    "rows": ({}, {}, ("tables.py", "if t.num_entries != end[-1]:", "if True:")),                                                                    # three messages with numbers of rows in them
+    "raw error": ({}, {}, ("tables.py", "                agree(rec)\n", "                raise ValueError(f'shape 4711, {len(rec[chr(114) + chr(117) + chr(110)])} rows')\n")),
+    "slim rows": ({}, {}, ("../read-test/rootio.py", "if new.GetEntries() != tree.GetEntries():", "if True:")),
+    "late atime": ({}, {'say "4 period 1L done, and the same as version 2"': 'export LATE=1', 'STEPA_NOATIME="$OURS"': 'STEPA_NOATIME="${LATE:-$OURS}"'}, None),
 }
 if os.environ.get("STEPA_CASES"):                                  # for the planted faults: only these cases run, and only they are checked
     CASES = {k: CASES[k] for k in os.environ["STEPA_CASES"].split(",")}
@@ -100,6 +110,12 @@ class Job(unittest.TestCase):
         ours = ps / "minerva"
         shutil.copytree(cls.d / "ours/minerva", ours)
         for p in ours.rglob("*.root"):                             # an access time older than the change time: an ordinary opening would move it
+            os.utime(p, (1e9, 1.1e9))
+        if before == "meta":
+            p = next(ours.rglob(next(r[6].rsplit("/", 1)[1] for r in cls.rows if r[0] == "old_mc_1L_0")))
+            with open(p, "r+b") as fh:
+                fh.seek(int((cls.d / "ours/second-pot").read_text()))
+                fh.write(b"\0" * 40)
             os.utime(p, (1e9, 1.1e9))
         if before == "missing":
             next(ours.rglob(next(r[6].rsplit("/", 1)[1] for r in cls.rows if r[0] == "old_data_1A_7"))).unlink()
@@ -153,6 +169,11 @@ class Job(unittest.TestCase):
                 t = t.replace(x, y)
         (pkg / "job.sh").write_text(t)
         run("bash", pkg / "pack.sh")
+        if isinstance(before, tuple):
+            s = (pkg / before[0]).read_text()
+            assert s.count(before[1]) == 1, before
+            (pkg / before[0]).write_text(s.replace(before[1], before[2]))
+            run("bash", pkg / "pack.sh")
         if before == "package":
             (pkg / "tables.py").write_text((pkg / "tables.py").read_text() + "\n")
         g = lambda *a: run("git", "-C", code, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *a).stdout.strip()
@@ -186,33 +207,53 @@ class Job(unittest.TestCase):
         self.assertEqual((g["left"], g["alive"]), ([], []), "the memory folder is not empty, or a process is left")
         self.assertNotIn("4711", g["out"], "a count of the event program is in the job's log")
         self.assertRegex(g["out"].splitlines()[-1], rf"^STEPA rc={rc} ")
-        self.assertEqual("TABLES COMPLETE" in g["out"], rc == 0 or name in ("atime", "flux moved"))
+        self.assertEqual("TABLES COMPLETE" in g["out"], rc == 0 or name in ("late atime", "flux moved"))
         return g
 
     def test_good(self):
-        g = self.check("good", 0, r"(?m)^SAME AS VERSION 2: [^\n]+\n(.*\n)*SAME AS VERSION 2: ", r"no answer from", r"SLIM: 8 new files", r"TABLES COMPLETE: 17\n", r"times of 9 of our event files unchanged",
+        g = self.check("good", 0, r"(?m)^SAME AS VERSION 2: (old|new) 1L\n(.*\n)*SAME AS VERSION 2: (old|new) 1L\n", r"no answer from", r"SLIM: 8 new files there\n", r"TABLES COMPLETE: 17\n", r"times of 9 of our event files unchanged",
                        r"COLUMNS truth: 2 used in a whole file, not in the slim copies' list: \['mc_rare'\]", r"RUN weights rc=0")
         if g is None:
             return
-        self.assertNotRegex(g["out"], r"\b\d+ rows|events: \d")
+        self.assertNotRegex(g["out"], r"\b\d+ rows|events: \d|KiB|seconds")
+        self.assertEqual(set(re.findall(r"(?m)^CODE .*", g["out"])), {"CODE runs-not-the-file-names in new-1A-make", "CODE runs-not-the-file-names in old-1A-make"})      # planted in the made-up files
+        self.assertEqual(g["out"].count("of our event files unchanged"), 2, "after 1L and at the end")
         self.assertEqual({p.stat().st_atime for p in g["ours"].rglob("*.root")}, {1e9})
         r = subprocess.run([PY, "-B", str(PKG / "tests/check_tables.py"), str(g["w"]), str(self.d / "good/code" / REL / "step-a/files.tsv"), str(self.d / "root")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-3000:])
 
     def test_another_answer_than_version_2(self):
-        self.check("weight", 2, "a selected row of version 2 isn't in the table", "STOP period 1L; the others weren't started")
-        self.check("truth", 2, "the signal rows aren't version 2's", "STOP period 1L")
-        self.check("data", 2, "data: the selected rows aren't version 2's", "STOP period 1L")
-        self.check("no weight", 2, r"STOP old_mc_1L_0: a weight in rec_w|STOP old_mc_1L_0: a weight in ref_w_truth", "STOP period 1L")
-        self.check("cut", 2, r"another answer than version 2's in \d+ rows", "STOP period 1L")
+        self.check("weight", 2, r"(?m)^CODE simulated-signal-rows-differ in (old|new)-1L-same$", "STOP period 1L; the others weren't started")
+        self.check("background", 2, r"(?m)^CODE simulated-background-rows-differ in (old|new)-1L-same$", "STOP period 1L")
+        self.check("modes", 2, "CODE its log says: STEP A, in old-1L", "STOP period 1L")
+        self.check("truth", 2, "CODE true-events-differ in ", "STOP period 1L")
+        self.check("data", 2, "CODE data-rows-differ in ", "STOP period 1L")
+        self.check("no weight", 2, "CODE weight-not-a-number in old-1L-make", "STOP period 1L")
+        self.check("cut", 2, "CODE cuts-differ-from-version-two in ", "STOP period 1L")
+
+    def test_numbers_of_events_stay_on_scratch(self):
+        for name, code, raw in (("rows", "CODE number-of-rows in old-1L-make", r"STOP \w+: \d+ rows, the files have \d+"), ("raw error", "CODE no-code-word in old-1L-make", r"ValueError: shape 4711, \d+ rows"),
+                                ("slim rows", r"SLIM new_\w+, try 2, failed: number-of-rows", r"\d+ rows, not \d+")):
+            g = self.check(name, 2, code)
+            if g:
+                self.assertNotRegex(g["out"], r"\d+ rows|rows, |Traceback|ValueError")
+                self.assertTrue(any(re.search(raw, p.read_text()) for p in (g["w"] / "why").iterdir()), "the whole message is on scratch")
+
+    def test_reading_and_writing(self):
+        for name, log, what in (("loud", "old-1L.log", "is open without O_NOATIME"), ("bad exposure", "old-1L.log", "POT_Used can't be read in"), ("no room", "old-1L.log", "")):
+            g = self.check(name, 2, r"RUN old-1L rc=[1-9]", "STOP period 1L")
+            self.assertTrue(g is None or what in (g["w"] / "evlogs" / log).read_text())
+        self.check("no room for copies", 2, r"SLIM new_\w+, try 2, failed: (writing|other|number-of-rows)", "STOP a slim copy")
 
     def test_stops(self):
-        self.check("crash", 2, "RUN old-1A rc=1", "Error: made-up crash", "FAILED: old-1A", "STOP a period")
-        self.check("atime", 2, r"STOP the times of \d+ of our event files moved")
+        self.check("crash", 2, "RUN old-1A rc=1", "CODE its log says: Error, in old-1A", "FAILED: old-1A", "STOP a period")
+        g = self.check("atime", 2, r"STOP the times of \d+ of our event files moved", "STOP period 1L moved a time of our event files; the others weren't started")
+        self.assertTrue(g is None or "RUN old-1A" not in g["out"])
+        self.check("late atime", 2, "-- 5 all periods done", r"TABLES COMPLETE: 17\n(.*\n)*STOP the times of \d+ of our event files moved")
         self.check("flux moved", 2, "times moved: tell cov2d")
         self.check("unreached", 4, "NOT REACHED")
         self.check("other size", 2, r"SLIM new_data_1A_0: the store says \[\d+\] bytes", "STOP a slim copy")
-        self.check("broken file", 2, "SLIM new_data_1A_0, try 2, failed", "STOP a slim copy")
+        self.check("broken file", 2, "SLIM new_data_1A_0, try 2, failed: other", "STOP a slim copy")
         self.check("no build", 2, "the build failed; no event was read")
         self.check("other patch", 2, "the patched program isn't the reviewed one")
         self.check("changed file", 2, "another sum")
@@ -228,12 +269,15 @@ class Small(unittest.TestCase):
         return r.returncode, r.stdout + r.stderr
 
     def test_sound(self):
-        cols = ("c = {'frag_run': np.array([1, 1]), 'frag_subrun': np.array([1, 2]), 'frag_pot': np.array([1e15, 2e15]), 'ref_run': np.array([1]), 'ref_is_signal': np.array([True]), 'ref_w_truth': np.ones(1), "
-                "'rec_w': np.ones(1), 'rec_cut_apothem': np.array([True]), 'rec_eavail': np.array([np.nan])}; pot = 3e15\n")
-        for change, want in {"": None, "pot *= 1 + 9e-5": None, "pot *= 1 + 2e-4": "sum of its parts", "pot *= 1 - 2e-4": "sum of its parts", "pot *= 2; c['frag_pot'][:] = np.nan": None, "pot = 0.": "no exposure",
-                             "pot = np.nan": "no exposure", "c['rec_w'][0] = np.nan": "a weight in rec_w", "c['ref_w_truth'][0] = np.inf": "a weight in ref_w_truth", "c['rec_eavail'] = np.ones(1, np.float32)": "rec_eavail has",
-                             "c['rec_eavail'] = np.ones(1, int)": "rec_eavail has", "c['rec_cut_apothem'] = np.ones(1)": "rec_cut_apothem has", "c['frag_run'] = np.ones(2)": "frag_run has"}.items():
-            rc, text = self.call(cols + change + "\nt.sound('x', c, pot)")
+        cols = ("c = {k: np.ones(2, v) for k, v in {**t.TYPES, **t.MC_TYPES}.items()}; c['frag_pot'] = np.array([1e15, 2e15]); pot = 3e15; s = 'mc'\n")
+        data = "s = 'data'; c = {k: v for k, v in c.items() if k in t.TYPES}; "
+        for change, want in {"": None, data: None, "pot *= 1 + 9e-5": None, "pot *= 1 + 2e-4": "sum of its parts", "pot *= 1 - 2e-4": "sum of its parts", "pot *= 2; c['frag_pot'][:] = np.nan": None, "pot = 0.": "no exposure",
+                             "pot = np.nan": "no exposure", "c['rec_w'][0] = np.nan": "a weight in rec_w", "c['ref_w_truth'][0] = np.inf": "a weight in ref_w_truth", "c['rec_w_minos'][0] = np.nan": None,
+                             "c['rec_eavail'] = np.ones(2, np.float32)": "rec_eavail has", "c['rec_eavail'] = np.ones(2, int)": "rec_eavail has", "c['rec_cut_apothem'] = np.ones(2)": "rec_cut_apothem has",
+                             "c['frag_run'] = np.ones(2)": "frag_run has", "del c['rec_ann_z']": "['rec_ann_z']", "c['rec_more'] = np.ones(2)": "['rec_more']", "s = 'data'": "missing or unknown", data + "s = 'mc'": "missing or unknown",
+                             "c['rec_q3'] = np.ones(3)": "differ in length", "c['ref_true_w'] = np.ones(3)": "differ in length", "c['rec_use'][0] = 0": "doesn't fit", "c['rec_use'][0] = 4": None, "c['rec_use'][0] = 5": "doesn't fit",
+                             "c['rec_use'][0] = -1": "doesn't fit", "c['rec_selected'][0] = False; c['rec_use'][0] = -1": "doesn't fit", data + "c['rec_use'][0] = 2": "doesn't fit", "c['rec_selected'][0] = False": "doesn't fit", "c['rec_selected'][0] = False; c['rec_use'][0] = 0": None}.items():
+            rc, text = self.call(cols + change + "\nt.sound('x', s, c, pot)")
             self.assertEqual(rc, 2 if want else 0, change + text)
             self.assertIn(want or "", text)
         rc, text = self.call("t.make('no', 'no', 'old', '1_L', 'no', 'no', 'no')")
@@ -252,6 +296,39 @@ class Small(unittest.TestCase):
             self.assertEqual(go("2"), (0, "TABLES COMPLETE: 2\n"))
             (d / "o/A/c.npz").write_bytes(b"3")
             self.assertIn("too many: ['A/c.npz']", go("3")[1])
+
+    def test_slim_looks_at_its_copy(self):
+        stub = """import os
+W = os.environ.get("WRONG", "")
+class ROOT:
+    class TFile: kWriteError, kRecovered = 1, 2
+class Tree:
+    def GetEntries(self): return 4 if W == "rows" else 5
+    def GetEntry(self, k): assert k == 4; return 0 if W == "last" else 8
+class File:
+    def TestBit(self, b): return W == {1: "write", 2: "recovered"}[b]
+    def Get(self, n): return None if W == "tree" else Tree()
+    def Close(self): pass
+def stop(why): print("STOP", why); raise SystemExit(2)
+created = lambda to, like: File()
+opened = lambda name: File()
+def slim(name, columns, kind, to): created(to, None); return {"rows": {"Meta": 5}}
+"""
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
+            Path(d, "rootio.py").write_text(stub)
+            for wrong, want in {"": "WHOLE ", "write": "a write failed", "recovered": "closed in the ordinary way", "tree": "Meta isn't whole", "rows": "Meta isn't whole", "last": "Meta isn't whole"}.items():
+                r = subprocess.run([PY, "-B", str(PKG / "slim.py"), f"{d}/rootio.py", "a", "b", "mc", "c"], capture_output=True, text=True, env={**os.environ, "WRONG": wrong})
+                self.assertEqual((r.returncode, want in r.stdout), (2 if wrong else 0, True), r.stdout + r.stderr)
+
+    def test_choose_refuses_two_files_of_one_run(self):
+        line = lambda run, more="": f"/p/Data/Playlist1A{more}/MasterAnaDev_data_AnaTuple_run{run:08d}_Playlist.root"
+        new = lambda run, folder="x": f"{folder}\tMinervaOpenDataTuple_P9_MediumEnergy_FHC_Data_StandardData_Run{run:08d}_Playlist1A.root\t5\n"
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
+            for old, news, want in (([1, 2], new(1) + new(2), "STOP 2 old and 2 new files"), ([1, 1], new(1), "STOP two files of"), ([1, 2], new(1) + new(2) + new(1, "y"), "STOP two files of")):
+                Path(d, "o").write_text("".join(line(r) + "\n" for r in old))
+                Path(d, "n").write_text("folder\tfile\tbytes\n" + news)
+                r = subprocess.run([PY, "-B", str(PKG / "choose.py"), f"{d}/o", f"{d}/n", f"{d}/f.tsv"], capture_output=True, text=True)
+                self.assertEqual((r.returncode, want in r.stderr), (1, True), r.stderr)
 
 
 if __name__ == "__main__":
