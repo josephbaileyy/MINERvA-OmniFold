@@ -175,6 +175,28 @@ class Read(Case):
         self.assertEqual(set(rec["same_simulated_data"].values()), {"equal bit by bit"})
         self.assertIn("never repeated", self.go()[1])
 
+    def test_from_the_events_through_the_file_to_the_numbers(self):
+        """`unfold` as it runs, its own file, then `read`; what comes out is the textbook's. OmniFold's files are stood in for by the file's own truth."""
+        folders = []
+        with mock.patch.object(F, "ratio", lambda name, folder: folders.append((name, str(folder))) or RATIO):
+            rc, text = self.said("unfold", self.d / "mine.npz", ratio_dir="the-ratios")
+        self.assertEqual((rc, set(folders)), (0, {(F.FULL, "the-ratios")}), text)
+        with np.load(self.d / "mine.npz") as z:
+            meta, mine = json.loads(str(z["meta"])), {k: z[k] for k in z.files if k != "meta"}
+        self.assertEqual((meta["grid"], meta["choice"], meta["events"], meta["background"], meta["splits"]), ("2x2x2", T.file_sha(self.choice), T.EVENTS["v2"], T.BKG, N.HALVES))
+        for name in ("ibu5_grid.py", "ibu5_truths.py"):
+            self.assertEqual(meta["code_sha256"][f"nd-unfolding/ibu_5d/{name}"], T.file_sha(HERE / name))
+        change = lambda n, _: (mine[f"{n}__xtrue_flat"], mine[f"{n}__xtrue_flat"], mine[f"{n}__sums"])  # noqa: E731
+        self.fine = self.true = self.sums = dict.fromkeys(N.NAMES)
+        rc, text = self.go(change=change)
+        self.assertEqual(rc, 0, text)
+        rec = json.loads((self.d / "read.json").read_text())
+        for n in N.NAMES:
+            r = F.weights(EVENTS, F.FULL, RATIO) if n == F.FULL else T.weights(EVENTS, T.hypothesis("mnvtune_v1" if n == "tilt" else n), n == "tilt")
+            ibu, truth = by_hand("2x2x2", r, N.HALVES.get(n))
+            np.testing.assert_allclose(rec["truths"][n]["ibu_over_truth"]["bins"], np.log(ibu / truth), rtol=0, atol=1e-9)
+            np.testing.assert_allclose(rec["truths"][n]["omnifold_over_ibu"]["bins"], np.log(truth / ibu), rtol=0, atol=1e-9)
+
     def test_other_simulated_data_stop_the_reading(self):
         self.write_mine()
         for n, change in (("tilt", lambda x: (x[0], x[1] * (1 + 1e-9), x[2])), (F.FULL, lambda x: (x[0], x[1], x[2] + 1))):
