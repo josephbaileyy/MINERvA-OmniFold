@@ -71,7 +71,14 @@ class Perm(unittest.TestCase):
                 ("permcopy5", "/s1_npz_sha256.txt", b"bb333f5def7b92aa180eb88d15540ee66592d255e33bdfbb47d311bae414c248", zero),     # the job's list and its receipt
                 ("permcopy5", "/s1_receipt.json", b"bb333f5def7b92aa180eb88d15540ee66592d255e33bdfbb47d311bae414c248", zero),       # are two records
                 ("permcopy5", "/s1_receipt.json", b"572513768", b"572513769"), ("permcopy5", "/s1_npz_sha256.txt", b"  s1_1P.npz", b"  s1_1P.npy"),
-                ("permcopy5", "/s1_receipt.json", b"/mp2/s1/s1_1P.npz", b"/mp2/s2/s1_1P.npz")):
+                ("permcopy5", "/s1_receipt.json", b"/mp2/s1/s1_1P.npz", b"/mp2/s2/s1_1P.npz"),
+                ("permcopy6", "/run_record.txt", b"  out/runEventLoopOmniFold_1P.root", b"  out/runEventLoopOmniFold_1Q.root"),
+                ("permcopy6", "/s.out.txt", b"FILE\t283154109\t", b"FILE\t283154110\t"),
+                ("permcopy6", "/s.out.txt", b"ibuchi-evloop-20261123/out/runEventLoopOmniFold_1P.root\tOK", b"ibuchi-evloop-20261123/out/runEventLoopOmniFold_1P.root\tMISSING"),
+                ("permcopy7", "/ANATUPLE-SHA256.tsv", b"\t20379530036\t", b"\t20379530037\t"),                                       # two records of the size
+                ("permcopy7", "/s.out.txt", b"FILE\t20379530036\t", b"FILE\t20379530037\t"),
+                ("permcopy7", "/ANATUPLE-SHA256.tsv", b"MC/StandardMC/Playlist1L/MasterAnaDev_mc_AnaTuple_run00113000_", b"MC/StandardMC/Playlist1M/MasterAnaDev_mc_AnaTuple_run00113000_"),
+                ("permcopy7", "/ANATUPLE-SHA256.tsv", b"AnaTuple_run00113000_", b"AnaTuple_run00113999_")):
             hits = []
 
             def changed(repo, path):
@@ -86,14 +93,28 @@ class Perm(unittest.TestCase):
                 self.assertRaises(SystemExit, MP.table, REPO, copy)
                 self.assertTrue(hits)
 
+    def test_the_look_is_taken_by_its_sum_and_only_one_copy_has_more_time(self):
+        real = MP.LOOK_SHA
+        self.addCleanup(setattr, MP, "LOOK_SHA", real)
+        MP.LOOK_SHA = "0" * 64
+        self.assertRaises(SystemExit, MP.table, REPO, "permcopy6")
+        MP.LOOK_SHA = real
+        limits = {c: re.findall(r"^J=(\w+); ACC=m3246; TL=(\S+)$", (PKG / c / "submit_remote.sh").read_text(), re.M) for c in MP.COPIES}
+        self.assertEqual(limits, {c: [(v[1], "10:00:00" if c == "permcopy7" else "01:00:00")] for c, v in MP.COPIES.items()})
+
     def test_what_the_lists_name(self):
         rows = {c: [x.split("\t") for x in (PKG / c / "files.tsv").read_text().splitlines()[1:]] for c in MP.COPIES}
         paths = [r[2] for c in rows for r in rows[c]]
-        self.assertEqual((len(paths), len(set(paths))), (49 + 5070 + 14 + 30 + 12, 49 + 5070 + 14 + 30 + 12))      # no file is in two copies
+        self.assertEqual((len(paths), len(set(paths))), (49 + 5070 + 14 + 30 + 12 + 13 + 54,) * 2)      # no file is in two copies
         self.assertEqual([p for p in paths if p.startswith("ll5d139-staged-")], ["ll5d139-staged-20261224/s1/s1_assembly.npz", "ll5d139-staged-20261224/cresp.npz"])
         self.assertEqual([p for p in paths if p.startswith("s5p-20260926/")], ["s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz"])
         self.assertFalse([p for p in paths if "_ALL_" in p])
         self.assertEqual([r[2] for r in rows["permcopy5"]], [f"measurement-paper/phase1/mp2/s1/s1_1{x}.npz" for x in "ABCDEFGLMNOP"])      # the twelve run periods
+        self.assertEqual(sorted(r[2] for r in rows["permcopy6"]), sorted(f"ibuchi-evloop-20261123/out/runEventLoopOmniFold_{x}.root"
+                                                                        for x in ["1" + c for c in "ABCDEFGLMNOP"] + ["MEFHC"]))
+        events = {p: (s, n) for s, n, _, p in (x.split("\t") for x in MP.show(REPO, MP.EVSUMS).decode().splitlines()[1:])}      # every file of the four periods, each with
+        self.assertEqual({r[2].removeprefix(MP.EVFOLDER): (r[4], r[3]) for r in rows["permcopy7"]},                            # the sum and size of October
+                         {p: v for p, v in events.items() if p.startswith(tuple(f"MC/StandardMC/Playlist1{x}/" for x in "LBOP"))})
         weights = [x.split("\t")[0] for x in (PKG / "permcopy4/weights.tsv").read_text().splitlines()[1:]]
         runs = {p.split("/")[0] for p in weights}
         self.assertEqual((len(weights), runs), (360, {r[2].split("/")[0] for r in rows["permcopy4"]}))      # weights and products of the same runs

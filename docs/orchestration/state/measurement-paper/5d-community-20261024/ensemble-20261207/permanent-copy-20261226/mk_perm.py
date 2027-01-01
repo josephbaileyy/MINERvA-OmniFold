@@ -8,6 +8,7 @@
 <copy> is a key of COPIES. Its folder beside this file gets files.tsv, submit_remote.sh, fetch_remote.sh and connect_<copy>.sh.
 The list takes each file's sha256 from the pins with which the file was fetched home, and its size from the receipt of that fetch; it stops if the two
 disagree, or if a set doesn't have the number of files and bytes on record. pins() says where each set's pins are.
+permcopy6 and permcopy7 take the sizes from a look that read no file; permcopy7's job has a longer time limit.
 permcopy4 differs: its lists come from take_sums.py, and its job also compares weight files that are in the project space already (weights_edits.py)."""
 import hashlib
 import json
@@ -28,6 +29,12 @@ TAKEN = ["copy_inputs.py", "job.sh", "submit.tmpl.sh", "fetch_remote.sh", "mk_la
 EAV = "docs/orchestration/state/v2-20261130/eavail139/"
 MP2 = "docs/orchestration/state/measurement-paper/phase1/mp2/"
 SCRATCH = "/pscratch/sd/j/josephrb/"
+EVSUMS = "publication/release/preservation/anatuple-checksums/ANATUPLE-SHA256.tsv"      # sizes and sums of all 2,307 original event files, October 2026
+EVFOLDER = "minerva/minerva_large_files/"                          # the folder on scratch below which that list's paths are
+LOOPSUMS = "docs/orchestration/state/ibu-chi2-20261123/evloop/results/run_record.txt"     # the event program's outputs of November, with the job's own sums
+LOOPFOLDER = "ibuchi-evloop-20261123/"
+LOOK = "docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt"      # sizes seen on scratch on 1 January 2027
+LOOK_SHA = "3cca258dacf66b8c76023f78c9b7b925026a925223f2450bc6c2ab6101939210"
 SUMS = E + NAME + "/permcopy4/sums/"                              # written by take_sums.py from the fetches, which stay closed
 # copy: title, job name (enscopy_ is what every login step and cov2d's fence look for), target folder, and its sets with receipt (a folder of HOME's receipts/, or a file), files and bytes
 COPIES = {"permcopy1": ("49 of version 2's oldest files", "enscopy_perm1", "permanent139-1-20261226", [
@@ -65,7 +72,17 @@ COPIES = {"permcopy1": ("49 of version 2's oldest files", "enscopy_perm1", "perm
         ("all", SUMS + "all-products.tsv", 24, 133786945)]),
     # an old study's files with the interaction type of every simulated event; the job that wrote them summed them itself
     "permcopy5": ("12 files with the interaction type of every simulated event", "enscopy_perm5", "permanent-mp2-s1-20261228", [
-        ("mp2s1", MP2 + "s1_receipt.json", 12, 13702781002)])}
+        ("mp2s1", MP2 + "s1_receipt.json", 12, 13702781002)]),
+    # the only copy of what MINERvA's event program wrote in November: one file for each run period, and all periods together
+    "permcopy6": ("13 output files of the event program", "enscopy_perm6", "permanent-evloop-nov-20270101", [
+        ("evloop", LOOK, 13, 13925190843)]),
+    # four of the eleven run periods whose original simulated event files have no second copy
+    "permcopy7": ("54 original event files, run periods 1L, 1B, 1O and 1P", "enscopy_perm7", "permanent-mc-1L-1B-1O-1P-20270101", [
+        ("mc1L", LOOK, 6, 124881209202),
+        ("mc1B", LOOK, 11, 237613494509),
+        ("mc1O", LOOK, 16, 331081841798),
+        ("mc1P", LOOK, 21, 438315729309)])}
+LIMIT = {"permcopy7": "10:00:00"}                                  # the job's time limit, where an hour isn't enough
 WEIGHTS = {"permcopy4": 360}                                       # the number of weight files that the copy's job compares
 BATCHES = ("v2b2", "v2b3", "v2b4")                                 # pinned in fetch_v2batches.sh, not in files.tsv
 JOBS = {"gencmp": ("out.sha256", "out/"), "gencmpH": ("out.sha256", ""), "gencmpN": ("out.sha256", ""),      # pinned by the job's own sum file: its
@@ -75,6 +92,11 @@ JOBS = {"gencmp": ("out.sha256", "out/"), "gencmpH": ("out.sha256", ""), "gencmp
 def show(repo, path):
     if path.startswith(SUMS):
         return (HERE / "permcopy4/sums" / path[len(SUMS):]).read_bytes()
+    if path == LOOK:                                                       # newer than RECORDS: from this checkout, by its sum
+        raw = (HERE.parents[6] / path).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != LOOK_SHA:
+            raise SystemExit("the look of 1 January isn't the one on record")
+        return raw
     commit = M if path.startswith(OLD) else RECORDS
     return subprocess.run(["git", "-C", repo, "show", f"{commit}:{path}"], capture_output=True, check=True).stdout
 
@@ -117,6 +139,12 @@ def pins(repo, name, receipt, log):
     if name == "mp2s1":                                                    # the job's own sum list, with bare names
         rows = re.findall(r"^([0-9a-f]{64})  (s1_1[A-Z]\.npz)$", show(repo, MP2 + "s1_npz_sha256.txt").decode(), re.M)
         return [(sha, "-", f"measurement-paper/phase1/mp2/s1/{n}") for sha, n in rows]
+    if name == "evloop":                                                   # the job's own sums; the record has no sizes
+        rows = re.findall(r"^([0-9a-f]{64})  (out/runEventLoopOmniFold_\w+\.root)$", show(repo, LOOPSUMS).decode(), re.M)
+        return [(sha, "-", LOOPFOLDER + n) for sha, n in rows]
+    if name.startswith("mc1"):                                             # one run period of the list of October: sum, size and path of each file
+        rows = [x.split("\t") for x in show(repo, EVSUMS).decode().splitlines()[1:]]
+        return [(sha, n, EVFOLDER + p) for sha, n, _, p in rows if p.startswith(f"MC/StandardMC/Playlist{name[2:]}/")]
     text = show(repo, HOME + ("fetch_v2batches.sh" if name in BATCHES else "files.tsv")).decode()
     return [tuple(r[1:]) for r in (x.split("\t") for x in text.splitlines()) if r[0] == name and len(r) == 4]
 
@@ -144,6 +172,9 @@ def lines(name, log, mine):
     if name == "mp2s1":                                                    # the job's receipt: one entry for each run period, with the file's path, size and sha256
         found = json.loads(log)["playlists"].values()
         return "".join(f"OK {x['sha256']} {x['bytes']} {x['file'].removeprefix(SCRATCH)}\n" for x in found)
+    if name == "evloop" or name.startswith("mc1"):                          # a look that opened nothing: sizes, and no sums. So the sum in the line is the pinned
+        found = {p: n for n, p in re.findall(r"^FILE\t(\d+)\t[^\t]*\t[^\t]*\t(\S+)\tOK$", log, re.M)}
+        return "".join(f"OK {s} {found[p]} {p}\n" for s, _, p in mine if p in found)          # one; the job compares it with what it reads
     return log
 
 
@@ -184,6 +215,11 @@ def package(repo, copy):
             raise SystemExit(f"{old!r} is in {found}, not in {where}")
         for n in where:
             out[n] = out[n].replace(old, new)
+    if copy in LIMIT:
+        for n, old in (("submit.tmpl.sh", b"; TL=01:00:00\n"), ("test_launch.py", b"01:00:00")):
+            if out[n].count(old) != (1 if n == "submit.tmpl.sh" else 3):
+                raise SystemExit(f"{old!r} is {out[n].count(old)} times in {n}")
+            out[n] = out[n].replace(old, old.replace(b"01:00:00", LIMIT[copy].encode()))
     out["files.tsv"] = table(repo, copy)
     if copy in WEIGHTS:
         out["check_weights.py"], out["weights.tsv"] = (HERE / "check_weights.py").read_bytes(), weights(repo, copy)
