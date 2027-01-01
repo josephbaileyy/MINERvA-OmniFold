@@ -1,0 +1,21 @@
+host=login13 start=2027-01-01T06:01:48Z M=3aaad9e6af5238c28a7853c1ebd0788562f2645e mode=C PW=/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z node_h_at_most=15
+squeue: [ ]
+node-hours used by earlier steps 5.99, this step at most 15, limit 45
+m5425                236.9            10100.0       820.0      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.90K |       1.00M |          27.3% |
+|    pscratch |   18.09TiB |    20.00TiB |          90.4% |      8.96M |      10.00M |          89.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +2147483648 bytes and +1500 inodes, 30000 spare (one display unit added): space 18.102 of 18.500 TiB, inodes 9001500 of 9200000: ok
+M=3aaad9e6af5238c28a7853c1ebd0788562f2645e mode=C PW=/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z
+/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z/deploy/wrapper head=3aaad9e6af5238c28a7853c1ebd0788562f2645e changed=0
+/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z: 3314 (files and folders, before the job)
+C may start: [8, 8, 8, 8, 8] calls per node
+squeue: [ ]
+job 64300770 ll5d139_why_c regular 03:00:00 array=0-4 last_start=60
+files of /pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z: 3315 (files and folders, at the end of this call)
+SUBMITTED mode=C jobs=64300770 PW=/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z
+end=2027-01-01T06:01:57Z rc=0
