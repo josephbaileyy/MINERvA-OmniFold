@@ -1,6 +1,22 @@
 # The coverage test in pT and p∥ alone: the jobs
 
-**Status: written, not signed, nothing has run.** These scripts permit no run. The test's declaration has been bound since 30 December 2026 (draft 10, sha256 df0dfb9fbc5c9b89ce3c609f24bae25f6a6b1cb0c38d2fdc999aef0d85a65d5e; a real reading takes no other text). Each step below needs its own signed line, `cov2d`'s fence and a held window. The runs are planned for 16 January to 2 February 2027.
+**Status on 1 January 2027: `clip` has run, `first` stopped itself and is repaired here, `main` has no signature.** These scripts permit no run. The test's declaration has been bound since 30 December 2026 (draft 10, sha256 df0dfb9fbc5c9b89ce3c609f24bae25f6a6b1cb0c38d2fdc999aef0d85a65d5e; a real reading takes no other text). Each step below needs its own signed line, `cov2d`'s fence and a held window.
+
+## The repair of 1 January 2027
+
+**What happened.** `first` (job 64309774) ended with exit code 2 after 16 minutes. Six of its eight runs passed. The two simulated experiments, one at each tune, stopped before their unfolding: "the truth-passing rows are not the file's truth denominator", 203 and 217 cells off by more than 1e-6 where 100 may be, the largest by 2.7e-5 and 1.5e-5.
+
+**Cause: rounding, and a check whose limits were made for one variation.** An experiment's weight is a sum of up to 38 variations, w1 + (w2 - w) + ... In the events' rows, the central weight w is in double precision; in the denominator it is the same weight in single precision. Each variation after the first adds that difference again.
+In a cell where the variations nearly cancel, it is large beside what is left. Made-up events show the same stop with 38 variations. With one variation, or with w in single precision on both sides, no cell differs.
+
+**Repair, in `pseudo_2d.py` alone: this check is now looser.** For an experiment of n variations a cell may differ by n times 1e-6 (3.8e-5 for 38), where 1e-6 was allowed before, and the difference is taken relative to the larger of the cell's own content and its central content. As before, at most 100 cells may be further off, none by more than 0.1 %, and the sums over all cells must agree within 1e-6.
+n is the length of the list that this one experiment was composed from. The run stops if other variations were loaded, or if the weights aren't the ones from that composition. Runs of one variation or none keep the old check.
+
+**What doesn't change:** every limit, seed, draw and formula of the coverage test. In two variables the denominator is always made again from the events' rows, so the check can stop a run but can't change its result. The declaration allows a repair whose cause is found from logs and checks without anybody forming a count, an offset or a scatter; so it was here.
+
+**What runs again:** `first`, all eight runs. `clip` doesn't: it doesn't use the changed lines, `main` doesn't ask for its result, and `pseudo_readout.py` takes it by its own sha256 and compares the truth of each of the 600 experiments with it. `main` accepts exactly one finished `first`; the stopped one has no `DONE-0` and doesn't count.
+
+**Why no test showed it:** the program's tests put a stand-in in place of the sum, and the closed box stored w in single precision. Now a test builds an experiment of 38 variations with the real program, in the real number types.
 
 **Question:** do the uncertainties of version 2's result in pT and p∥ alone cover the truth as often as they should? 300 simulated experiments at each of two tunes are unfolded as the data were. The declaration (`tier3-design`) fixes the tests and their limits;
 the programs are in `nd-unfolding/few_vars/`: `pseudo_2d.py` (one unfolding), `pseudo_batch.py` (one node's share, and the check at home), `pseudo_clip.py` (the clipping draws), `pseudo_readout.py` (the reading).
