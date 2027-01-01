@@ -1,0 +1,1 @@
+7c21ea9ace32a609d3a2305dbd16cf685c5ee711c40b73e2cf622c8e2f68ef31  /home/agent/eav139-stepa-20270101/docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a-launch/fetch_remote.sh (sent as its verified snapshot)

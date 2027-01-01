@@ -1,0 +1,103 @@
+host=login30 start=2027-01-01T23:18:00Z W=/pscratch/sd/j/josephrb/stepa-t1
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|TotalCPU|MaxRSS|AllocTRES|NodeList
+64335518|stepa_tables|m5425|regular_1|FAILED|2:0|2027-01-01T13:41:16|2027-01-01T14:08:01|1605|05:07.010||billing=256,cpu=256,energy=506702,mem=487802M,node=1|nid004349
+64335518.batch|batch|m5425||FAILED|2:0|2027-01-01T13:41:16|2027-01-01T14:08:01|1605|05:07.010|26648816K|cpu=256,mem=487802M,node=1|nid004349
+64335518.extern|extern|m5425||COMPLETED|0:0|2027-01-01T13:41:16|2027-01-01T14:08:03|1607|00:00:00||billing=256,cpu=256,mem=487802M,node=1|nid004349
+JOB NOT GOOD: Slurm says [FAILED 2:0]
+== FILE /pscratch/sd/j/josephrb/stepa-t1-stage/slurm-64335518.out sha256=e6cfba847f86ea730e132891528da557d9518fe029f604ce7c32b553540a9bcc
+host=nid004349 job=64335518 cpus=256 start=2027-01-01T21:41:22Z M=36e17b94a404d47175d2d0a2ee048e0a3d70ec32
+times of 1835 of our event files written down
+protected flux file before: {'atime_ns': 1795745759000000000, 'mtime_ns': 1630424966000000000, 'size': 25403} 2027-01-01T21:42:16Z
+-- 1 checks done 21:42:44Z
+-- 2 store reached through root://fndca1.fnal.gov:1095/ 21:42:53Z
+SLIM new_data_1L_1, try 1, failed: trees-or-columns
+SLIM new_data_1L_1, try 2, failed: trees-or-columns
+STOP a slim copy
+protected flux file after: {'atime_ns': 1795745759000000000, 'mtime_ns': 1630424966000000000, 'size': 25403} 2027-01-01T22:07:49Z
+times of 1835 of our event files unchanged
+STEPA rc=2 STOP end=2027-01-01T22:07:58Z
+== END /pscratch/sd/j/josephrb/stepa-t1-stage/slurm-64335518.out
+MISSING /pscratch/sd/j/josephrb/stepa-t1/tables.sha256
+build/build.log
+build/setup.txt
+flux-times.json
+our-times.json
+why/slim-new_data_1A_0-1.txt
+why/slim-new_data_1A_1-1.txt
+why/slim-new_data_1A_2-1.txt
+why/slim-new_data_1A_3-1.txt
+why/slim-new_data_1A_4-1.txt
+why/slim-new_data_1B_0-1.txt
+why/slim-new_data_1B_1-1.txt
+why/slim-new_data_1B_2-1.txt
+why/slim-new_data_1B_3-1.txt
+why/slim-new_data_1B_4-1.txt
+why/slim-new_data_1C_0-1.txt
+why/slim-new_data_1C_1-1.txt
+why/slim-new_data_1C_2-1.txt
+why/slim-new_data_1C_3-1.txt
+why/slim-new_data_1C_4-1.txt
+why/slim-new_data_1D_0-1.txt
+why/slim-new_data_1D_1-1.txt
+why/slim-new_data_1D_2-1.txt
+why/slim-new_data_1D_3-1.txt
+why/slim-new_data_1D_4-1.txt
+why/slim-new_data_1E_0-1.txt
+why/slim-new_data_1E_1-1.txt
+why/slim-new_data_1E_2-1.txt
+why/slim-new_data_1E_3-1.txt
+why/slim-new_data_1E_4-1.txt
+why/slim-new_data_1F_0-1.txt
+why/slim-new_data_1F_1-1.txt
+why/slim-new_data_1F_2-1.txt
+why/slim-new_data_1F_3-1.txt
+why/slim-new_data_1F_4-1.txt
+why/slim-new_data_1G_0-1.txt
+why/slim-new_data_1G_1-1.txt
+why/slim-new_data_1G_2-1.txt
+why/slim-new_data_1G_3-1.txt
+why/slim-new_data_1G_4-1.txt
+why/slim-new_data_1L_0-1.txt
+why/slim-new_data_1L_1-1.txt
+why/slim-new_data_1L_1-2.txt
+why/slim-new_data_1L_10-1.txt
+why/slim-new_data_1L_12-1.txt
+why/slim-new_data_1L_13-1.txt
+why/slim-new_data_1L_14-1.txt
+why/slim-new_data_1L_2-1.txt
+why/slim-new_data_1L_3-1.txt
+why/slim-new_data_1L_4-1.txt
+why/slim-new_data_1L_5-1.txt
+why/slim-new_data_1L_7-1.txt
+why/slim-new_data_1L_8-1.txt
+why/slim-new_data_1L_9-1.txt
+why/slim-new_data_1M_0-1.txt
+why/slim-new_data_1M_2-1.txt
+why/slim-new_data_1M_3-1.txt
+why/slim-new_data_1M_4-1.txt
+why/slim-new_data_1N_0-1.txt
+why/slim-new_data_1N_2-1.txt
+why/slim-new_data_1N_3-1.txt
+why/slim-new_data_1N_4-1.txt
+why/slim-new_data_1O_0-1.txt
+why/slim-new_data_1O_2-1.txt
+why/slim-new_data_1O_3-1.txt
+why/slim-new_data_1O_4-1.txt
+why/slim-new_data_1P_0-1.txt
+why/slim-new_data_1P_2-1.txt
+why/slim-new_data_1P_3-1.txt
+why/slim-new_data_1P_4-1.txt
+why/slim-new_mc_1A_0-1.txt
+why/slim-new_mc_1C_0-1.txt
+why/slim-new_mc_1D_0-1.txt
+why/slim-new_mc_1E_0-1.txt
+why/slim-new_mc_1F_0-1.txt
+why/slim-new_mc_1L_0-1.txt
+why/slim-new_mc_1L_1-1.txt
+why/slim-new_mc_1L_2-1.txt
+why/slim-new_mc_1L_3-1.txt
+why/slim-new_mc_1L_5-1.txt
+why/slim-new_mc_1M_0-1.txt
+why/slim-new_mc_1N_0-1.txt
+why/slim-new_mc_1O_0-1.txt
+end=2027-01-01T23:18:01Z rc=3
