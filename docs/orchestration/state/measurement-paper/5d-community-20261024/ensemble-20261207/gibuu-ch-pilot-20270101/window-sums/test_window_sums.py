@@ -267,7 +267,8 @@ class Reading(unittest.TestCase):
                     out = self.d/"s.out"
                     out.write_text(r.stdout)
                     d = self.result(out)
-                    self.assertEqual(len(d["faults"]), 1, d["faults"])
+                    # without pilot.json neither hydrogen run can be compared
+                    self.assertEqual(len(d["faults"]), 3 if name == "pilot.json" else 1, d["faults"])
                     self.ratio(out, ratio)
                     if name == "gen/3101/FinalEvents.dat":
                         self.assertIsNone(d["runs"]["3101"]["events"])
@@ -283,8 +284,39 @@ class Reading(unittest.TestCase):
         p.write_text(json.dumps(d))
         self.pins["pilot.json"] = sha(p)
         out = self.run_script(rc=3)
-        self.assertEqual(self.result(out)["faults"], ["run 3102: T2 to T7 differ from pilot.json"])
+        self.assertEqual(self.result(out)["faults"], ["run 3102: T2 to T7 missing or not as in pilot.json"])
         self.ratio(out, 3)
+        good = p.read_bytes()
+        for t in ws.CHECKS:                              # one number missing in pilot.json
+            with self.subTest(t):
+                d = json.loads(good)
+                d["grids"]["0.5"]["H"]["T5"]["sigma"] /= 1.001
+                d["grids"]["0.1"]["H"][t] = None
+                p.write_text(json.dumps(d))
+                self.pins["pilot.json"] = sha(p)
+                self.assertIn("run 3101: T2 to T7 missing or not as in pilot.json", self.result(self.run_script(rc=3))["faults"])
+
+    def test_hydrogen_without_usable_events(self):
+        self.make()
+        p = self.w/"gen/3102/FinalEvents.dat"
+        raw = p.read_bytes()
+        for text in (row(1, 902, -1, 0).encode(), b"", raw+row(900000, 902, -1, 0).encode()+row(900001, 902, -1, 1e-9).encode()):
+            with self.subTest(len(text)):
+                p.write_bytes(text)
+                self.pins["gen/3102/FinalEvents.dat"] = sha(p)
+                out = self.run_script(rc=3)
+                self.assertEqual(self.result(out)["faults"], ["run 3102: T2 to T7 missing or not as in pilot.json"])
+                self.ratio(out, 3)
+
+    def test_channels_and_huge_numbers(self):
+        b = 900000
+        pair = [row(b+1, 902, -1, .4, 34), row(b+1, 902, -1, .3, 1)]
+        huge = row(b+2, 902, -1, 1).replace("1.000000000000E+00", "1e308") + row(b+3, 902, -1, 1).replace("1.000000000000E+00", "1e308")
+        self.assertEqual(huge.count("1e308"), 2)
+        for rows in (pair, pair[::-1]):
+            e = ws.events((sample(3001, False, n=50) + "".join(rows) + huge).encode(), hc_combine)
+            self.assertEqual(e["kinds"]["several_muons"]["by_channel"], {"1+34": 1})
+            self.assertEqual((e["events"], e["unreadable_rows"]["rows"]), (51, 2))
 
     def test_no_reading_without_noatime(self):
         self.make()
@@ -325,6 +357,20 @@ class Reading(unittest.TestCase):
                 w["sum_w"] *= 5
             two[n]["events"]["sums"]["20-30"]["sum_w"] *= 1.2
         self.assertAlmostEqual(jr.ratio(two, integral, list(two))[0], 1.1, places=12)
+        # compute-prep's case: dividing each run by its own total instead of its target's mean gives 1.3431, a jump
+        flat = {w: 1.0 for w in integral}
+        odd = json.loads(json.dumps(runs(1)))
+        for n, (total, low, high) in zip(("3001", "3002", "3101", "3102"), ((10, 1, 3), (30, 3, 2), (50, 2, 2), (50, 3, 2))):
+            s = odd[n]["events"]["sums"]
+            s["all"]["sum_w"], s["15-20"]["sum_w"], s["20-30"]["sum_w"] = total, low, high
+        want = (5/20+4/50)/(4/20+5/50)
+        self.assertAlmostEqual(jr.ratio(odd, flat, list(odd))[0], want, places=12)
+        # an empty window that is only information doesn't take the answer away
+        empty = json.loads(json.dumps(runs(1)))
+        for n in RUNS:
+            empty[str(n)]["events"]["sums"]["30-50"]["sum_w"] = 0
+        out.write_text("BEGIN WINDOW-SUMS\n"+json.dumps(dict(faults=[], runs=empty))+"\nEND WINDOW-SUMS\nread rc=0\n")
+        self.assertIn("no events in 30-50", self.ratio(out, 0))
 
     def test_carried_and_generated(self):
         sent = (HERE/"read_remote.sh").read_text()

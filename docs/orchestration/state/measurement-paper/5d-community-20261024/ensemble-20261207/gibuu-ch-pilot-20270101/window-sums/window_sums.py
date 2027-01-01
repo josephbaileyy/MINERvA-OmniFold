@@ -33,6 +33,7 @@ SUMS = {     # the run's products.sha256, as fetched on 1 January 2027; the olde
 }
 LEPTONS = (901, 902, 903)
 KINDS = ("no_muon", "several_muons", "weight_zero", "weight_negative", "other")
+CHECKS = ("T2", "T3", "T4", "T5", "T6", "T7")
 FINISHED = "BUU simulation: finished"
 SHOW, ROWS = 5, 60
 
@@ -84,7 +85,7 @@ def search(raw, job):
 
 
 def grouped(raw):
-    """Rows by (run, event) in the file's order, and the rows that can't be read."""
+    """Rows by (run, event) in the file's order, and the rows that can't be read: not 15 numbers, or none below 1e100."""
     groups, unreadable = {}, []
     for i, line in enumerate(text(raw), 1):
         fields = line.partition("#")[0].split()
@@ -92,7 +93,7 @@ def grouped(raw):
             continue
         try:
             r = tuple(float(x) for x in fields)
-            good = len(r) == 15 and all(map(math.isfinite, r)) and all(r[j].is_integer() for j in (0, 1, 2, 3, 12, 13))
+            good = len(r) == 15 and all(abs(x) < 1e100 for x in r) and all(r[j].is_integer() for j in (0, 1, 2, 3, 12, 13))
         except ValueError:
             good = False
         if good:
@@ -124,7 +125,7 @@ def classify(groups):
     usable, channels = {}, {}
     for key, rows in groups.items():
         mu = [r for r in rows if r[2] in LEPTONS]
-        channel = str(int((mu or rows)[0][13]))
+        channel = "+".join(str(c) for c in sorted(set(int(r[13]) for r in mu or rows)))     # "1+34" if they disagree
         kind = kind_of(rows)
         if kind in (None, "other"):
             usable[key] = rows
@@ -202,12 +203,13 @@ def main():
                 run[key] = search(raw, job) if key == "log" else events(raw, job, hydrogen, step)
             except OSError as exc:
                 faults.append("%s: %s" % (path, exc))
+        # hydrogen must give all of the job's numbers again; carbon only where the job could evaluate
         got = (run["events"] or {}).get("T")
+        own = dict((k, pilot.get(n, {}).get(k)) for k in CHECKS)
+        complete = got is not None and None not in own.values()
+        if run["events"] and (hydrogen or complete) and not (complete and json.loads(json.dumps(got)) == own):
+            faults.append("run %d: T2 to T7 missing or not as in pilot.json" % n)
         if got:
-            # where the job could evaluate, this reading has to give the same numbers
-            own = dict((k, pilot.get(n, {}).get(k)) for k in got)
-            if own["T5"] is not None and json.loads(json.dumps(got)) != own:
-                faults.append("run %d: T2 to T7 differ from pilot.json" % n)
             run["events"]["T"] = without_ok(got)
     old = dict(file=OLD)
     try:

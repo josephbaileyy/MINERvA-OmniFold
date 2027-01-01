@@ -8,11 +8,12 @@ Ten files, each named with its known sum in `window_sums.py`. A file with anothe
 
 1. **The four logs, whole**, with the two patterns of `hc_combine.py`: null, or the number of lines, the texts and the first 20 such lines. Also the last line and the line "BUU simulation: finished".
 2. **The four event files.** Each event is put into one class: as expected, no muon, several muons, weight zero, weight negative, or other.
-   - For each class: number, channels, smallest and largest muon weight, how many are exactly zero or negative, their sum over the sum of all events, and whether any other row has a weight. All rows of the first five events are printed.
+   - For each of the five odd classes: number, channels, smallest and largest muon weight, how many are exactly zero or negative, their sum over the sum of all events, and whether any other row has a weight. All rows of the first five events are printed.
+   - If an event's muons have different channels, both are named, such as "1+34".
    - An event of class "other" has one positive weight but something else is unusual. It is counted and stays in the sums.
    - T2 to T7 come from the job's own function, after leaving out the events without a usable muon. They are information, not a verdict.
    - Sums of weights and squared weights for 10 to 15, 15 to 20, 20 to 30 and 30 to 50 GeV.
-3. **pilot.json.** For hydrogen, the step must give the job's own numbers again.
+3. **pilot.json.** For hydrogen, the step must give all of the job's numbers T2 to T7 again. If one is missing or differs, it exits 3.
 4. **The first event file of our older carbon sample** (`work_gibuu_arr/task1`), classified in the same way. That sample is used in the note.
 
 No event stops the step. Each of the ten files is opened once, one at a time, and its access time doesn't move. If that isn't possible, the file isn't read. There is no job, and nothing is written below /pscratch.

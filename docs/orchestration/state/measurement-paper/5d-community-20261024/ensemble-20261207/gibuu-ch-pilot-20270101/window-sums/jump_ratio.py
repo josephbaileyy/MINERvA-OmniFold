@@ -74,10 +74,12 @@ def main(path):
               f"{log['all_lines']} lines: FATAL {json.dumps(log['FATAL'])}, NOTICE {log['NOTICE'] and log['NOTICE']['lines']}, "
               f"last line {json.dumps(log['last_line'])}")
     r, err = ratio(runs, integral, every)
-    for label, tasks in [(n, [n]) for n in every]:
-        print("for information, run %s alone: R = %.3f +- %.3f" % ((label,) + ratio(runs, integral, tasks)))
-    for top in ("10-15", "30-50"):
-        print("for information, %s over 15-20 GeV, all four: %.3f +- %.3f" % ((top,) + ratio(runs, integral, every, top)))
+    for label, tasks, top in [(f"run {n} alone", [n], "20-30") for n in every] + [("all four", every, w) for w in ("10-15", "30-50")]:
+        try:
+            said = "%.3f +- %.3f" % ratio(runs, integral, tasks, top)
+        except ValueError as exc:                       # only information: it doesn't stop the answer
+            said = str(exc)
+        print(f"for information, {label}, {top} over 15-20 GeV: {said}")
     jump = not LOW <= r <= HIGH
     print(f"R = {r:.4f} +- {err:.4f} (20 to 30 over 15 to 20 GeV, all four runs; limits {LOW} and {HIGH}): "
           + ("A JUMP, to the director" if jump else "no jump"))
