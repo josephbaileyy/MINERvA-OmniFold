@@ -1,0 +1,11 @@
+host=login21 start=2027-01-01T03:22:23Z W=/pscratch/sd/j/josephrb/planes-r1
+squeue: [;]
+m5425                232.1            10100.0       812.7      10100.0
+scratch room and use: [2056580596 1041586 19418255884 8958414] KiB and files
+clone head=3a26466f57245da0eb25ce393237f1bfd2c7fef9 porcelain=[]
+clone files=65 cap=150
+event files as listed: 12 of 12
+job 64295553 planes regular 00:06:00 array=- -
+64295553|planes|PENDING
+SUBMITTED job=64295553 W=/pscratch/sd/j/josephrb/planes-r1
+end=2027-01-01T03:25:14Z rc=0

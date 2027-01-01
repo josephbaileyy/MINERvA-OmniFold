@@ -11374,6 +11374,15 @@ docs/orchestration/state/iterations-20261224/reaction-split/power_shares.py	trac
 docs/orchestration/state/iterations-20261224/reaction-split/share-bound-139.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/reaction-split/share-bound.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/reaction-split/share_bound.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/LABEL.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/remote-commands.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/s-rc.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/s.err.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/s.out.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/script-sha256.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/utc.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/simulated-planes-launch/receipts/submit-20270101T032220Z/window.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/simulated-planes/PACKAGE.sha256	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/simulated-planes/PLANES-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/simulated-planes/README.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
