@@ -323,6 +323,8 @@ EXTRA_PACKAGES = {
         "Science's planes job (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-2-launch":
         "Science's second reading of the event files' energy fields (login route, one CPU job)",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch":
+        "Reading test on MINERvA's new event files (login route, one shared CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

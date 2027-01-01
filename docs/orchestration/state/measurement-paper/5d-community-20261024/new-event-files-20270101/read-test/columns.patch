@@ -1,0 +1,17 @@
+--- a/runEventLoopOmniFold.cpp
++++ b/runEventLoopOmniFold.cpp
+@@ -1991,6 +1991,14 @@
+       std::cout << "MNV101_TRUTH_ONLY set: skipping reco signal/background/data loops.\n";
+     }
+ 
++    // MNV101_LIST_COLUMNS: print the input columns that this run has used. Off by default; the output file is the same either way.
++    if(getenv("MNV101_LIST_COLUMNS") != nullptr)
++    {
++      std::cout << "\nCOLUMNS truth\n"; options.m_truth->PrintKnownBranchNames();
++      std::cout << "COLUMNS mc\n";      options.m_mc->PrintKnownBranchNames();
++      std::cout << "COLUMNS data\n";    options.m_data->PrintKnownBranchNames();
++    }
++
+     // Flag for downstream pipeline: when set, mc_signal_reco contains
+     // truth-only miss entries (Phase 17) and the per-bin c correction in
+     // unfold_2d_omnifold_unbinned.py becomes a no-op. nTruthOnlyMisses is
