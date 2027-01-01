@@ -44116,6 +44116,13 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/test_why_read.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/why.json.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/why_read.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/connect_newread.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/mk_connect.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/submit_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/tests/faults_newread_launch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test-launch/tests/test_newread_launch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test/PACKAGE.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test/columns.patch	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

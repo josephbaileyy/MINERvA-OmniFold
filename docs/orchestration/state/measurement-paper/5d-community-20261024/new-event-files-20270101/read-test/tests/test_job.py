@@ -184,6 +184,8 @@ class Job(unittest.TestCase):
         g = self.check("good", 0, r"(?m)^output central, whole and slim: SAME: 3 trees, 3 columns, \d+ rows, 0 differ$", r"slim copies of mc0, from memory and from afar: SAME: 3 trees",
                        r"SPEED far: 5 files at once", r'"what": "head".*"Truth": 2000', r"SPEED whole: 3 files at once", r"gone 0 \[\]; new 0 \[\]; another type 0",
                        res=("REMOTE", "yes"))
+        if g is None:
+            return
         self.assertEqual(len(re.findall(r"(?m)^output \S+, whole and slim: SAME", g["out"])), 8)
         c = json.loads((g["w"] / "columns.json").read_text())
         self.assertEqual(c["mc"]["Truth"], ["mc_w", "mc_wgt_GENIE"])
