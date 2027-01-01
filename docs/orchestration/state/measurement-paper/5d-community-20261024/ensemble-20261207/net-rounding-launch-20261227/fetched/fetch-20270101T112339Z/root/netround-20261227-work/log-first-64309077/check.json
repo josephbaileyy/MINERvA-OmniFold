@@ -1,0 +1,1 @@
+{"job": "first", "runs": 6, "missing": 0, "problems": {}, "seconds": {"net1 fixed": [2, 1013.3, 1017.4], "net2 fixed": [2, 1151.1, 1152.3], "trees fixed": [1, 312.9, 312.9], "trees refit": [1, 316.6, 316.6]}, "peak_gb": {"net1 fixed": 8.8, "net2 fixed": 8.8, "trees fixed": 10.0, "trees refit": 10.6}, "repeat_identical": {"net1": true, "net2": true, "trees": true}, "passed": true}

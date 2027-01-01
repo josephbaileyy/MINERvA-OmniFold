@@ -1,0 +1,1 @@
+27c66382071474b38ea397a970999824fa0845909be3fd70e94be411498ab821  /tmp/claude-1000/s/091605080610/scratchpad/nrfirst/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/net-rounding-launch-20261227/login.sh (sent as its verified snapshot)

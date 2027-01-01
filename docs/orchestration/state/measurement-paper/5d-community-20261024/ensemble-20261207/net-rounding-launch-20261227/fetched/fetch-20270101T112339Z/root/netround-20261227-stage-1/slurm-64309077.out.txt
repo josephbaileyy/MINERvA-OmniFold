@@ -1,0 +1,7 @@
+[nr] job=first  slurm=64309077 host=nid002188 pin=649071074a79c90b6b591fb9124a75428f03698d limit=1:00:00 start=2027-01-01T10:42:02Z
+0 claims set aside
+[nr] background fit done 2027-01-01T10:42:53Z
+[nr] today's method waits for the networks
+[nr] workers ended 2027-01-01T11:13:00Z: gpu0=0 gpu1=0 gpu2=0 gpu3=0 trees=0 
+{"job": "first", "runs": 6, "missing": 0, "problems": {}, "seconds": {"net1 fixed": [2, 1013.3, 1017.4], "net2 fixed": [2, 1151.1, 1152.3], "trees fixed": [1, 312.9, 312.9], "trees refit": [1, 316.6, 316.6]}, "peak_gb": {"net1 fixed": 8.8, "net2 fixed": 8.8, "trees fixed": 10.0, "trees refit": 10.6}, "repeat_identical": {"net1": true, "net2": true, "trees": true}, "passed": true}
+[nr] done
