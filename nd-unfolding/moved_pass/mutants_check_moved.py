@@ -13,7 +13,7 @@ FAULTS = [
     ("the range isn't applied", "        ok &= (c[:, j] >= lo) & (c[:, j] <= hi)\n", "        pass\n"),
     ("coordinates not rounded as saved", '    new = {p: keys(*(f32(t[p][f"reco_{a}"][ok[p]])', '    new = {p: keys(*((t[p][f"reco_{a}"][ok[p]])'),
     ("weights without the POT ratio", 't[p]["w_reco"][ok[p]] * pot)', 't[p]["w_reco"][ok[p]])'),
-    ("W left out", "for j in range(5)), z[\"bkg_w\"])\n        record", "for j in (0, 1, 2, 3, 3)), z[\"bkg_w\"])\n        record"),
+    ("W left out", "for j in range(5)), z[\"bkg_w\"])\n    record", "for j in (0, 1, 2, 3, 3)), z[\"bkg_w\"])\n    record"),
     ("only the first row of a block compared", "if np.array_equal(saved[i:i + len(k)], k)]", "]"),
     # either of the two checks finds a gap; they differ only for blocks that overlap
     ("a gap between the blocks accepted", "        if at[p] != end:\n            return None, f\"{p} starts at row {at[p]}, not {end}\"\n        end += len(files[p])\n", "        end = n\n"),
@@ -26,9 +26,17 @@ FAULTS = [
     ("a difference in the bank isn't counted", "        if d:\n            out[\"bank\"]", "        if d > 5:\n            out[\"bank\"]"),
     ("not-a-number on one side accepted", "~(np.isnan(x) & np.isnan(y))", "~(np.isnan(x) | np.isnan(y))"),
     ("not-a-number on both sides refused", " & ~(np.isnan(x) & np.isnan(y))", ""),
-    ("a shifted version's weight not compared", 'lat[p]["w_reco"][m] * pot)', 'lat[p]["w_reco"][m] * 0 + saved.view(float).reshape(len(saved), -1)[0, 5])'),
+    ("a shifted version's weight not compared", 'lat[p]["w_reco"][m] * pot\n', 'lat[p]["w_reco"][m] * 0 + old.view(float).reshape(len(old), -1)[0, 5]\n'),
+    ("the new shifted rows rounded to float32", 'np.column_stack([lat[p][f"reco_{a}"][m] for a in AXES])', 'np.column_stack([f32(lat[p][f"reco_{a}"][m]) for a in AXES]).astype(float)'),
+    ("both sides of the shifted rows rounded", [('old = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])\n        new, both = {}, {}', 'old = keys(*(f32(z["bkg_reco"][:, j]) for j in range(5)), z["bkg_w"])\n        new, both = {}, {}'), ('np.column_stack([lat[p][f"reco_{a}"][m] for a in AXES])', 'np.column_stack([f32(lat[p][f"reco_{a}"][m]) for a in AXES]).astype(float)')], None),
+    ("a shifted weight rounded on both sides", [('old = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])\n        new, both = {}, {}', 'old = keys(*(z["bkg_reco"][:, j] for j in range(5)), f32(z["bkg_w"]))\n        new, both = {}, {}'), ('lat[p]["w_reco"][m] * pot\n', 'f32(lat[p]["w_reco"][m] * pot).astype(float)\n')], None),
+    ("another number format accepted", "if d[k].dtype != want:", "if False:"),
+    ("the shifted files expected in float32", '"shifted": {"bkg_reco": "float64"', '"shifted": {"bkg_reco": "float32"'),
     ("another shifted version compared", 'm = (lat[p]["u"] == u)', 'm = (lat[p]["u"] == (u + 1) % 10)'),
     ("shifted rows that differ accepted", '            bad.append(f"shifted: {n}: {why}")', "            pass"),
+    ("weights that differ aren't counted", "int((a != b).sum())", "0"),
+    ("the ratio of the weights upside down", "a[b != 0] / b[b != 0]", "b[b != 0] / a[b != 0]"),
+    ("coordinates that differ called the same", '"coordinates": why or "agree"', '"coordinates": "agree"'),
     ("the entries not compared with November", 'if all_ != cfg["counts"][p][0]:', "if False:"),
     ("the background rows not compared with November", 'if len(may) != cfg["counts"][p][1]:', "if False:"),
     ("the marks not made again", "if not may.any() or not np.array_equal(may, moves(t[p])):", "if not may.any():"),
@@ -75,12 +83,15 @@ bad = 0
 for n, (name, a, b) in enumerate(FAULTS, 1):
     if not first <= n <= last:
         continue
-    if SRC.count(a) != 1:
-        print(f"{n:2d} NOT PLANTED ({SRC.count(a)} places)  {name}", flush=True)
+    pairs, text = a if isinstance(a, list) else [(a, b)], SRC
+    if any(SRC.count(x) != 1 for x, _ in pairs):
+        print(f"{n:2d} NOT PLANTED ({[SRC.count(x) for x, _ in pairs]} places)  {name}", flush=True)
         bad += 1
         continue
+    for x, y in pairs:
+        text = text.replace(x, y)
     with tempfile.TemporaryDirectory() as d:
-        (p := Path(d) / "check_moved.py").write_text(SRC.replace(a, b))
+        (p := Path(d) / "check_moved.py").write_text(text)
         r = subprocess.run([sys.executable, "-B", str(HERE / "test_check_moved.py"), "-f"], capture_output=True, text=True, env={**os.environ, "CHECK_MOVED": str(p)})
     by = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", r.stderr, re.M)))
     bad += not by

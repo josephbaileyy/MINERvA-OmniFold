@@ -29,7 +29,13 @@ GENIE = ["GENIE_D2_MaRES", "GENIE_EP_MvRES", *(f"GENIE_X{i}" for i in range(35))
 VARIED = [f"Flux_{i}" for i in range(100)] + [f"{g}_{j}" for g in GENIE for j in (0, 1)] + ["HighQ2_0"]
 RECOIL = ["q0", "blob_all", "fuzz", *(f"part_{k}" for k in range(10)), *(f"blob_{k}" for k in range(5))]
 SHORT = {v: v.replace("GENIE_", "").replace("D2_", "").replace("EP_", "") for v in VARIED}      # as the bank calls them
-f32 = np.float32
+f32, f64 = np.float32, np.float64
+# the number format of each saved array, taken from the program that wrote the real file; not from check_moved.py
+FORMAT = {("bkg.npz", "bkg_reco"): f32, ("bkg.npz", "bkg_w"): f64,          # s5c_dump_bkg.py: .astype(np.float32); np.asarray(bkg_w, float)
+          ("shifted", "bkg_reco"): f64, ("shifted", "bkg_w"): f64,          # s5p_input_dumps.py, lateral(): np.column_stack of Python floats; np.asarray(bkg_w, float)
+          ("signal.npz", "MCreco"): f32, ("signal.npz", "MCgen"): f32,      # nn_dump_inputs.py: .astype(np.float32)
+          ("signal.npz", "w_reco"): f64, ("signal.npz", "w_truth"): f64,    # collect_signal_nd: np.asarray of Python floats
+          ("bank", "bkgw"): f32}                                            # sweep_bank.py and s5p_input_dumps.py, detector(): .astype(np.float32)
 
 
 def rows(rng, n):
@@ -64,7 +70,7 @@ def inside(d):
     return (d["reco_pt"] <= 4.5) & (d["reco_pz"] <= 60)
 
 
-def coordinates(ds, names, dtype=f32):
+def coordinates(ds, names, dtype):
     return np.concatenate([np.column_stack([d[k][inside(d)] for k in names]) for d in ds]).astype(dtype)
 
 
@@ -114,7 +120,7 @@ class Check(unittest.TestCase):
                 ROOT.TParameter("Long64_t")(k, v).Write()
             t.Close()
         b = [d[p]["bkg"] for p in order]
-        np.savez(to / "bkg.npz", bkg_reco=coordinates(b, RECO), bkg_w=np.concatenate([x["w_reco"][inside(x)] * POT for x in b]),
+        np.savez(to / "bkg.npz", bkg_reco=coordinates(b, RECO, FORMAT["bkg.npz", "bkg_reco"]), bkg_w=np.concatenate([x["w_reco"][inside(x)] * POT for x in b]),
                  meta=json.dumps({"check": {"data_pot": DATA_POT, "mc_pot": MC_POT}}))
         for v in VARIED:
             a = []
@@ -123,12 +129,12 @@ class Check(unittest.TestCase):
                 full = np.full(60, 5.0)
                 full[x["may_move"]] = d[p]["moved"][f"w_reco_{v}"] * POT
                 a.append(full[inside(x)])
-            np.save(to / f"{v}.npy", np.concatenate(a).astype(f32))
+            np.save(to / f"{v}.npy", np.concatenate(a).astype(FORMAT["bank", "bkgw"]))
         for k, n in enumerate(SHIFTED):
             s = [d[p]["shifted"][k] for p in order]
-            np.savez(to / f"{n}.npz", bkg_reco=coordinates(s, RECO), bkg_w=np.concatenate([x["w_reco"][inside(x)] * POT for x in s]))
+            np.savez(to / f"{n}.npz", bkg_reco=coordinates(s, RECO, FORMAT["shifted", "bkg_reco"]), bkg_w=np.concatenate([x["w_reco"][inside(x)] * POT for x in s]))
         s = [d[p]["sig"] for p in order]
-        np.savez(to / "signal.npz", MCreco=coordinates(s, RECO), MCgen=coordinates(s, TRUE),
+        np.savez(to / "signal.npz", MCreco=coordinates(s, RECO, FORMAT["signal.npz", "MCreco"]), MCgen=coordinates(s, TRUE, FORMAT["signal.npz", "MCgen"]),
                  **{k: np.concatenate([x[k][inside(x)] * POT for x in s]) for k in ("w_reco", "w_truth")})
 
     def setUp(self):
@@ -243,6 +249,62 @@ class Check(unittest.TestCase):
         shutil.copy(self.base / f"{n}.npz", self.w)
         self.edit(f"{n}.npz", bkg_reco=lambda a: a[::-1], bkg_w=lambda a: a[::-1])
         self.wrong("shifted")
+
+    def test_shifted_rows_are_compared_unrounded(self):
+        """1L's first run: the saved shifted files hold float64, and the comparison rounded only the new rows (31 December 2026)."""
+        n = SHIFTED[2]
+        for name, column, i, f in (("one coordinate, one step", "bkg_reco", (7, 4), lambda v: np.nextafter(v, 9)), ("one weight, one step", "bkg_w", 7, lambda v: np.nextafter(v, 9)),
+                                   ("one weight, 1e-15", "bkg_w", 7, lambda v: v * (1 + 1e-15)), ("one coordinate rounded to float32", "bkg_reco", (7, 4), f32)):
+            with self.subTest(name):
+                def change(a):
+                    b = f(a[i])
+                    self.assertNotEqual(b, a[i])
+                    a[i] = b
+                self.edit(f"{n}.npz", **{column: change})
+                for files in (None, {"1B": self.w / "1B.root"}):              # row 7 is one of 1B's, the first block
+                    rc, o = self.run_check(files)
+                    self.assertEqual((rc, [k for k, v in o["shifted"].items() if v["first_row"] is None], len(o["wrong"])), (1, [n], 1))
+                    self.assertEqual([k for k, v in o["shifted"].items() if "apart" in v], [n])
+                    d = o["shifted"][n]["apart"]
+                    if column == "bkg_w":
+                        self.assertEqual((d["coordinates"], d["weights_different"]), ("agree", 1))
+                        self.assertIn("places", d["weights"])
+                        self.assertEqual(d["saved_over_new"][0], 1.0)
+                        self.assertTrue(1 < d["saved_over_new"][1] < 1 + 3e-15)
+                    else:
+                        self.assertEqual((d["weights"], sorted(d)), ("agree", ["coordinates", "weights"]))
+                        self.assertIn("places", d["coordinates"])
+                shutil.copy(self.base / f"{n}.npz", self.w)
+
+    def test_one_common_factor_in_a_shifted_files_weights_fails_and_shows(self):
+        """The exposure added in another order would look like this: all weights of a file off by one factor (ibu-chi, 31 December 2026)."""
+        n = SHIFTED[8]
+        self.edit(f"{n}.npz", bkg_w=lambda a: a * (1 + 1e-12))
+        for files, rows in ((None, 75), ({"1A": self.w / "1A.root"}, 25)):
+            rc, o = self.run_check(files)
+            d = o["shifted"][n]["apart"]
+            self.assertEqual((rc, d["coordinates"], d["weights_different"]), (1, "agree", rows))
+            for r in d["saved_over_new"]:
+                self.assertAlmostEqual((r - 1) / 1e-12, 1, delta=1e-3)
+
+    def test_another_number_format_is_refused(self):
+        self.assertEqual({(k, a): np.dtype(v) for k, d in C.SAVED.items() for a, v in d.items()},
+                         {(k.removesuffix(".npz"), a): np.dtype(v) for (k, a), v in FORMAT.items() if k != "bank"})
+        for (kind, column), have in FORMAT.items():
+            f = {"shifted": f"{SHIFTED[4]}.npz", "bank": "Flux_7.npy"}.get(kind, kind)
+            other = {f32: f64, f64: f32}[have]
+            with self.subTest(f, column=column):
+                if kind == "bank":
+                    np.save(self.w / f, np.load(self.w / f).astype(other))
+                else:
+                    with np.load(self.w / f) as z:
+                        self.assertEqual(z[column].dtype, have)
+                    self.edit(f, **{column: lambda a: a.astype(other)})
+                with self.assertRaises(SystemExit) as x, contextlib.redirect_stderr(io.StringIO()) as e:
+                    self.run_check()
+                self.assertEqual(x.exception.code, 2)
+                self.assertIn(np.dtype(other).name, e.getvalue())
+                shutil.copy(self.base / f, self.w)
 
     def rewritten(self, p, **trees):
         """Period ``p`` written again with other columns in some trees; the saved files stay those of the true events."""
