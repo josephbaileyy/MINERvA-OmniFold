@@ -1,0 +1,43 @@
+--- a/runEventLoopOmniFold.cpp
++++ b/runEventLoopOmniFold.cpp
+@@ -39,6 +39,7 @@
+ 
+ //Includes from this package
+ #include "event/CVUniverse.h"
++#include "event/StepATables.h"
+ #include "event/MichelEvent.h"
+ #include "systematics/Systematics.h"
+ #include "cuts/MaxPzMu.h"
+@@ -1714,6 +1715,10 @@
+   preCuts.emplace_back(new reco::NoDeadtime<CVUniverse, MichelEvent>(1, "Deadtime"));
+   preCuts.emplace_back(new reco::IsNeutrino<CVUniverse, MichelEvent>());
+ 
++  // MNV101_STEP_A: the very cuts that the Cutter gets below, to ask each of them by itself.
++  std::vector<PlotUtils::Cut<CVUniverse, MichelEvent>*> stepACuts;
++  for(auto& cut: preCuts) stepACuts.push_back(cut.get());
++
+   signalDefinition.emplace_back(new truth::IsNeutrino<CVUniverse>());
+   signalDefinition.emplace_back(new truth::IsCC<CVUniverse>());
+ 
+@@ -1851,6 +1856,21 @@
+ 
+   CVUniverse* data_universe = new CVUniverse(options.m_data);
+ 
++  // MNV101_STEP_A=<file>: only the tables of step A (event/StepATables.h), nothing else. Off by default; then nothing here changes.
++  if(const char* stepA = getenv("MNV101_STEP_A"))
++  {
++    if(doSystematics || activeUniverse.enabled || fullPhaseSpace || tuneComponents.size() != 5 || tuneComponents[3]->GetName() != "MINOSEfficiency")
++    {
++      std::cerr << "MNV101_STEP_A needs MNV101_SKIP_SYST, neither MNV101_ACTIVE_UNIVERSE nor MNV101_FULL_PHASE_SPACE, and version 2's five weights.\n";
++      return badCmdLine;
++    }
++    const int rc = stepa::Run<CVUniverse, MichelEvent>(
++        options.m_truth, truth_bands["cv"].front(), options.m_mc, error_bands["cv"].front(), options.m_data, data_universe,
++        mycuts, stepACuts, model, tuneComponents[3], minZ, maxZ, apothem, stepA);
++    std::cout << "STEP A: POT " << std::hexfloat << options.m_mc_pot << " " << options.m_data_pot << std::defaultfloat << "\n";
++    return rc == 0 ? success : badOutputFile;
++  }
++
+   try
+   {
+     TFile* outFile = TFile::Open(OUT_FILE_NAME, "RECREATE");

@@ -1,6 +1,17 @@
 # Can we read MINERvA's new event files from a computing node?
 
-**State:** written and tested, not run (eav139, 2027-01-01). A first submit on 1 January stopped itself before the job ran; see `../read-test-launch/README.md`. It needs `review`'s reading, cov2d's fence, a merge, and a signed form with one GO for each NERSC step. The login steps are in `../read-test-launch`.
+**State:** ran on 1 January 2027, job 64312155, 10:50 minutes. **Verdict: `REMOTE`.** The job's log is `../read-test-launch/receipts/fetch-20270101T135220Z/s.out.txt`.
+
+| measured | |
+|---|---|
+| outputs from whole and from slim files | the same, bit for bit, in all eight runs |
+| slim copies made from memory and from afar | the same |
+| all 11.69 TB, reading from afar, five files at once | 3.0 hours |
+| all 11.69 TB, whole copies through memory, three at once | 4.8 hours |
+| slim copies of everything | about 897 GB: 823.4 GB of simulation and 73.2 GB of data |
+| highest memory | 59,447,440 KiB |
+
+The hours and the 897 GB are scaled up from files of run period 1L. The other periods weren't read. 897 GB is more than the free room on scratch, so step B has to go period by period or keep fewer columns.
 
 MINERvA has replaced its public event files: 2,307 files, 11.69 TB. We have no room for a second copy. This is step P of the plan for a rerun. It decides how step B makes our reduced copies.
 
