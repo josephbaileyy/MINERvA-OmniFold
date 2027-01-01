@@ -17,6 +17,8 @@ FAULTS = [(JOB, "variations that failed count as passed", ' || bad="not all vari
           (JOB, "the 2D program runs the replicas", '"$D/nd-unfolding/ibu_5d/ibu5_data.py" replicas', '"$D/nd-unfolding/ibu_2d/ibu2.py" replicas'),
           (JOB, "the 2D list", 'ibu5d-20261231/variations.tsv', 'ibu2d-20261230/variations.tsv'),
           (MK, "another number of events than the list's", 'r["variables"] = FIVE', 'r["variables"] = FIVE; r["released"] = "{}"'),
+          (MK, "the number of events of the files in two observables", 'm["simulated"] - m["on_top"]', 'm["simulated"]'),
+          (MK, "the periods get the whole exposure's number of events", 'events[f["old_npz"]["sha256"]]', 'max(events.values()) - 2801'),
           (MK, "two observables", 'r["variables"] = FIVE', 'pass'),
           (MK, "every source of the energy response", 'if kind == "response" and name.split("_")[1] not in RESPONSE:', 'if False:'),
           (MK, "the shifted runs with their files in two observables", 'if kind in ("shifted", "response", "period"):', 'if kind in ("response", "period"):'),
@@ -42,6 +44,9 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         copy = Path(t) / "repo"
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns("__pycache__", "receipts", "objects", "worktrees"), symlinks=True)
+        record = (PKG.parent / "inputs2d-20261226/receipts/fetch-20261227T135552Z/s.out.txt").relative_to(ROOT)          # the generator reads the numbers of events there
+        (copy / record).parent.mkdir(parents=True)
+        shutil.copy(ROOT / record, copy / record)
         shutil.rmtree(copy / ".git", ignore_errors=True)
         (copy / ".git").symlink_to(ROOT / ".git")                  # the tests read pinned bytes from it
         here = copy / PKG.relative_to(ROOT)

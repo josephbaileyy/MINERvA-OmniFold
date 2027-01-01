@@ -241,18 +241,20 @@ class Package(unittest.TestCase):
         listed = {}                                                                                # version 2's files in five observables, from the list of the copies
         for x in (PKG.parent / "inputs-copy-20261227/files.tsv").read_text().splitlines()[1:]:
             listed["/pscratch/sd/j/josephrb/" + x.split("\t")[2]] = x.split("\t")[4]
+        whole, parts = 32846302, {"PA": 16792616, "PB": 10223136, "PC": 5830550}                   # the files' own receipts of version 2 ("rows_signal"); the files in two observables hold 2801, 1428, 866 and 507 more
         used = set()
         for r in rows[1:]:
             o, name = old[r[0]], re.sub(r"^(lat|mp1s1|5b)_|_b-_j-$", "", r[0])
-            self.assertEqual((r[3], r[4], r[5:8], r[9:]), (o[3], "pt,pz,eavail,q3,W", o[5:8], o[9:]), r[0])          # writer, own weights, numbers of events and arguments are the 2D list's
+            self.assertEqual((r[3], r[4], r[5:8], r[9], r[11]), (o[3], "pt,pz,eavail,q3,W", o[5:8], o[9], o[11]), r[0])          # writer, own weights and arguments are the 2D list's
             if r[1] in ("shifted", "response", "period"):
                 (_, npz, a), (_, bkg, b) = json.loads(r[8])
                 self.assertEqual((listed[npz], listed[bkg]), (a, b))
                 self.assertRegex(npz, rf"/(lat|mp1|b5)_{name}_v2\.npz$")
                 self.assertRegex(bkg, rf"/lat_{name}_bkg\.npz$")
                 used |= {npz, bkg}
+                self.assertEqual(json.loads(r[10]), {"rows": parts.get(name, whole)}, r[0])
             else:
-                self.assertEqual(r[8], o[8])
+                self.assertEqual((r[8], r[10]), (o[8], o[10]), r[0])
         self.assertEqual(len(used), 42)
         self.assertEqual({k for k in ("em", "meson", "other", "proton", "xtalk", "zero") for r in rows[1:] if f"_{k}_" in r[0]}, {"em", "meson", "other", "proton"})
 

@@ -12,7 +12,8 @@ Each step is one node of m5425 and needs its own signed line, from 16 January 20
 
 - **Programs:** `nd-unfolding/ibu_5d/ibu5_data.py` for the runs, `ibu5_read.py` at home. The first one names the chosen grid and the sum of the file with the choice; that file isn't in the repository. As long as `C` is zero, no launcher exists.
 - **`variations.tsv`:** the 2D list (`../ibu2d-20261230`) without the three response runs that our result doesn't have. Event weights and generators are the same rows; shifted muons, energy
-  response and run periods get version 2's files in five observables, from `one_program/inputs.json`.
+  response and run periods get version 2's files in five observables, from `one_program/inputs.json`. These 21 files lack the events without a true q3 or W, so their numbers of events are
+  smaller than in the 2D list; they come from the record of the job that made the files in two observables (`inputs2d-20261226`), which counted both.
 - **`mk_ibu5d.py`** writes all scripts from those of the 2D package, so its checks stay; `--check` compares.
-- **Tests:** `tests/test_ibu5d.py` (8), among them the programs' own tests in a folder with the listed files alone; 25 planted faults in `tests/mutants_ibu5d.py`.
+- **Tests:** `tests/test_ibu5d.py` (8), among them the programs' own tests in a folder with the listed files alone; 27 planted faults in `tests/mutants_ibu5d.py`.
 - **After the trial:** time and memory go to the director before `main` is signed.

@@ -23,6 +23,7 @@ C = "cbe418ee0663c6c5aee8bc055426802470d2d365"
 MK2_SHA = "0dbb608bb081ec74803d40558b1ac09b7b27d25ddee84233bc85fa512cff6644"                                                  # mk_ibu2d.py: its scripts are the ones that review has read
 SCRIPTS = {"sbatch_ibu2d.sh": "f5908ac1c5c811bb423c7c025cba3fba20ca74f0e6b00a3ee64e93fb8ea64e5b", "unpack_ibu2d.py": "db09cb3ed092d23f318b4311a39ea64c0f8a23c8e23a21e6566eed8ee96e9124"}
 INPUTS_SHA = "fe74fbef50709294e13d15e37100f720c305536b4048f6e7a792e350fe2c27e1"                                             # one_program/inputs.json: version 2's files in five observables
+RECORD_SHA = "160cc3085f050974530bf6b32ab948b8b90acebaac646dc2be30a66156e8942a"                                             # the job that made the files in two observables: it counted the events of both
 FIVE = "pt,pz,eavail,q3,W"
 RESPONSE = ("em", "meson", "other", "proton")                       # version 2's four sources of the energy response (build_cresp.PRIMARY)
 # step: title, selection, replicas, time limit, last start of a variation in s, node-hours at most, the 2D step whose scripts it takes, the step before it
@@ -68,11 +69,19 @@ nd-unfolding/uq_math.py""".split()                                  # what test_
 sha, change, source = MK2.sha, MK2.change, MK2.source
 
 
+def counts() -> dict:
+    """Simulated events in each file in five observables, by the file's sha256. The files in two hold ``on_top`` more: the events without a true q3 or W."""
+    lines = source(HERE.parent / "inputs2d-20261226/receipts/fetch-20261227T135552Z/s.out.txt", RECORD_SHA).splitlines()
+    made = [json.loads(x) for x in lines if x.startswith('{"schema": "two-variable-inputs/1", "kind": "events"')]
+    return {m["old_npz_sha256"]: m["simulated"] - m["on_top"] for m in made}
+
+
 def variations() -> str:
-    """The 2D list without the runs that our result in five observables doesn't have. Event weights and generators use version 2's file anyway; the other runs get their file in five."""
+    """The 2D list without the runs that our result in five observables doesn't have. Event weights and generators use version 2's file anyway; the other runs get their file in five, with its
+    own number of events."""
     rows = list(csv.DictReader(io.StringIO(MK2.variations()), delimiter="\t"))
     files = {f["name"]: f for f in json.loads(source(ROOT / "nd-unfolding/one_program/inputs.json", INPUTS_SHA))["files"]}
-    out, seen = [], set()
+    events, out, seen = counts(), [], set()
     for r in rows:
         kind, name = r["class"], re.sub(r"_b-_j-$", "", r["run"])
         if kind == "response" and name.split("_")[1] not in RESPONSE:
@@ -81,6 +90,7 @@ def variations() -> str:
         if kind in ("shifted", "response", "period"):
             f = files[f"{kind}_{re.sub(r'^(lat|mp1s1|5b)_', '', name)}"]
             r["shared"] = json.dumps([["--npz", f["old_npz"]["path"], f["old_npz"]["sha256"]], ["--bkg", f["old_bkg"]["path"], f["old_bkg"]["sha256"]]])
+            r["released"] = json.dumps({"rows": events[f["old_npz"]["sha256"]]})
         r["first"] = str(int(kind not in seen))
         seen.add(kind)
         out.append(r)
