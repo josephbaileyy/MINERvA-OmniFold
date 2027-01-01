@@ -5,7 +5,7 @@ umask 077
 export LC_ALL=C
 P=/pscratch/sd/j/josephrb
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-[ "$#" = 2 ] && [ "$1" = read ] && [[ $2 =~ ^gibuuch-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage"; exit 2; }
+[ "$#" = 2 ] && [ "$1" = read ] && [[ $2 =~ ^gibuuch-20270101T212331Z$ ]] || { echo "STOP usage"; exit 2; }
 [ ! -L "$P/$2" ] && cd "$P/$2" && [ ! -L gen ] && [ ! -L job.jobid ] && [ -f job.jobid ] || { echo "STOP folder"; exit 2; }
 id=$(cat job.jobid) && [[ $id =~ ^[1-9][0-9]*$ ]] || { echo "STOP job number"; exit 2; }
 st=$(sacct -X -n -P -j "$id" -o State) || { echo "STOP sacct"; exit 2; }

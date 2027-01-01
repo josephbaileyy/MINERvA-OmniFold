@@ -22,6 +22,16 @@ def once(text, start, end, new):
 
 def render(d):
     body = (d/"window_sums.py").read_bytes()
+    marker = b"CARRIED = {}    # build.py puts the two sources here\n"
+    if body.count(marker) != 1:
+        raise ValueError("marker")
+    carried = b"CARRIED = {}\n"
+    for name in ("hc_flux", "hc_combine"):
+        source = (d.parent/f"{name}.py").read_text()
+        if "'''" in source or not source.endswith("\n"):
+            raise ValueError(f"{name}.py can't be carried as plain text")
+        carried += f"CARRIED[{name!r}] = r'''{source}'''\n".encode()
+    body = body.replace(marker, carried)
     if b"@@END@@" in body or b"\0" in body or not body.endswith(b"\n"):
         raise ValueError("window_sums.py")
     s = (d/"read_head.sh.in").read_bytes() + body + (d/"read_tail.sh.in").read_bytes()
@@ -35,7 +45,7 @@ def render(d):
     c = once(c, '  submit) [ "$#" -eq 3 ]', 'bash -s fetch $PWN" ;;\n',
              '  read)   [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || ' + USAGE + "\n"
              "          PWN=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1200\n"
-             '          [[ "$PWN" =~ ^gibuuch-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a gibuuch PW name"; exit 2; }\n'
+             '          [[ "$PWN" =~ ^gibuuch-20270101T212331Z$ ]] || { echo "REFUSED: not the folder of the small test"; exit 2; }\n'
              '          RCMD="exec timeout -k 10 900 nice -n 19 bash -s read $PWN" ;;\n')
     c = once(c, '  *) echo "REFUSED: usage: <sha> <token> submit', "exit 2 ;;\n", "  *) " + USAGE[2:-3] + " ;;\n")
     if "@S" in c or "submit" in c or "fetch" in c.replace("fetch-", ""):

@@ -94,13 +94,13 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SL=$HERE/read_remote.sh
-SL_SHA=5260a284c8c2813b5a588a03b761c7570b46c42a5954f450ed4c609a22e45311
+SL_SHA=b3bbf960d8e3d04f5d8b800a736cb6633304ead538a72b84dfa2df887a127b23
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
   read)   [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> read <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1200
-          [[ "$PWN" =~ ^gibuuch-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a gibuuch PW name"; exit 2; }
+          [[ "$PWN" =~ ^gibuuch-20270101T212331Z$ ]] || { echo "REFUSED: not the folder of the small test"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s read $PWN" ;;
   *) echo "REFUSED: usage: <sha> <token> read <PW name> [--check-only]"; exit 2 ;;
 esac
