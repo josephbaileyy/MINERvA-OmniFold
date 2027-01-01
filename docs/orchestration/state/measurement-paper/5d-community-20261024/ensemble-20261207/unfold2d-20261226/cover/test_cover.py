@@ -17,7 +17,7 @@ import mk_cover as MC  # noqa: E402
 import test_launch as T  # noqa: E402
 
 ZERO = MC.PIN == "0" * 40
-TESTS = {"test_pseudo_2d.py": 19, "test_pseudo_batch.py": 16, "test_pseudo_clip.py": 9}
+TESTS = {"test_pseudo_2d.py": 23, "test_pseudo_batch.py": 16, "test_pseudo_clip.py": 9}
 REAL = T.STANDINS["python3"].replace('case "$*" in\n', '''case "$*" in
 ''' + "".join(f'  *{t}*) echo "Ran ${{NT_{t.split("_")[2].split(".")[0]}:-{n}}} tests in 1s"; echo OK ;;\n' for t, n in TESTS.items()) + '''  *"pseudo_batch.py run "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
     echo "table $k" > "$o/part-$k.tsv"; echo "archive $k" > "$o/part-$k.tar"; [ "${BADPART:-}" != "$k" ] || exit 1 ;;
