@@ -1,0 +1,1 @@
+ec5e3ac3c5cb42e5d92ee7e83059c3f790d0a3c1664094830388a263297876a6  /tmp/claude-1000/s/213295055587/scratchpad/gchrun/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-ch-pilot-20270101/negative-weights/connect_negw.sh
