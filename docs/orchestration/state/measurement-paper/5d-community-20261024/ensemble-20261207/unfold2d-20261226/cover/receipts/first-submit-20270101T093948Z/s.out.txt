@@ -1,0 +1,225 @@
+login env: PYTHONPATH unset here
+host=login02 start=2027-01-01T09:39:51Z PW=/pscratch/sd/j/josephrb/fv2d-coverfirst-20270101T093951Z
+squeue: [netround_first fv2d_coverclip j139_round10_finish_3 j139_round10_finish_2 j139_round10_finish_1 j139_round10_gibuu_cv_5 j139_round10_gibuu_cv_4 j139_round10_gibuu_cv_3 j139_round10_gibuu_cv_2 j139_round10_gibuu_cv_1 j139_round10_nuwro_cv_5 j139_round10_nuwro_cv_4 j139_round10_nuwro_cv_3 j139_round10_nuwro_cv_2 j139_round10_nuwro_cv_1 j139_round10_genie_mec_5 j139_round10_genie_mec_4 j139_round10_genie_mec_3 j139_round10_genie_mec_2 j139_round10_genie_mec_1 j139_round10_genie_cv_5 j139_round10_genie_cv_4 j139_round10_genie_cv_3 j139_round10_genie_cv_2 j139_round10_genie_cv_1 j139_round10_mnvtune_v1_5 j139_round10_mnvtune_v1_4 j139_round10_mnvtune_v1_3 j139_round10_mnvtune_v1_2 j139_round10_mnvtune_v1_1 j139_round9_finish_3 j139_round9_finish_2 j139_round9_finish_1 j139_round9_gibuu_cv_5 j139_round9_gibuu_cv_4 j139_round9_gibuu_cv_3 j139_round9_gibuu_cv_2 j139_round9_gibuu_cv_1 j139_round9_nuwro_cv_5 j139_round9_nuwro_cv_4 j139_round9_nuwro_cv_3 j139_round9_nuwro_cv_2 j139_round9_nuwro_cv_1 j139_round9_genie_mec_5 j139_round9_genie_mec_4 j139_round9_genie_mec_3 j139_round9_genie_mec_2 j139_round9_genie_mec_1 j139_round9_genie_cv_5 j139_round9_genie_cv_4 j139_round9_genie_cv_3 j139_round9_genie_cv_2 j139_round9_genie_cv_1 j139_round9_mnvtune_v1_5 j139_round9_mnvtune_v1_4 j139_round9_mnvtune_v1_3 j139_round9_mnvtune_v1_2 j139_round9_mnvtune_v1_1 j139_round8_finish_3 j139_round8_finish_2 j139_round8_finish_1 j139_round8_gibuu_cv_5 j139_round8_gibuu_cv_4 j139_round8_gibuu_cv_3 j139_round8_gibuu_cv_2 j139_round8_gibuu_cv_1 j139_round8_nuwro_cv_5 j139_round8_nuwro_cv_4 j139_round8_nuwro_cv_3 j139_round8_nuwro_cv_2 j139_round8_nuwro_cv_1 j139_round8_genie_mec_5 j139_round8_genie_mec_4 j139_round8_genie_mec_3 j139_round8_genie_mec_2 j139_round8_genie_mec_1 j139_round8_genie_cv_5 j139_round8_genie_cv_4 j139_round8_genie_cv_3 j139_round8_genie_cv_2 j139_round8_genie_cv_1 j139_round8_mnvtune_v1_5 j139_round8_mnvtune_v1_4 j139_round8_mnvtune_v1_3 j139_round8_mnvtune_v1_2 j139_round8_mnvtune_v1_1 j139_round7_finish_3 j139_round7_finish_2 j139_round7_finish_1 j139_round7_gibuu_cv_5 j139_round7_gibuu_cv_4 j139_round7_gibuu_cv_3 j139_round7_gibuu_cv_2 j139_round7_gibuu_cv_1 j139_round7_nuwro_cv_5 j139_round7_nuwro_cv_4 j139_round7_nuwro_cv_3 j139_round7_nuwro_cv_2 j139_round7_nuwro_cv_1 j139_round7_genie_mec_5 j139_round7_genie_mec_4 j139_round7_genie_mec_3 j139_round7_genie_mec_2 j139_round7_genie_mec_1 j139_round7_genie_cv_5 j139_round7_genie_cv_4 j139_round7_genie_cv_3 j139_round7_genie_cv_2 j139_round7_genie_cv_1 j139_round7_mnvtune_v1_5 j139_round7_mnvtune_v1_4 j139_round7_mnvtune_v1_3 j139_round7_mnvtune_v1_2 j139_round7_mnvtune_v1_1 j139_round6_finish_3 j139_round6_finish_2 j139_round6_finish_1 j139_round6_gibuu_cv_5 j139_round6_gibuu_cv_4 j139_round6_gibuu_cv_3 j139_round6_gibuu_cv_2 j139_round6_gibuu_cv_1 j139_round6_nuwro_cv_5 j139_round6_nuwro_cv_4 j139_round6_nuwro_cv_3 j139_round6_nuwro_cv_2 j139_round6_nuwro_cv_1 j139_round6_genie_mec_5 j139_round6_genie_mec_4 j139_round6_genie_mec_3 j139_round6_genie_mec_2 j139_round6_genie_mec_1 j139_round6_genie_cv_5 j139_round6_genie_cv_4 j139_round6_genie_cv_3 j139_round6_genie_cv_2 j139_round6_genie_cv_1 j139_round6_mnvtune_v1_5 j139_round6_mnvtune_v1_4 j139_round6_mnvtune_v1_3 j139_round6_mnvtune_v1_2 j139_round6_mnvtune_v1_1 j139_round5_finish_3 j139_round5_finish_2 j139_round5_finish_1 j139_round5_gibuu_cv_5 j139_round5_gibuu_cv_4 j139_round5_gibuu_cv_3 j139_round5_gibuu_cv_2 j139_round5_gibuu_cv_1 j139_round5_nuwro_cv_5 j139_round5_nuwro_cv_4 j139_round5_nuwro_cv_3 j139_round5_nuwro_cv_2 j139_round5_nuwro_cv_1 j139_round5_genie_mec_5 j139_round5_genie_mec_4 j139_round5_genie_mec_3 j139_round5_genie_mec_2 j139_round5_genie_mec_1 j139_round5_genie_cv_5 j139_round5_genie_cv_4 j139_round5_genie_cv_3 j139_round5_genie_cv_2 j139_round5_genie_cv_1 j139_round5_mnvtune_v1_5 j139_round5_mnvtune_v1_4 j139_round5_mnvtune_v1_3 j139_round5_mnvtune_v1_2 j139_round5_mnvtune_v1_1 j139_round4_finish_3 j139_round4_finish_2 j139_round4_finish_1 j139_round4_gibuu_cv_5 j139_round4_gibuu_cv_4 j139_round4_gibuu_cv_3 j139_round4_gibuu_cv_2 j139_round4_gibuu_cv_1 j139_round4_nuwro_cv_5 j139_round4_nuwro_cv_4 j139_round4_nuwro_cv_3 j139_round4_nuwro_cv_2 j139_round4_nuwro_cv_1 j139_round4_genie_mec_5 j139_round4_genie_mec_4 j139_round4_genie_mec_3 j139_round4_genie_mec_2 j139_round4_genie_mec_1 j139_round4_genie_cv_5 j139_round4_genie_cv_4 j139_round4_genie_cv_3 j139_round4_genie_cv_2 j139_round4_genie_cv_1 j139_round4_mnvtune_v1_5 j139_round4_mnvtune_v1_4 j139_round4_mnvtune_v1_3 j139_round4_mnvtune_v1_2 j139_round4_mnvtune_v1_1 j139_round3_finish_3 j139_round3_finish_2 j139_round3_finish_1 j139_round3_gibuu_cv_5 j139_round3_gibuu_cv_4 j139_round3_gibuu_cv_3 j139_round3_gibuu_cv_2 j139_round3_gibuu_cv_1 j139_round3_nuwro_cv_5 j139_round3_nuwro_cv_4 j139_round3_nuwro_cv_3 j139_round3_nuwro_cv_2 j139_round3_nuwro_cv_1 j139_round3_genie_mec_5 j139_round3_genie_mec_4 j139_round3_genie_mec_3 j139_round3_genie_mec_2 j139_round3_genie_mec_1 j139_round3_genie_cv_5 j139_round3_genie_cv_4 j139_round3_genie_cv_3 j139_round3_genie_cv_2 j139_round3_genie_cv_1 j139_round3_mnvtune_v1_5 j139_round3_mnvtune_v1_4 j139_round3_mnvtune_v1_3 j139_round3_mnvtune_v1_2 j139_round3_mnvtune_v1_1 j139_round2_finish_3 j139_round2_finish_2 j139_round2_finish_1 j139_round2_gibuu_cv_5 j139_round2_gibuu_cv_4 j139_round2_gibuu_cv_3 j139_round2_gibuu_cv_2 j139_round2_gibuu_cv_1 j139_round2_nuwro_cv_5 j139_round2_nuwro_cv_4 j139_round2_nuwro_cv_3 j139_round2_nuwro_cv_2 j139_round2_nuwro_cv_1 j139_round2_genie_mec_5 j139_round2_genie_mec_4 j139_round2_genie_mec_3 j139_round2_genie_mec_2 j139_round2_genie_mec_1 j139_round2_genie_cv_5 j139_round2_genie_cv_4 j139_round2_genie_cv_3 j139_round2_genie_cv_2 j139_round2_genie_cv_1 j139_round2_mnvtune_v1_5 j139_round2_mnvtune_v1_4 j139_round2_mnvtune_v1_3 j139_round2_mnvtune_v1_2 j139_round2_mnvtune_v1_1 j139_round1_finish_3 j139_round1_finish_2 j139_round1_finish_1 j139_round1_gibuu_cv_5 j139_round1_gibuu_cv_4 j139_round1_gibuu_cv_3 j139_round1_gibuu_cv_2 j139_round1_gibuu_cv_1 j139_round1_nuwro_cv_5 j139_round1_nuwro_cv_4 j139_round1_nuwro_cv_3 j139_round1_nuwro_cv_2 j139_round1_nuwro_cv_1 j139_round1_genie_mec_5 j139_round1_genie_mec_4 j139_round1_genie_mec_3 j139_round1_genie_mec_2 j139_round1_genie_mec_1 j139_round1_genie_cv_5 j139_round1_genie_cv_4 j139_round1_genie_cv_3 j139_round1_genie_cv_2 j139_round1_genie_cv_1 j139_round1_mnvtune_v1_5 j139_round1_mnvtune_v1_4 j139_round1_mnvtune_v1_3 j139_round1_mnvtune_v1_2 j139_round1_mnvtune_v1_1 j139_power_finish_3 j139_power_finish_2 j139_power_finish_1 j139_power_p3_genie_cv_5 j139_power_p3_genie_cv_4 j139_power_p3_genie_cv_3 j139_power_p3_genie_cv_2 j139_power_p3_genie_cv_1 j139_power_p2_genie_cv_5 j139_power_p2_genie_cv_4 j139_power_p2_genie_cv_3 j139_power_p2_genie_cv_2 j139_power_p2_genie_cv_1 j139_power_p1_genie_cv_5 j139_power_p1_genie_cv_4 j139_power_p1_genie_cv_3 j139_power_p1_genie_cv_2 j139_power_p1_genie_cv_1 j139_power_p3_mnvtune_v1_5 j139_power_p3_mnvtune_v1_4 j139_power_p3_mnvtune_v1_3 j139_power_p3_mnvtune_v1_2 j139_power_p3_mnvtune_v1_1 j139_power_p2_mnvtune_v1_5 j139_power_p2_mnvtune_v1_4 j139_power_p2_mnvtune_v1_3 j139_power_p1_mnvtune_v1_4 j139_power_p1_mnvtune_v1_1 j139_power_p1_mnvtune_v1_2 fv2d_split j139_power_p1_mnvtune_v1_5 j139_power_p2_mnvtune_v1_1 j139_power_p2_mnvtune_v1_2 j139_power_p1_mnvtune_v1_3 ]
+m5425                244.1            10100.0       838.5      10100.0
+scratch: [19423286608 8964682 2051549872 1035318] KiB used, files used, KiB free, files free
+clone head=c59f80760e173e993a60a0b4269f9c81470c9c63 clean, files and folders=145
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=25403 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt
+input bytes=12996 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz
+input bytes=164246031 /global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz
+input bytes=267843400 /pscratch/sd/j/josephrb/ll5d139-gate-g18-20261223T160519Z/step/gate-g18/gate-g18.clipprep.npz
+input bytes=267843400 /pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z/step/gate-ar23/gate-ar23.clipprep.npz
+input bytes=373289 /pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z/main/task-56/ll5d_g18_toy_all_4821000/ll5d_g18_toy_all_4821000.npz
+== flux_universe.py is there
+== few_vars/test_pseudo_2d.py rc=0
+....{"cells whose events miss the file's truth denominator by more than 1e-6": 329, "cell and difference": [[[0, 0, 0, 0, 0], 0.00645681142329857], [[0, 0, 0, 0, 1], -0.055026030762078126], [[0, 0, 0, 1, 0], -0.005000999004792006], [[0, 0, 0, 1, 1], -0.023951335584875943], [[0, 0, 1, 0, 0], -0.0765827873959809], [[0, 0, 1, 0, 1], -0.03548594007222039], [[0, 0, 1, 1, 0], 0.03272899691006481], [[0, 1, 0, 0, 0], -0.0028251661971102626], [[0, 1, 0, 0, 1], -0.0318570763054411], [[0, 1, 0, 1, 0], 0.017188471230988656], [[0, 1, 0, 1, 1], -0.04071616503296083], [[0, 1, 1, 0, 0], -0.048605909599694797], [[0, 1, 1, 0, 1], -0.008894960598091362], [[0, 1, 1, 1, 0], -0.027994856711213267], [[0, 1, 1, 1, 1], -0.0056102975185367], [[0, 2, 0, 0, 0], -0.06736827537116297], [[0, 2, 0, 0, 1], 0.059638475763986065], [[0, 2, 0, 1, 0], -0.004322199981075747], [[0, 2, 0, 1, 1], -0.04378965530968848], [[0, 2, 1, 0, 0], 0.0020879841092804607], [[0, 2, 1, 0, 1], -0.029387356523105312], [[0, 2, 1, 1, 0], -0.01395095076062125], [[0, 2, 1, 1, 1], 0.008885831325462501], [[1, 0, 0, 0, 0], -0.006779105405619434], [[1, 0, 0, 0, 1], 0.02210434324423871], [[1, 0, 0, 1, 0], 0.027212528438566252], [[1, 0, 0, 1, 1], -0.026701880363640185], [[1, 0, 1, 0, 0], -0.03033335185625552], [[1, 0, 1, 0, 1], 0.020312743224213836], [[1, 0, 1, 1, 0], 0.009794837369274889], [[1, 0, 1, 1, 1], -0.007351246017537227], [[1, 1, 0, 0, 0], -0.004671992591242846], [[1, 1, 0, 0, 1], -0.05992929644493139], [[1, 1, 0, 1, 0], -0.040934678990304785], [[1, 1, 0, 1, 1], 0.035461425792280954], [[1, 1, 1, 0, 0], -0.027330762579888535], [[1, 1, 1, 0, 1], -0.0029310560270353614], [[1, 1, 1, 1, 0], -0.0026453679682824083], [[1, 1, 1, 1, 1], 0.014250630282041543], [[1, 2, 0, 0, 0], -0.016920835361181497], [[1, 2, 0, 0, 1], -0.027550856921150002], [[1, 2, 0, 1, 0], -0.008146966474224526], [[1, 2, 0, 1, 1], -0.020622090741773125], [[1, 2, 1, 0, 0], -0.00582397544119817], [[1, 2, 1, 0, 1], 0.003803462130681723], [[1, 2, 1, 1, 0], -0.02121917355893166], [[1, 2, 1, 1, 1], -0.005430509005098005], [[2, 0, 0, 0, 0], -0.011097347153522175], [[2, 0, 0, 0, 1], -0.029091909180426034], [[2, 0, 0, 1, 0], -0.009814454952106422], [[2, 0, 0, 1, 1], 0.024718440157641908], [[2, 0, 1, 0, 0], 0.0014788524623301491], [[2, 0, 1, 0, 1], -0.053320177235245736], [[2, 0, 1, 1, 0], 0.00777455022140372], [[2, 0, 1, 1, 1], 0.0037041526904266764], [[2, 1, 0, 0, 0], 0.0008628865450637235], [[2, 1, 0, 0, 1], -0.0166152897105023], [[2, 1, 0, 1, 0], -0.011434609126899642], [[2, 1, 0, 1, 1], -0.003975933522047614], [[2, 1, 1, 0, 0], -0.012004302558825786], [[2, 1, 1, 0, 1], 0.0011064345152098642], [[2, 1, 1, 1, 0], -0.007002025718708116], [[2, 1, 1, 1, 1], 0.00674929169559535], [[2, 2, 0, 0, 0], -0.013416434517601106], [[2, 2, 0, 0, 1], -0.00539877043059156], [[2, 2, 0, 1, 0], -0.01570029700485187], [[2, 2, 0, 1, 1], -0.004232855972252536], [[2, 2, 1, 0, 0], 0.0030538931119588053], [[2, 2, 1, 0, 1], 0.002784904301366131], [[2, 2, 1, 1, 0], -0.011374044410767836], [[2, 2, 1, 1, 1], 8.913165779711463e-05], [[3, 0, 0, 0, 0], 0.002067363165649816], [[3, 0, 0, 0, 1], 0.01721785357058736], [[3, 0, 0, 1, 0], -0.021426099714477176], [[3, 0, 0, 1, 1], -0.0014812340150952563], [[3, 0, 1, 0, 0], -0.025943191179786385], [[3, 0, 1, 0, 1], 0.0018435570771115906], [[3, 0, 1, 1, 0], 0.008347575376060012], [[3, 0, 1, 1, 1], -0.02156457178079174], [[3, 1, 0, 0, 0], -0.01219456357544968], [[3, 1, 0, 0, 1], 0.004175481528214453], [[3, 1, 0, 1, 0], -0.010694240537960531], [[3, 1, 0, 1, 1], -0.03483959297864936], [[3, 1, 1, 0, 0], -0.012253630559180162], [[3, 1, 1, 0, 1], -0.013025251843621133], [[3, 1, 1, 1, 0], -0.012289016515548368], [[3, 1, 1, 1, 1], -0.01278492634832551], [[3, 2, 0, 0, 0], -0.0253890318064266], [[3, 2, 0, 0, 1], -0.006299555998887207], [[3, 2, 0, 1, 0], -0.0021501098299469], [[3, 2, 0, 1, 1], -0.0023376689584969634], [[3, 2, 1, 0, 0], 0.007720534953964631], [[3, 2, 1, 0, 1], -0.012125289836091513], [[3, 2, 1, 1, 0], -0.004777291338061929], [[3, 2, 1, 1, 1], -0.022588177178280877], [[4, 0, 0, 0, 0], -0.03106769085279293], [[4, 0, 0, 0, 1], -0.005345112497820104], [[4, 0, 0, 1, 0], 0.011924800011395398], [[4, 0, 0, 1, 1], -0.03379042568255064], [[4, 0, 1, 0, 0], 0.0054320627157025125]]}
+........../global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+.....
+----------------------------------------------------------------------
+Ran 19 tests in 35.835s
+
+OK
+== few_vars/test_pseudo_batch.py rc=0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 64.785s
+
+OK
+squeue: [netround_first fv2d_coverclip j139_round10_finish_3 j139_round10_finish_2 j139_round10_finish_1 j139_round10_gibuu_cv_5 j139_round10_gibuu_cv_4 j139_round10_gibuu_cv_3 j139_round10_gibuu_cv_2 j139_round10_gibuu_cv_1 j139_round10_nuwro_cv_5 j139_round10_nuwro_cv_4 j139_round10_nuwro_cv_3 j139_round10_nuwro_cv_2 j139_round10_nuwro_cv_1 j139_round10_genie_mec_5 j139_round10_genie_mec_4 j139_round10_genie_mec_3 j139_round10_genie_mec_2 j139_round10_genie_mec_1 j139_round10_genie_cv_5 j139_round10_genie_cv_4 j139_round10_genie_cv_3 j139_round10_genie_cv_2 j139_round10_genie_cv_1 j139_round10_mnvtune_v1_5 j139_round10_mnvtune_v1_4 j139_round10_mnvtune_v1_3 j139_round10_mnvtune_v1_2 j139_round10_mnvtune_v1_1 j139_round9_finish_3 j139_round9_finish_2 j139_round9_finish_1 j139_round9_gibuu_cv_5 j139_round9_gibuu_cv_4 j139_round9_gibuu_cv_3 j139_round9_gibuu_cv_2 j139_round9_gibuu_cv_1 j139_round9_nuwro_cv_5 j139_round9_nuwro_cv_4 j139_round9_nuwro_cv_3 j139_round9_nuwro_cv_2 j139_round9_nuwro_cv_1 j139_round9_genie_mec_5 j139_round9_genie_mec_4 j139_round9_genie_mec_3 j139_round9_genie_mec_2 j139_round9_genie_mec_1 j139_round9_genie_cv_5 j139_round9_genie_cv_4 j139_round9_genie_cv_3 j139_round9_genie_cv_2 j139_round9_genie_cv_1 j139_round9_mnvtune_v1_5 j139_round9_mnvtune_v1_4 j139_round9_mnvtune_v1_3 j139_round9_mnvtune_v1_2 j139_round9_mnvtune_v1_1 j139_round8_finish_3 j139_round8_finish_2 j139_round8_finish_1 j139_round8_gibuu_cv_5 j139_round8_gibuu_cv_4 j139_round8_gibuu_cv_3 j139_round8_gibuu_cv_2 j139_round8_gibuu_cv_1 j139_round8_nuwro_cv_5 j139_round8_nuwro_cv_4 j139_round8_nuwro_cv_3 j139_round8_nuwro_cv_2 j139_round8_nuwro_cv_1 j139_round8_genie_mec_5 j139_round8_genie_mec_4 j139_round8_genie_mec_3 j139_round8_genie_mec_2 j139_round8_genie_mec_1 j139_round8_genie_cv_5 j139_round8_genie_cv_4 j139_round8_genie_cv_3 j139_round8_genie_cv_2 j139_round8_genie_cv_1 j139_round8_mnvtune_v1_5 j139_round8_mnvtune_v1_4 j139_round8_mnvtune_v1_3 j139_round8_mnvtune_v1_2 j139_round8_mnvtune_v1_1 j139_round7_finish_3 j139_round7_finish_2 j139_round7_finish_1 j139_round7_gibuu_cv_5 j139_round7_gibuu_cv_4 j139_round7_gibuu_cv_3 j139_round7_gibuu_cv_2 j139_round7_gibuu_cv_1 j139_round7_nuwro_cv_5 j139_round7_nuwro_cv_4 j139_round7_nuwro_cv_3 j139_round7_nuwro_cv_2 j139_round7_nuwro_cv_1 j139_round7_genie_mec_5 j139_round7_genie_mec_4 j139_round7_genie_mec_3 j139_round7_genie_mec_2 j139_round7_genie_mec_1 j139_round7_genie_cv_5 j139_round7_genie_cv_4 j139_round7_genie_cv_3 j139_round7_genie_cv_2 j139_round7_genie_cv_1 j139_round7_mnvtune_v1_5 j139_round7_mnvtune_v1_4 j139_round7_mnvtune_v1_3 j139_round7_mnvtune_v1_2 j139_round7_mnvtune_v1_1 j139_round6_finish_3 j139_round6_finish_2 j139_round6_finish_1 j139_round6_gibuu_cv_5 j139_round6_gibuu_cv_4 j139_round6_gibuu_cv_3 j139_round6_gibuu_cv_2 j139_round6_gibuu_cv_1 j139_round6_nuwro_cv_5 j139_round6_nuwro_cv_4 j139_round6_nuwro_cv_3 j139_round6_nuwro_cv_2 j139_round6_nuwro_cv_1 j139_round6_genie_mec_5 j139_round6_genie_mec_4 j139_round6_genie_mec_3 j139_round6_genie_mec_2 j139_round6_genie_mec_1 j139_round6_genie_cv_5 j139_round6_genie_cv_4 j139_round6_genie_cv_3 j139_round6_genie_cv_2 j139_round6_genie_cv_1 j139_round6_mnvtune_v1_5 j139_round6_mnvtune_v1_4 j139_round6_mnvtune_v1_3 j139_round6_mnvtune_v1_2 j139_round6_mnvtune_v1_1 j139_round5_finish_3 j139_round5_finish_2 j139_round5_finish_1 j139_round5_gibuu_cv_5 j139_round5_gibuu_cv_4 j139_round5_gibuu_cv_3 j139_round5_gibuu_cv_2 j139_round5_gibuu_cv_1 j139_round5_nuwro_cv_5 j139_round5_nuwro_cv_4 j139_round5_nuwro_cv_3 j139_round5_nuwro_cv_2 j139_round5_nuwro_cv_1 j139_round5_genie_mec_5 j139_round5_genie_mec_4 j139_round5_genie_mec_3 j139_round5_genie_mec_2 j139_round5_genie_mec_1 j139_round5_genie_cv_5 j139_round5_genie_cv_4 j139_round5_genie_cv_3 j139_round5_genie_cv_2 j139_round5_genie_cv_1 j139_round5_mnvtune_v1_5 j139_round5_mnvtune_v1_4 j139_round5_mnvtune_v1_3 j139_round5_mnvtune_v1_2 j139_round5_mnvtune_v1_1 j139_round4_finish_3 j139_round4_finish_2 j139_round4_finish_1 j139_round4_gibuu_cv_5 j139_round4_gibuu_cv_4 j139_round4_gibuu_cv_3 j139_round4_gibuu_cv_2 j139_round4_gibuu_cv_1 j139_round4_nuwro_cv_5 j139_round4_nuwro_cv_4 j139_round4_nuwro_cv_3 j139_round4_nuwro_cv_2 j139_round4_nuwro_cv_1 j139_round4_genie_mec_5 j139_round4_genie_mec_4 j139_round4_genie_mec_3 j139_round4_genie_mec_2 j139_round4_genie_mec_1 j139_round4_genie_cv_5 j139_round4_genie_cv_4 j139_round4_genie_cv_3 j139_round4_genie_cv_2 j139_round4_genie_cv_1 j139_round4_mnvtune_v1_5 j139_round4_mnvtune_v1_4 j139_round4_mnvtune_v1_3 j139_round4_mnvtune_v1_2 j139_round4_mnvtune_v1_1 j139_round3_finish_3 j139_round3_finish_2 j139_round3_finish_1 j139_round3_gibuu_cv_5 j139_round3_gibuu_cv_4 j139_round3_gibuu_cv_3 j139_round3_gibuu_cv_2 j139_round3_gibuu_cv_1 j139_round3_nuwro_cv_5 j139_round3_nuwro_cv_4 j139_round3_nuwro_cv_3 j139_round3_nuwro_cv_2 j139_round3_nuwro_cv_1 j139_round3_genie_mec_5 j139_round3_genie_mec_4 j139_round3_genie_mec_3 j139_round3_genie_mec_2 j139_round3_genie_mec_1 j139_round3_genie_cv_5 j139_round3_genie_cv_4 j139_round3_genie_cv_3 j139_round3_genie_cv_2 j139_round3_genie_cv_1 j139_round3_mnvtune_v1_5 j139_round3_mnvtune_v1_4 j139_round3_mnvtune_v1_3 j139_round3_mnvtune_v1_2 j139_round3_mnvtune_v1_1 j139_round2_finish_3 j139_round2_finish_2 j139_round2_finish_1 j139_round2_gibuu_cv_5 j139_round2_gibuu_cv_4 j139_round2_gibuu_cv_3 j139_round2_gibuu_cv_2 j139_round2_gibuu_cv_1 j139_round2_nuwro_cv_5 j139_round2_nuwro_cv_4 j139_round2_nuwro_cv_3 j139_round2_nuwro_cv_2 j139_round2_nuwro_cv_1 j139_round2_genie_mec_5 j139_round2_genie_mec_4 j139_round2_genie_mec_3 j139_round2_genie_mec_2 j139_round2_genie_mec_1 j139_round2_genie_cv_5 j139_round2_genie_cv_4 j139_round2_genie_cv_3 j139_round2_genie_cv_2 j139_round2_genie_cv_1 j139_round2_mnvtune_v1_5 j139_round2_mnvtune_v1_4 j139_round2_mnvtune_v1_3 j139_round2_mnvtune_v1_2 j139_round2_mnvtune_v1_1 j139_round1_finish_3 j139_round1_finish_2 j139_round1_finish_1 j139_round1_gibuu_cv_5 j139_round1_gibuu_cv_4 j139_round1_gibuu_cv_3 j139_round1_gibuu_cv_2 j139_round1_gibuu_cv_1 j139_round1_nuwro_cv_5 j139_round1_nuwro_cv_4 j139_round1_nuwro_cv_3 j139_round1_nuwro_cv_2 j139_round1_nuwro_cv_1 j139_round1_genie_mec_5 j139_round1_genie_mec_4 j139_round1_genie_mec_3 j139_round1_genie_mec_2 j139_round1_genie_mec_1 j139_round1_genie_cv_5 j139_round1_genie_cv_4 j139_round1_genie_cv_3 j139_round1_genie_cv_2 j139_round1_genie_cv_1 j139_round1_mnvtune_v1_5 j139_round1_mnvtune_v1_4 j139_round1_mnvtune_v1_3 j139_round1_mnvtune_v1_2 j139_round1_mnvtune_v1_1 j139_power_finish_3 j139_power_finish_2 j139_power_finish_1 j139_power_p3_genie_cv_5 j139_power_p3_genie_cv_4 j139_power_p3_genie_cv_3 j139_power_p3_genie_cv_2 j139_power_p3_genie_cv_1 j139_power_p2_genie_cv_5 j139_power_p2_genie_cv_4 j139_power_p2_genie_cv_3 j139_power_p2_genie_cv_2 j139_power_p2_genie_cv_1 j139_power_p1_genie_cv_5 j139_power_p1_genie_cv_4 j139_power_p1_genie_cv_3 j139_power_p1_genie_cv_2 j139_power_p1_genie_cv_1 j139_power_p3_mnvtune_v1_5 j139_power_p3_mnvtune_v1_4 j139_power_p3_mnvtune_v1_3 j139_power_p3_mnvtune_v1_2 j139_power_p3_mnvtune_v1_1 j139_power_p2_mnvtune_v1_5 j139_power_p2_mnvtune_v1_4 j139_power_p2_mnvtune_v1_3 j139_power_p1_mnvtune_v1_4 fv2d_split j139_power_p1_mnvtune_v1_5 j139_power_p2_mnvtune_v1_1 j139_power_p2_mnvtune_v1_2 j139_power_p1_mnvtune_v1_3 ]
+64309774|fv2d_coverfirst|PENDING
+job 64309774 fv2d_coverfirst regular 01:00:00 array=0 -
+SUBMITTED job=64309774 PW=/pscratch/sd/j/josephrb/fv2d-coverfirst-20270101T093951Z
+end=2027-01-01T09:42:34Z rc=0
