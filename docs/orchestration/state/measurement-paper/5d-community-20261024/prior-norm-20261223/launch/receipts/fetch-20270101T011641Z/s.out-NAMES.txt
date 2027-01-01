@@ -1,0 +1,20 @@
+== cat logs/job-64290723.out sha256=724ea046370d6aa75118e207aa7d560f6736fcbe814d6ae7b0dce9bc57f1ec78 bytes=818
+== cat logs/job-64290723.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== ABSENT run/log/STOP
+== cat run/log/DONE sha256=8e2aba6696e2efdd80c0b24f62943c2ddd8e67e269dd359bab2e35a1c9cd1ec1 bytes=86
+== cat run/log/env.log sha256=23170c3f8ef4750697aa5e5bc9b88dd9cea3cf0a1ea7e565cd1ea7ebd6d8b86c bytes=384
+== cat run/log/weights.log sha256=b94fb550be77c72b119ff60f4ccc9a3a1321093595275187af8804f848d97a3d bytes=105
+== cat run/log/Norm_0.log sha256=0f1d2e040cc78966a6295c1aadd0ba24b8e2ab76865cfbb62dca62efc1a9674d bytes=3753
+== cat run/log/Norm_0.time sha256=f33e3aa2ac36ee24ee4d65c9489803918ee5d0003944b62f0f7c1ebe70a5706d bytes=1356
+== cat run/log/Norm_1.log sha256=dcd0651f36b1d322396ae932ba47c600e521cfc8fdf6c07f8fbe473e9899d694 bytes=3768
+== cat run/log/Norm_1.time sha256=ade363cbbf4b3f9c2e4df1575ca3982ffadc69ba44671f7955f1bf5a70c059b8 bytes=1356
+== cat run/log/Norm_2.log sha256=c8ded14db3768ec52fe05994cf07dd21a18c4aac963b893dcc77f36594cb91fd bytes=3755
+== cat run/log/Norm_2.time sha256=64a941a9f91d76f9111e5653225b6650374b3c6002132c80d195414d0b9179b7 bytes=1356
+== cat run/log/Norm_3.log sha256=7a9b4845b07022f5ef8f9cf239a2ab113e19f943e549acf4cda890abb39e1ffd bytes=3783
+== cat run/log/Norm_3.time sha256=0135c2835662971b459eeb7f8b807f1eb54089ccff3038c8f0b692a51dd18d3d bytes=1356
+== cat run/log/SHA256SUMS sha256=f8ad44a92fcc05e65d2c2c431a205e529bd65c80eba9d1ca63a85a7a94a7ed25 bytes=443
+== base64 run/weights/weights.json sha256=b5862e096a68c96e2e8b46da3709bfc69fdb12914fefcad34f2d9adaa758f5d8 bytes=1904
+== base64 run/products/PN_Norm_0.npz sha256=22db621d549ea3e6fa730a6355085557c7affdd577c005fa1a85215f20ac0ae1 bytes=95961
+== base64 run/products/PN_Norm_1.npz sha256=6a54edf5d948dbef3b752a94dedd9c8ed49ed8de191372eccec86fd959821336 bytes=95991
+== base64 run/products/PN_Norm_2.npz sha256=d4801c22a90df83b7858275c41e9a7c6ca4964a5e0b209984cff83c1feed29f0 bytes=95956
+== base64 run/products/PN_Norm_3.npz sha256=1dee96381afbaa0710b43b6f0e2d0d73785c865eb7317dab0ca3c03abe977522 bytes=95975

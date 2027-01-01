@@ -1,0 +1,1 @@
+c05f015b6d71fb4de571678df98ac844dfc90f2e4547e518a4ea20b7e627364e  /tmp/claude-1000/s/194001756937/scratchpad/pn139-run/docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch/connect_pn139.sh

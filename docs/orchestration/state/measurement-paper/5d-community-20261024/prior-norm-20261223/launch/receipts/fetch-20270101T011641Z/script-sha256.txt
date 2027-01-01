@@ -1,0 +1,1 @@
+a83413edc4dd1d1fb46c61257e92a97bb8df1461f11397797b26d2fec1c747d6  /tmp/claude-1000/s/194001756937/scratchpad/pn139-run/docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch/fetch_remote.sh (sent as its verified snapshot)
