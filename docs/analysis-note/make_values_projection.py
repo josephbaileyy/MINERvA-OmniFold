@@ -63,7 +63,7 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
 OURS_OVER_REF7_FLUX = 6.2433433768512 / 6.32
 # passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
 # (tier3-design's final words of 2026-12-23, after the pseudo-experiments of PR 2757)
-CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested whether our result or muon-only OmniFold is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of our result's uncertainty and by more than three standard errors. Our result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
+CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested whether our result or an earlier version of muon-only OmniFold is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of our result's uncertainty and by more than three standard errors. Our result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
            "vp-PASSAGE-summed-closure": r"The tests of the sixteen cells do not show how well the muon cross section is covered, so we test it separately, with pseudo-experiments from the \SI{135}{MeV} version at the held-out tunes. This does not test the uncertainty scaling, which was derived from these pseudo-experiments, or the energy-response and run-period terms, which they do not vary. The error bars fall short in 2 of the 198 bins that this test can judge, and the joint region for all 205 bins never contains the truth. Section~\ref{sec:hadronic-coverage} gives the hadronic spectra."}
 
 
@@ -218,7 +218,7 @@ def agreement_passage(agr: dict) -> str:
     head = "Our result "
     nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than our result's uncertainty (limit 10), "
     if agr["agree"]:
-        return (head + "differs from muon-only OmniFold by no more than the limits we set in advance. " + nums + "and none by more than twice it. "
+        return (head + "differs from an earlier version of muon-only OmniFold by no more than the limits we set in advance. " + nums + "and none by more than twice it. "
                 "This uncertainty includes the flux and normalization, which the two unfoldings share, so these limits are easier to meet than limits on the "
                 "independent parts alone. We set them before computing this result, but after seeing how the two compared in the "
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
@@ -235,7 +235,7 @@ def agreement_passage(agr: dict) -> str:
     places = where[0] if len(where) == 1 else "; ".join(where[:-1]) + "; and " + where[-1] if where else ""
     verb = "difference, in units of our result's uncertainty, is" if len(where) == 1 else "differences, in units of our result's uncertainty, are"
     largest = rf"The largest {verb} at {places} (Fig.~\ref{{fig:muon-four-way}}). " if where else ""
-    return (head + "differs from muon-only OmniFold by more than the limits we set in advance. " + nums
+    return (head + "differs from an earlier version of muon-only OmniFold by more than the limits we set in advance. " + nums
             + rf"and ${n2}$ by more than twice it (limit none). " + largest + r"The two unfoldings use the same data, flux and detector model, so the difference comes from "
             "how the unfolding is done, including which observables it uses. We have not added it to the quoted uncertainty. We set these limits before computing this result, "
             r"but after seeing how the two compared in the \SI{135}{MeV} version.")
@@ -889,7 +889,7 @@ def self_test() -> int:
         return p
     for a, d1, d2 in ((0.006, 0, 0), (0.0, 11, 0), (0.0, 1, 1)):
         t = agreement_passage(differ(made_up(), a, d1, d2)[1])
-        say("differs from muon-only OmniFold by more" in t and f"${d1}$ of the 205" in t and f"and ${d2}$ by more than twice" in t, f"one missed limit gives the differ passage {a, d1, d2}")
+        say("differs from an earlier version of muon-only OmniFold by more" in t and f"${d1}$ of the 205" in t and f"and ${d2}$ by more than twice" in t, f"one missed limit gives the differ passage {a, d1, d2}")
     t = agreement_passage(differ(made_up(), 0.006, 0, 0)[1])
     say("is done, including which observables it uses. We have not added it to the quoted uncertainty. We set these limits before" in t, "the differ passage's end")
     say("The largest" not in t, "no bin over one unit of uncertainty: no sentence on the largest differences")
@@ -943,7 +943,7 @@ def self_test() -> int:
     x = values(*made_up())
     say("vp-int-ratio-fluxcorr" not in values(*made_up(), flux_ratio=None), "no flux ratio: no key")
     say(f"{100 * (1 - OURS_OVER_REF7_FLUX):.1f}" == "1.2" and x["vp-int-ratio-fluxcorr"] == "0.998", "our flux is 1.2% below Ref. [7]'s, as the note says")
-    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or muon-only OmniFold is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("The tests of the sixteen cells do not show how well the muon cross section is covered"), "the two set passages")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or an earlier version of muon-only OmniFold is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("The tests of the sixteen cells do not show how well the muon cross section is covered"), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
     t = z["vp-PASSAGE-2p2h"]
@@ -1069,7 +1069,7 @@ def self_test() -> int:
         ("no low-recoil excess at all: the caption", lambda p: prior(p, "J-Eav-W", [x / 0.9 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-caption",
          "The five-observable result, summed over the other observables, compared with"),
         ("a difference of 0.503%", lambda p: differ(p, 0.00503, 0, 0), "vp-PASSAGE-agreement",
-         r"Our result differs from muon-only OmniFold by more than the limits we set in advance. The integrals differ by $0.503\%$"))
+         r"Our result differs from an earlier version of muon-only OmniFold by more than the limits we set in advance. The integrals differ by $0.503\%$"))
     for what, change, key, start in outcomes:
         p = made_up()
         change(p)

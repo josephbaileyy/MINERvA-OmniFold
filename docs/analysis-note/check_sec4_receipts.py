@@ -358,7 +358,7 @@ EDGE_STEP_APPC = r"with three interior \$p_T\$ edges \\SI\{([0-9.]+)\}\{GeV/c\} 
 EDGE_STEP_COPY = r"\$p_T\$ edges(?: \([^)]*\))?(?: differ by| differ from it by| shifted by)? \\SI\{([0-9.]+)\}\{GeV/c\}"
 # 2026-12-23 (version 2): Sec. 5.1 compares on MINERvA's own edges and no longer prints the step. 2026-12-26: neither does Sec. 3.1, so
 # two copies remain (App. A.1 and the records document).
-EDGE_STEP_COPIES = {"records_noteapp_supplementary.tex": 1, "appD_reproducibility.tex": 1}
+EDGE_STEP_COPIES = {"records_noteapp_supplementary.tex": 1, "records_r21_202701.tex": 1}   # 2027-01-01: App. A.1 no longer prints it
 EDGE_STEP_ALL = "pT edge step, both printed copies (records appC, appD) equal the records' edge sentence, exactly"
 
 # EVW5D (#1353, #1355): App. D's paragraph on the 5D per-event weights in the release (DECISION-20261125b sec. 3;
@@ -505,7 +505,7 @@ EVW5D_CLAIMS = (
 
 
 def evw5d_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    t, d = text("appD_reproducibility.tex", sources), evw5d()
+    t, d = text("records_r21_202701.tex", sources), evw5d()
     return [(lab, t.count(s) == 1 and fact(d, sources), f"sentence found {t.count(s)} time(s) | receipt {fact(d, sources)}")
             for lab, s, fact in EVW5D_CLAIMS]
 
@@ -886,7 +886,7 @@ def regrade_vf_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 
 
 def evw2d_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    t, d = text("appD_reproducibility.tex", sources), evw2d()
+    t, d = text("records_r21_202701.tex", sources), evw2d()
     return [(lab, t.count(s) == 1 and fact(d, sources), f"sentence found {t.count(s)} time(s) | receipt {fact(d, sources)}")
             for lab, s, fact in EVW2D_CLAIMS]
 
@@ -2999,11 +2999,11 @@ def _n2_ratio(d: dict, s: dict) -> bool:
     \\ratioTot agree with the receipt; App. D prints the same flux and 1.2%, and its source comment the same inputs."""
     r, ours_s, ref7_s = _n2_flux(d)
     q = float(ours_s) * 1e-4 / (float(ref7_s) * 1e-8)  # ours in cm^-2 (1 m^-2 = 1e-4 cm^-2) over Ref. [7]'s
-    raw = s["appD_reproducibility.tex"]
+    raw = s["records_r21_202701.tex"]
     return (f"{100 * (1 - q):.1f}" == "1.2" and f"{r * q:.3f}" == "0.998"
             and f"{r:.5f}" == "1.00978" and _N12_READ29 in d["readings"]
             and re.findall(r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}", text("values.tex", s)) == [f"{r:.3f}"]
-            and text("appD_reproducibility.tex", s).count(
+            and text("records_r21_202701.tex", s).count(
                 f"${float(ours_s) * 1e4:.3f}\\times10^{{-8}}\\,\\mathrm{{cm}}^{{-2}}$ per POT, which is $1.2\\%$ below the "
                 "value quoted in Ref.~\\cite{MINERvA:2021owq}") == 1
             and f"ours is {ours_s} m^-2/POT" in raw and f'"{ref7_s} x 10^-8 +- 3.9% per cm^2 per proton on target"' in raw)
@@ -3298,7 +3298,7 @@ AUDIT4_CLAIMS = (
      "backgrounds~\\cite{Canelli:2025guide}.",
      lambda d, s: _a4_pins(d, "B4-5")),
     ("B4-6 appD_reproducibility: README.md:20; README.md:22",
-     "appD_reproducibility.tex",
+     "records_r21_202701.tex",
      "It regenerates the package's $(E_{\\mathrm{avail}},W)$ excess-map figure.",
      lambda d, s: _a4_pins(d, "B4-6")),
     ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:32; appD_reproducibility.tex:59; "
@@ -3338,7 +3338,7 @@ AUDIT4_CLAIMS = (
      " unfolding iteration and the scikit-learn histogram-based learner.",
      lambda d, s: _a4_pins(d, "B4-13")),
     ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:113; UPLOAD-MANIFEST.md:21",
-     "appD_reproducibility.tex",
+     "records_r21_202701.tex",
      "It also recomputes 18 benchmark values of muon-only OmniFold, from the deposited central values and covariance and the values and covariance of Ref.~\\cite{MINERvA:2021owq}. The values of this kind in Sec.~\\ref{sec:part-2d} are those of the five-observable result.",
      lambda d, s: _a4_pins(d, "B4-16")),
     # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
@@ -5353,8 +5353,10 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
 # 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 17efcbfd, 2650.
-CPUB_SHA = "1190bdceb94e83e36ddb1377b1c379b2131bfa005076c2b6328556e6378691a3"
-CPUB_NSITES = 2705
+# 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 1190bdce, 2705.
+# 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 1190bdce, 2705.
+CPUB_SHA = "330bdce265b7a83c922641fe05d77649a327f3924644ddf43003c9befc2fa61f"
+CPUB_NSITES = 2701
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -5581,33 +5583,33 @@ CHECKS = [
      r"the effect is \\SIrange\{([0-9.]+)\}\{([0-9.]+)\}\{\\percent\} in the worst cell", shapes_range, "round"),
     # EVW5D, App. D. The exponents are fixed in the patterns, so a changed exponent is not found and fails.
     # Re-bound 2026-12-23 (version 2, #2776): the deposit holds version 2's weights, measured again in weights139.json.
-    ("WEIGHTS139 rows in the weights file (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 rows in the weights file (weights139.json abda7890)", "records_r21_202701.tex",
      r"per-event OmniFold weights on the \\num\{([0-9]+)\} simulated events that pass the truth selection",
      lambda: _of(_weights139(), "rows"), "round"),
-    ("WEIGHTS139 rows with an undefined true q3 or W, 1327 + 1474 (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 rows with an undefined true q3 or W, 1327 + 1474 (weights139.json abda7890)", "records_r21_202701.tex",
      r"Of these, \\num\{([0-9]+)\} have an undefined true", lambda: _of(_weights139(), "undefined"), "round"),
-    ("WEIGHTS139 stored completeness: the cells off 1 (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 stored completeness: the cells off 1 (weights139.json abda7890)", "records_r21_202701.tex",
      r"It differs from 1 in ([0-9]+) cells, by at most", lambda: _of(_weights139(), "cells"), "round"),
     # "By at most" is a bound: the largest |c - 1| is 4.333e-4, so 4.3 fails, and so does the looser 4.5.
-    ("WEIGHTS139 stored completeness: the largest |c - 1|, a bound (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 stored completeness: the largest |c - 1|, a bound (weights139.json abda7890)", "records_r21_202701.tex",
      r"differs from 1 in [0-9]+ cells, by at most \\num\{([0-9.]+)e-4\}\. These cells form", lambda: _of(_weights139(), "largest_e4"), "below"),
-    ("WEIGHTS139 adjacent pairs, the two differences of opposite sign in every one (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 adjacent pairs, the two differences of opposite sign in every one (weights139.json abda7890)", "records_r21_202701.tex",
      r"These cells form ([0-9]+) adjacent pairs, with differences of opposite sign\. Each pair comes", lambda: _of(_weights139(), "pairs"), "round"),
-    ("WEIGHTS139 flux and its difference from Ref. [7]'s (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 flux and its difference from Ref. [7]'s (weights139.json abda7890)", "records_r21_202701.tex",
      r"The flux enters as a single integrated value, \$([0-9.]+)\\times10\^\{-8\}\\,\\mathrm\{cm\}\^\{-2\}\$ per POT, which is \$([0-9.]+)\\%\$ below",
      lambda: _of(_weights139(), "flux_e8", "below_percent"), "round"),
     # EVW2D, App. D. The exponents are fixed in the patterns, so a changed exponent is not found and fails.
-    ("EVW2D rows in weights.npz (run.json C-KEY rows, = rows = constants.json rows)", "appD_reproducibility.tex",
+    ("EVW2D rows in weights.npz (run.json C-KEY rows, = rows = constants.json rows)", "records_r21_202701.tex",
      r"The weights cover the \\num\{([0-9]+)\} simulated events that pass the truth selection\.",
      lambda: float(evw2d()["run"]["controls"]["C-KEY"]["rows"]) if evw2d()["run"]["controls"]["C-KEY"]["rows"]
      == evw2d()["run"]["rows"] == evw2d()["constants"]["rows"] else -1.0, "round"),
-    ("EVW2D re-histogram on our grid against E_R (run.json C-EXACT-ER max_rel)", "appD_reproducibility.tex",
+    ("EVW2D re-histogram on our grid against E_R (run.json C-EXACT-ER max_rel)", "records_r21_202701.tex",
      r"Histogrammed on our analysis grid, they reproduce the deposited 2D refined central values in every bin to "
      r"\\num\{([0-9.]+)e-12\} of their values\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-ER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-ER") else -1.0,
      "round"),
     ("EVW2D re-histogram on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
-     "appD_reproducibility.tex",
+     "records_r21_202701.tex",
      r"Histogrammed on the \$p_T\$ edges of Ref\.~\\cite\{MINERvA:2021owq\}, they reproduce muon-only OmniFold on those edges, "
      r"which Sec\.~\\ref\{sec:results-xsec\} compares with our result, to \\num\{([0-9.]+)e-12\}\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
@@ -5645,7 +5647,7 @@ CHECKS = [
     ("H07 in Table 7: the sixteen cells' R4 max (KI-113-fixed, item1_a3.json)", "records_noteapp_statmethods.tex",
      r"The sixteen reported cells also fail, with shifts up to ([0-9.]+) statistical standard deviations\.",
      lambda: _ki113_r4_max(), "round"),
-    ("WEIGHTS139 sixteen integrals, change if c := 1 (weights139.json abda7890)", "appD_reproducibility.tex",
+    ("WEIGHTS139 sixteen integrals, change if c := 1 (weights139.json abda7890)", "records_r21_202701.tex",
      r"changes the sixteen integrated cross sections by at most \\num\{([0-9.]+)e-6\} of their values", lambda: _of(_weights139(), "completeness_1_e6"),
      "round"),
     # The 3D spectrum and anchor (RE-1 P3; RE-2 part C refined arm against E_R). The exponents are fixed in the patterns.
@@ -7196,7 +7198,7 @@ S5R_CLOSER = ("Our result is less accurate in 2 of the 198 bins tested", "by up 
 def _s5r_closer(s: dict[str, str]) -> bool:
     """App. A.4 prints the full passage once, and the passage has the numbers of Sec. 5.1's sentence."""
     line = [x for x in s["values_note.tex"].splitlines() if x.startswith("\\@namedef{fv@vp-PASSAGE-closer-to-truth}{")]
-    return (text("appD_reproducibility.tex", s).count("The third statement is that our result is less accurate than an earlier version of muon-only OmniFold in a few bins in simulation.") == 1 and len(line) == 1
+    return (text("appD_reproducibility.tex", s).count("Section~\\ref{sec:results-xsec} also says that our result is less accurate than an earlier version of muon-only OmniFold in a few bins in simulation.") == 1 and len(line) == 1
             and all(line[0].count(x) == 1 for x in S5R_CLOSER))
 
 
@@ -8650,7 +8652,7 @@ FOLD_CLAIMS = (
     ("FOLD-31 Sec. 6, first sentences: the checks show where it falls short", "sec6_conclusions.tex",
      "Our checks also show where the method still falls short (Secs.~\\ref{sec:closure-tests}, \\ref{sec:results-refold}, and~\\ref{sec:sixteen-cell-refold}).",
      _hf_no_fit),
-    ("FOLD-32 App. A.1: the deposited event weights do not reproduce the measured counts", "appD_reproducibility.tex",
+    ("FOLD-32 App. A.1: the deposited event weights do not reproduce the measured counts", "records_r21_202701.tex",
      "Passed through the simulated detector, they do not reproduce the measured counts (Secs.~\\ref{sec:results-refold} "
      "and~\\ref{sec:sixteen-cell-refold}).",
      _hf_no_fit),
@@ -8799,9 +8801,9 @@ FOLD_CLAIMS = (
     # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
     ("AGY-A Sec. 5.3: GiBUU's sample ends at a neutrino energy, not at a muon momentum (fd_gibuu_enu_aggregate.json)", "sec5_xsec.tex",
      "is generated on carbon and only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it only below $p_\\parallel=\\fvval{h2-mid-pz}~\\mathrm{GeV}/c$, in eight regions holding", _gibuu_range),
-    ("AGY-B App. D: what the 2801 events without q3 or W are (populations-console.txt; VERDICT.md)", "appD_reproducibility.tex",
+    ("AGY-B App. D: what the 2801 events without q3 or W are (populations-console.txt; VERDICT.md)", "records_r21_202701.tex",
      "Of these, \\num{2801} have an undefined true $q_3$ or $W$ and enter no cell integral: \\num{1327} have the kinematics of a neutrino scattering off an electron at rest (inverse muon decay), not off a nucleon, and have no $q_3$ here, and \\num{1474} have a negative $W^2$.", _undefined_kinds),
-    ("AGY-C App. D: the muon-only weights reproduce the separate 2D unfolding (er.root 5171c7b8 in both records)", "appD_reproducibility.tex",
+    ("AGY-C App. D: the muon-only weights reproduce the separate 2D unfolding (er.root 5171c7b8 in both records)", "records_r21_202701.tex",
      "they reproduce muon-only OmniFold on those edges, which Sec.~\\ref{sec:results-xsec} compares with our result, to \\num{5.1e-12}.", _tier1_is_2d),
     ("AGY-G Sec. 5.1: 42 of the 205 bins beyond the uncertainty of Ref. [7], as in Sec. 1 (four-results.json, recounted)", "sec5_xsec.tex",
      "Bin by bin, $\\fvval{vp-bins10}\\%$ of the 205 bins are within $10\\%$ of Ref.~\\cite{MINERvA:2021owq}, and 42 differ by more than its uncertainty.", lambda: _v2_beyond({})),
@@ -8985,7 +8987,8 @@ def load() -> dict[str, str]:
                                                # replaced statmethods paragraph, verbatim
                                                "records_r13_sec5.tex",
                                                # the paragraphs of Secs. 3 to 6 and App. A replaced on 2026-12-28, verbatim
-                                               "records_r18_sec3to6_20261228.tex", "records_r19_sec2to6_20261231.tex", "records_r20_sec1to6_202701.tex")}
+                                               "records_r18_sec3to6_20261228.tex", "records_r19_sec2to6_20261231.tex", "records_r20_sec1to6_202701.tex",
+                                               "records_r21_202701.tex")}   # r21: App. A.1 until 1 January 2027, and tests repeated since
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -9208,7 +9211,7 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  NOT CAUGHT  N1/N2: {what} (failing {sorted(got)})")
 
-    aD = "appD_reproducibility.tex"
+    aD = "records_r21_202701.tex"
     for k, f, old, new in (  # the sentences, and the printed inputs N2 recomputes from
             ("N1", "records_r11_trim.tex", "matches $W^{\\mathrm{true}}$ to 6~MeV RMS", "matches $W^{\\mathrm{true}}$ to 9~MeV RMS"),
             ("N1", "records_r11_trim.tex", "for 99.5\\% of the simulated signal weight", "for 95.5\\% of the simulated signal weight"),
@@ -10337,9 +10340,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-34", S5, "we see no clear trend with momentum transfer", "we see a rise with momentum transfer"), 
             ("AGY-9", "sec5_xsec.tex", "IBU with five or ten iterations is at most", "IBU with ten iterations is at most"), ("AGY-23", "appD_reproducibility.tex", "is above its limit, so none is too low", "is below its limit"),
             ("AGY-A", S5, "only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it", "only up to $E_\\nu=50~\\mathrm{GeV}$, so we compare it"),
-            ("AGY-B", SD, "\\num{1327} have the kinematics", "\\num{1372} have the kinematics"), ("AGY-B", "appD_reproducibility.tex", "have a negative $W^2$", "have no $W$ on record"),
-            ("AGY-C", "appD_reproducibility.tex", "reproduce muon-only OmniFold on", "reproduce our result on"), ("AGY-G", S5, "and 42 differ by more", "and 24 differ by more"),
-            ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), 
+            ("AGY-B", "records_r21_202701.tex", "\\num{1327} have the kinematics", "\\num{1372} have the kinematics"), ("AGY-B", "records_r21_202701.tex", "have a negative $W^2$", "have no $W$ on record"),
+            ("AGY-C", "records_r21_202701.tex", "reproduce muon-only OmniFold on", "reproduce our result on"), ("AGY-G", S5, "and 42 differ by more", "and 24 differ by more"),
+            ("FOLD-32", "records_r21_202701.tex", "they do not reproduce the measured counts", "they reproduce the measured counts"), 
             ("FOLD-13", S6, " It does not: the mismatch is larger than the statistical uncertainties allow.", ""), ("FOLD-13", S6, "result and the simulated detector are right", "result is right"),
             ("FOLD-13", S6, "Muon-only IBU, fitted", "Our 5D binned IBU, fitted"),
             ("FOLD-37", S5, "explains less than $1\\%$ of the mismatch", "explains about $1\\%$ of the mismatch"), ("FOLD-37", S5, ", although this does not test the simulated background itself", ""), ("FOLD-46", S5, "in 11 of the 61 bins", "in 2 of the 61 bins"), ("FOLD-47", S5, "our reported uncertainty, in two other regions", "our reported uncertainty, in the same two regions"), ("FOLD-48", SD, "larger than three times the statistical", "larger than twice the statistical"),
@@ -11151,9 +11154,9 @@ def self_test() -> int:
             # 2026-12-23: Sec. 5.1 prints no copy; the row still compares the rest with the records' edge sentence
             ("records_noteapp_supplementary.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}", EDGE_STEP_ALL),
-            ("appD_reproducibility.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}. It reports",
+            ("records_r21_202701.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}. It reports",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}. It reports", EDGE_STEP_ALL),
-            ("appD_reproducibility.tex", "three $p_T$ edges \\SI{0.005}", "three $p_T$ bin edges \\SI{0.005}", EDGE_STEP_ALL)):
+            ("records_r21_202701.tex", "three $p_T$ edges \\SI{0.005}", "three $p_T$ bin edges \\SI{0.005}", EDGE_STEP_ALL)):
         t = text(src, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   edge mutation {old_s!r} in {src}"); ok = False; continue
@@ -11257,11 +11260,11 @@ def self_test() -> int:
                          ("have an undefined true $q_3$ or $W$", "lie outside the fine grid's $q_3$ or $W$ range"),
                          ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
                           "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
-        t = text("appD_reproducibility.tex", base)
+        t = text("records_r21_202701.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   EVW5D mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["appD_reproducibility.tex"] = t.replace(old_s, new_s)
+        trial["records_r21_202701.tex"] = t.replace(old_s, new_s)
         if all(r[1] for r in evw5d_claims(trial)):
             print(f"  NOT CAUGHT  EVW5D: {old_s} -> {new_s}"); ok = False
         else:
@@ -11335,11 +11338,11 @@ def self_test() -> int:
                          ("any binning in $p_T$ and $p_\\parallel$ inside", "any binning in $p_T$, $p_\\parallel$ and $E_{\\mathrm{avail}}$ inside"),
                          ("Only these two grids were compared", "Many grids were compared"),
                          ("The weights give central values only,", "The weights give central values and uncertainties,")):
-        t = text("appD_reproducibility.tex", base)
+        t = text("records_r21_202701.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   EVW2D mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["appD_reproducibility.tex"] = t.replace(old_s, new_s)
+        trial["records_r21_202701.tex"] = t.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  EVW2D: {old_s} -> {new_s}"); ok = False
         else:
