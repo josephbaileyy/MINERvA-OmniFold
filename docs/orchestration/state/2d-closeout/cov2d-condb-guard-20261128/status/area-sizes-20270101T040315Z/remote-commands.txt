@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 2400 nice -n 19 /usr/bin/python3 -I - '{"home":"/global/homes/j/josephrb","scratch":"/global/cfs/cdirs/m3246","home_part":false,"dirs":["josephrb"],"files":[],"names":[],"seconds":2100}'
