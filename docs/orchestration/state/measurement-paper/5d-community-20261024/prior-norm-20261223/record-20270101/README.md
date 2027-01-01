@@ -13,7 +13,7 @@ NERSC job 64290723 made the four unfoldings on 1 January 2027. They were read on
 
 "Over our uncertainty" means: the change divided by the reported total uncertainty of version 2. "With the scaling" and "without the scaling" are its two sets; the first one decides (Amendment 1).
 
-**Second calculation:** not done yet. Review makes one with its own program before this record is merged.
+**Second calculation:** review repeated the calculation on 1 January 2027 with its own program (sha256 cf8e5e7eddcacb3a68eb83f8f476135138ef1e3b2048b59dbf9fcbb457010e44), before it opened this result. Review had read `norm_read.py` before, so only the code is independent, not the method. All changes of the three arms agree to 10⁻¹² with both uncertainties, and so does the outcome.
 
 **Result: both factors stay within the limit of 0.1, with both uncertainties.** By the declaration's words, the limitation is replaced by the measured size.
 
