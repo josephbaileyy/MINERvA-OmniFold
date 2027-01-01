@@ -6,7 +6,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=64
-#SBATCH --mem=120G
+#SBATCH --mem=116G
 #SBATCH --time=02:00:00
 #SBATCH --no-requeue
 #SBATCH --signal=B:TERM@180
@@ -34,7 +34,7 @@ PATCHED=0d55ddfb97b403139b320ac59fa1cdf7c1bd26a17337fb63ac26846ae0fd5ef1    # ru
 ROWS=2000; NEED_SHM_KIB=104857600                                           # 100 GiB free in /dev/shm
 T_COPY=1500; T_SLIM=1500; T_RUN=1500                           # seconds: a copy, a slim copy, an ordinary run
 # --- end of the block
-W=$P/newread-p1
+W=$P/newread-p2
 CODE=$1; M=$2
 CANON=$P/MINERvA-OmniFold; SRC=$CANON/MINERvA101/MINERvA-101-Cross-Section; OPT=$CANON/MINERvA101/opt; PARAMS=$OPT/etc/MParamFiles
 OCT=$CODE/docs/orchestration/state/data-survey-20261022/outputs/followup

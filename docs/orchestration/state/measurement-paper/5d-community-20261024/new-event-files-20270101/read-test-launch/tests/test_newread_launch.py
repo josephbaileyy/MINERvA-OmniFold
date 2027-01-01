@@ -52,11 +52,14 @@ class Base(unittest.TestCase):
         self.ps, self.bin = self.d / "ps", self.d / "bin"
         self.ps.mkdir()
         self.bin.mkdir()
-        self.w, self.stage, self.code = (self.ps / f"newread-p1{x}" for x in ("", "-stage", "-code"))
-        sc = 'echo "JobId=777 JobName=newread Account=${T_ACC:-m5425} TimeLimit=${T_TL:-02:00:00} QOS=${T_QOS:-shared} NumNodes=${T_NN:-1-1} NumCPUs=${T_CPU:-64} MinMemoryNode=${T_MEM:-120G} JobState=PENDING Reason=${T_WHY:-JobHeldUser} x"'
+        self.w, self.stage, self.code = (self.ps / f"newread-p2{x}" for x in ("", "-stage", "-code"))
+        sc = 'echo "JobId=777 JobName=newread Account=${T_ACC:-m5425} TimeLimit=${T_TL:-02:00:00} QOS=${T_QOS:-shared} NumNodes=${T_NN:-1-1} NumCPUs=${T_CPU:-$(cat "$T/cpus")} MinMemoryNode=${T_MEM:-$(cat "$T/mem")} JobState=PENDING Reason=${T_WHY:-JobHeldUser} x"'
         for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
-                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
+                     "sbatch": 'echo "sbatch $*" >> "$T/calls"; '
+                               # the shared queue gives at most 1,905 MB for each CPU: a job that wants more memory gets more CPUs, in pairs (one core is two)
+                               'f=${@: -3:1}; c=$(sed -n "s/^#SBATCH --cpus-per-task=//p" "$f"); m=${T_ASK:-$(sed -n "s/^#SBATCH --mem=//p" "$f")}; n=$(( (${m%G} * 1024 + 1904) / 1905 )); '
+                               '[ $n -gt $c ] && c=$(( (n + 1) / 2 * 2 )); echo $c > "$T/cpus"; echo $m > "$T/mem"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
                      "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{REL:-0}}"; fi; {sc}',
                      "git": f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"'}.items():
             (self.bin / n).write_text("#!/bin/bash\n" + b + "\n")
@@ -95,9 +98,9 @@ class Run(Base):
         print("\nMEASURED", re.search(r"clone files=\d+", r.stdout).group(0))
         job = next(self.code.rglob("read-test/job.sh"))
         head = dict(re.findall(r"^#SBATCH --([\w-]+)=(\S+)$", job.read_text(), re.M))       # what the read-back asks for is what the job script says
-        self.assertEqual(head, {"job-name": "newread", "account": "m5425", "constraint": "cpu", "qos": "shared", "nodes": "1", "ntasks": "1", "cpus-per-task": "64", "mem": "120G",
+        self.assertEqual(head, {"job-name": "newread", "account": "m5425", "constraint": "cpu", "qos": "shared", "nodes": "1", "ntasks": "1", "cpus-per-task": "64", "mem": "116G",
                                 "time": "02:00:00", "signal": "B:TERM@180"})
-        self.assertIn("\nW=$P/newread-p1\n", job.read_text())
+        self.assertIn("\nW=$P/newread-p2\n", job.read_text())
         for f in re.findall(r"\$OCT/(\S+?\.json)", job.read_text()):
             self.assertTrue(list(self.code.rglob(f)), f)
         again = self.submit()
@@ -141,11 +144,13 @@ class Run(Base):
                 self.assertEqual((r.returncode, why in r.stdout, self.calls(), list(self.ps.iterdir())), (2, True, [], []), r.stdout[-600:])
 
     def test_a_wrong_job_is_cancelled(self):
-        for env, call in (*(({k: v}, "scancel 777") for k, v in (("T_ACC", "m3246"), ("T_TL", "04:00:00"), ("T_QOS", "regular_1"), ("T_NN", "2-2"), ("T_CPU", "256"), ("T_MEM", "480G"), ("T_WHY", "Priority"), ("REL", "1"))),
+        for env, call in (*(({k: v}, "scancel 777") for k, v in (("T_ACC", "m3246"), ("T_TL", "04:00:00"), ("T_QOS", "regular_1"), ("T_NN", "2-2"), ("T_CPU", "256"), ("T_MEM", "480G"), ("T_ASK", "120G"), ("T_WHY", "Priority"), ("REL", "1"))),
                           ({"SBFAIL": "1"}, "scancel -u josephrb -n newread"), ({"SBOUT": "what"}, "scancel -u josephrb -n newread")):
             with self.subTest(env):
                 r = self.submit(**env)
                 self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED" in r.stdout), (2, call, False), r.stdout[-600:])
+                if "T_ASK" in env:                                        # what happened on 1 January 2027
+                    self.assertRegex(r.stdout, r"(?m)^read back: JobName=newread Account=m5425 TimeLimit=02:00:00 QOS=shared NumNodes=1-1 NumCPUs=66 MinMemoryNode=120G JobState=PENDING Reason=JobHeldUser\ncancelled 777\nSTOP job 777 does not show NumCPUs=64$")
                 (self.d / "calls").unlink()
                 for x in list(self.ps.iterdir()):
                     shutil.rmtree(x)

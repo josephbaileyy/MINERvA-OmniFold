@@ -5,13 +5,13 @@
 # Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. None of our event files is looked at or opened.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-M=886f0241a9992e1480d6b56b232200787f3a08a2
+M=47ea6bc66eda1872367f3aa3a9db6f035663affa
 J=newread; ACC=m5425
-TL=02:00:00; CPUS=64; MEM=120G; NODE_H=0.5         # 64 of a node's 256 CPUs for 2 h; the signed limit
-W=$P/newread-p1; STAGE=$W-stage; DM=$W-code        # the job script fixes the first name
+TL=02:00:00; CPUS=64; MEM=116G; NODE_H=0.5         # 64 of a node's 256 CPUs for 2 h; the signed limit
+W=$P/newread-p2; STAGE=$W-stage; DM=$W-code        # the job script fixes the first name
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test
 OCT=docs/orchestration/state/data-survey-20261022/outputs/followup
-SUMS_SHA=1871d8fca4c008259bdaca7f24e0ff37862cf9ff3132b67375c80e8342ebf753        # PACKAGE.sha256
+SUMS_SHA=a1cf0460ef2b448b390f09b41a7899557c9a22bfbf51b774d691e66b9a3c9abd        # PACKAGE.sha256
 OCT_MC_SHA=65b62c0d1b317f91d3857b237c579d89affb42d63aa3f669c1b58a16d5cab952     # branches_fhc_mc_1B.json
 OCT_DATA_SHA=35040b0bc0dcec6e9354643aa2d40758a666814acf57ed3192331f02a87b06ba   # branches_fhc_data_1B.json
 NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone; the job leaves only text
@@ -71,6 +71,7 @@ JOB=$(sbatch --parsable --hold --licenses=scratch --chdir "$STAGE" "$DM/$PKG/job
 JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; stop "sbatch printed [$b]"; }
 echo "$JOB" > "$STAGE/job.jobid" || stop "job.jobid"
 kv=$(scontrol show job "$JOB") || stop "scontrol"; kv=" $(tr '\n' ' ' <<< "$kv") "
+echo "read back:$(grep -oE ' (JobName|Account|QOS|TimeLimit|JobState|Reason|NumNodes|NumCPUs|MinMemory[A-Za-z]*)=[^ ]*' <<< "$kv" | tr -d '\n')"
 for w in "JobId=$JOB" "JobName=$J" "Account=$ACC" "TimeLimit=$TL" "JobState=PENDING" "NumCPUs=$CPUS" "MinMemoryNode=$MEM"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done
 [[ $kv =~ \ QOS=shared\  ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] && [[ $kv =~ \ Reason=JobHeld(User)?\  ]] && [[ $kv != *" ArrayJobId="* ]] \
   || stop "job $JOB is not one held job in the shared queue"

@@ -5,7 +5,7 @@
 # Exit 0: the job ended well, every file is here. 3: the job or a file is missing or not good; what exists is printed. 2: nothing printed, the job hasn't ended.
 P=/pscratch/sd/j/josephrb
 [ "$#" -eq 1 ] && [ "$1" = fetch ] || { echo "STOP usage: fetch"; exit 2; }
-W=$P/newread-p1; STAGE=$W-stage; RC=0
+W=$P/newread-p2; STAGE=$W-stage; RC=0
 for d in "$W" "$STAGE"; do [ -d "$d" ] && [ ! -L "$d" ] || { echo "STOP no $d"; exit 2; }; done
 echo "host=$(hostname) start=$(date -u +%FT%TZ) W=$W"
 id=$(cat "$STAGE/job.jobid") && [[ $id =~ ^[0-9]+$ ]] || { echo "STOP no job number"; exit 2; }

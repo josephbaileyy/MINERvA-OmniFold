@@ -1,10 +1,10 @@
 # Can we read MINERvA's new event files from a computing node?
 
-**State:** written and tested, not run (eav139, 2027-01-01). It needs `review`'s reading, cov2d's fence, a merge, and a signed form with one GO for each NERSC step. The login steps are in `../read-test-launch`.
+**State:** written and tested, not run (eav139, 2027-01-01). A first submit on 1 January stopped itself before the job ran; see `../read-test-launch/README.md`. It needs `review`'s reading, cov2d's fence, a merge, and a signed form with one GO for each NERSC step. The login steps are in `../read-test-launch`.
 
 MINERvA has replaced its public event files: 2,307 files, 11.69 TB. We have no room for a second copy. This is step P of the plan for a rerun. It decides how step B makes our reduced copies.
 
-**What it uses:** a quarter of one shared CPU node on m5425 (64 CPUs, 120 GB), at most 2 hours, at most 0.5 node-hours. It reads six simulation files and one data file of run period 1L from MINERvA's store, at most five at the same time. MINERvA's page warns that its store can be overloaded.
+**What it uses:** a quarter of one shared CPU node on m5425 (64 CPUs, 116 GB: the shared queue gives at most 1,905 MB for each CPU), at most 2 hours, at most 0.5 node-hours. It reads six simulation files and one data file of run period 1L from MINERvA's store, at most five at the same time. MINERvA's page warns that its store can be overloaded.
 
 ## What the job does
 1. It checks its own files, MINERvA's pinned sources and the python environment, and makes the private parameter folder.
@@ -27,7 +27,7 @@ MINERvA has replaced its public event files: 2,307 files, 11.69 TB. We have no r
 The hours are for all 11.69 TB at the speed measured with five files at once (from afar) or three (whole copies, plus the time to slim one). Step B may use up to eight at once. Simulation files stand for the data files too.
 
 ## What stays
-- **In `newread-p1` on scratch, text only:** the two lists of columns, `columns.json`, `times.json`, `result.json`, the build log, the event program's logs.
+- **In `newread-p2` on scratch, text only:** the two lists of columns, `columns.json`, `times.json`, `result.json`, the build log, the event program's logs.
 - **The job's log** has names, numbers of columns, rows of MINERvA's own trees, sizes, times, and equal or not equal. Of the event program's outputs it shows no number of rows. The event program's own logs hold numbers of selected events: they stay on scratch, and the fetch doesn't show them.
 - **Everything large** lies in `/dev/shm` and is deleted at the end, also after a failure or at the time limit. If Slurm kills the job outright, for too much memory for instance, nothing of ours runs any more and the files stay until NERSC clears the node. If the deletion itself fails, the log says so.
 - **None of our own event files is opened.** The protected flux file is copied once without moving its access time, by C6a's `private_params.py`, unchanged.
