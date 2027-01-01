@@ -1,0 +1,1 @@
+9198ac6bba14e7ad9d197e8a10711e8d9c34fbe8d42f3af5101cdbb9d995a639  /tmp/claude-1000/s/213295055587/scratchpad/gchrun/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-ch-pilot-20270101/fetch_remote.sh (sent as its verified snapshot)

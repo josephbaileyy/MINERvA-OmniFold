@@ -1,0 +1,1672 @@
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64335052|gibuuch|FAILED|4:0|2027-01-01T13:24:27|2027-01-01T13:34:11|584|nid004145|
+64335052.batch|batch|FAILED|4:0|2027-01-01T13:24:27|2027-01-01T13:34:11|584|nid004145|12213832K
+64335052.extern|extern|COMPLETED|0:0|2027-01-01T13:24:27|2027-01-01T13:34:13|586|nid004145|
+== FILE logs/job-64335052.out sha256=756978b345677bcc54bb5cd2bb2327a63a2cd7b0db2cf260250ad6711f851862 bytes=13139
+job=64335052 start=2027-01-01T21:24:31Z PW=/pscratch/sd/j/josephrb/gibuuch-20270101T212331Z
+node free KiB=369220104
+GiBUU's input files: 238 copied from /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019 to /tmp/chfkieA3j0/in, 47878321 bytes, 12 of them .bz2; names, sizes and sums agree
+CHECKED 0.1 bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291 0.000624334337685122
+CHECKED 0.5 4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365 0.000624334337685122
+--- frozen.job
++++ gen/3000/task.job
+@@ -1,3 +1,6 @@
++&initRandom
++      SEED=23769345
++/
+ !--------------------------------------------------------- -*- fortran -*- ----
+ !* MasterJobCard for eventType=5 (neutrino induced)
+ !------------------------------------------------------------------------------
+@@ -84,7 +87,7 @@
+                              ! 1st col: energy, 2nd col: flux,
+                              ! energies must be linear and equidistant
+                              ! name of the flux file is given in the next line: 
+-       FileNameFlux = '/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat'
++       FileNameFlux = '/tmp/chfkieA3j0/in/neutrino/MINERvA_MEflux.dat'
+                              ! for nuExp=99
+                              ! this is an example for the MINERvA medium energy
+                              ! flux, but any other flux could be inserted here
+@@ -137,7 +140,7 @@
+ ! the number of generated events is proportional (but not equal, because some "events" can be in prohibited phase space)
+ ! to target_A * numEnsembles * num_runs_SameEnergy
+ &input
+-	numEnsembles=4000              ! for C12 you can use 4000, for heavier nuclei should be lower; decrease it if there are problems with memory,
++	numEnsembles=400              ! for C12 you can use 4000, for heavier nuclei should be lower; decrease it if there are problems with memory,
+ 	eventtype=5                     ! 5=neutrino, 200=simple transport of a given particle
+ 	numTimeSteps=150               ! the distance numTimeSteps*delta_T (100*0.2=20 fm in this example) should significantly exceed the radius of the target nucleus
+ 	delta_T=0.2
+@@ -148,7 +151,7 @@
+ 	printParticleVectors=.false.
+ 	freezeRealParticles=.true.
+ 	LRF_equals_CALC_frame=.true.          !if .false.: no offshelltransport possible
+-	path_to_input='/pscratch/sd/j/josephrb/gbi'
++	path_to_input='/tmp/chfkieA3j0/in'
+ /
+ 
+ ! file: code/init/neutrino/neutrinoXsection.f90
+
+--- frozen.job
++++ gen/3001/task.job
+@@ -1,3 +1,6 @@
++&initRandom
++      SEED=23777264
++/
+ !--------------------------------------------------------- -*- fortran -*- ----
+ !* MasterJobCard for eventType=5 (neutrino induced)
+ !------------------------------------------------------------------------------
+@@ -84,7 +87,7 @@
+                              ! 1st col: energy, 2nd col: flux,
+                              ! energies must be linear and equidistant
+                              ! name of the flux file is given in the next line: 
+-       FileNameFlux = '/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat'
++       FileNameFlux = '/tmp/chfkieA3j0/f.dat'
+                              ! for nuExp=99
+                              ! this is an example for the MINERvA medium energy
+                              ! flux, but any other flux could be inserted here
+@@ -101,7 +104,7 @@
+ !   Flux cuts
+ &nl_fluxcuts
+        Enu_lower_cut    = 0.0
+-       Enu_upper_cut    = 20.0
++       Enu_upper_cut    = 100.0
+        energylimit_for_Qsrec = T   ! switch for using fluxcuts also in Q^2 reconstr.
+ /
+ !
+@@ -148,7 +151,7 @@
+ 	printParticleVectors=.false.
+ 	freezeRealParticles=.true.
+ 	LRF_equals_CALC_frame=.true.          !if .false.: no offshelltransport possible
+-	path_to_input='/pscratch/sd/j/josephrb/gbi'
++	path_to_input='/tmp/chfkieA3j0/in'
+ /
+ 
+ ! file: code/init/neutrino/neutrinoXsection.f90
+
+--- frozen.job
++++ gen/3101/task.job
+@@ -1,3 +1,6 @@
++&initRandom
++      SEED=24569164
++/
+ !--------------------------------------------------------- -*- fortran -*- ----
+ !* MasterJobCard for eventType=5 (neutrino induced)
+ !------------------------------------------------------------------------------
+@@ -84,7 +87,7 @@
+                              ! 1st col: energy, 2nd col: flux,
+                              ! energies must be linear and equidistant
+                              ! name of the flux file is given in the next line: 
+-       FileNameFlux = '/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat'
++       FileNameFlux = '/tmp/chfkieA3j0/f.dat'
+                              ! for nuExp=99
+                              ! this is an example for the MINERvA medium energy
+                              ! flux, but any other flux could be inserted here
+@@ -95,13 +98,13 @@
+        includeRES      = T
+        include1pi      = T
+        includeDIS      = T
+-       include2p2hQE   = T
++       include2p2hQE   = F
+ /
+ 
+ !   Flux cuts
+ &nl_fluxcuts
+        Enu_lower_cut    = 0.0
+-       Enu_upper_cut    = 20.0
++       Enu_upper_cut    = 100.0
+        energylimit_for_Qsrec = T   ! switch for using fluxcuts also in Q^2 reconstr.
+ /
+ !
+@@ -109,8 +112,8 @@
+ 
+ ! file: code/density/nucleus.f90
+ &target
+-	target_Z=6
+-	target_A=12
++	target_Z=1
++	target_A=1
+ 	densitySwitch_Static=2          ! 0: density=0.0, 1: Woods-Saxon by Lenske, 2 : NPA 554, 3: Woods-Saxon by Lenske, different neutron and proton radii,
+ 					! 5: density distribution is a sphere with density according to the input value of "fermiMomentum_input".
+ 	fermiMomentum_input=0.225       ! Input value of the fermi momentum for densitySwitch_static=5.
+@@ -137,7 +140,7 @@
+ ! the number of generated events is proportional (but not equal, because some "events" can be in prohibited phase space)
+ ! to target_A * numEnsembles * num_runs_SameEnergy
+ &input
+-	numEnsembles=4000              ! for C12 you can use 4000, for heavier nuclei should be lower; decrease it if there are problems with memory,
++	numEnsembles=48000              ! for C12 you can use 4000, for heavier nuclei should be lower; decrease it if there are problems with memory,
+ 	eventtype=5                     ! 5=neutrino, 200=simple transport of a given particle
+ 	numTimeSteps=150               ! the distance numTimeSteps*delta_T (100*0.2=20 fm in this example) should significantly exceed the radius of the target nucleus
+ 	delta_T=0.2
+@@ -148,7 +151,7 @@
+ 	printParticleVectors=.false.
+ 	freezeRealParticles=.true.
+ 	LRF_equals_CALC_frame=.true.          !if .false.: no offshelltransport possible
+-	path_to_input='/pscratch/sd/j/josephrb/gbi'
++	path_to_input='/tmp/chfkieA3j0/in'
+ /
+ 
+ ! file: code/init/neutrino/neutrinoXsection.f90
+
+--- frozen.job
++++ gen/3002/task.job
+@@ -1,3 +1,6 @@
++&initRandom
++      SEED=23785183
++/
+ !--------------------------------------------------------- -*- fortran -*- ----
+ !* MasterJobCard for eventType=5 (neutrino induced)
+ !------------------------------------------------------------------------------
+@@ -84,7 +87,7 @@
+                              ! 1st col: energy, 2nd col: flux,
+                              ! energies must be linear and equidistant
+                              ! name of the flux file is given in the next line: 
+-       FileNameFlux = '/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat'
++       FileNameFlux = '/tmp/chfkieA3j0/c.dat'
+                              ! for nuExp=99
+                              ! this is an example for the MINERvA medium energy
+                              ! flux, but any other flux could be inserted here
+@@ -101,7 +104,7 @@
+ !   Flux cuts
+ &nl_fluxcuts
+        Enu_lower_cut    = 0.0
+-       Enu_upper_cut    = 20.0
++       Enu_upper_cut    = 100.0
+        energylimit_for_Qsrec = T   ! switch for using fluxcuts also in Q^2 reconstr.
+ /
+ !
+@@ -148,7 +151,7 @@
+ 	printParticleVectors=.false.
+ 	freezeRealParticles=.true.
+ 	LRF_equals_CALC_frame=.true.          !if .false.: no offshelltransport possible
+-	path_to_input='/pscratch/sd/j/josephrb/gbi'
++	path_to_input='/tmp/chfkieA3j0/in'
+ /
+ 
+ ! file: code/init/neutrino/neutrinoXsection.f90
+
+--- frozen.job
++++ gen/3102/task.job
+@@ -1,3 +1,6 @@
++&initRandom
++      SEED=24577083
++/
+ !--------------------------------------------------------- -*- fortran -*- ----
+ !* MasterJobCard for eventType=5 (neutrino induced)
+ !------------------------------------------------------------------------------
+@@ -84,7 +87,7 @@
+                              ! 1st col: energy, 2nd col: flux,
+                              ! energies must be linear and equidistant
+                              ! name of the flux file is given in the next line: 
+-       FileNameFlux = '/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat'
++       FileNameFlux = '/tmp/chfkieA3j0/c.dat'
+                              ! for nuExp=99
+                              ! this is an example for the MINERvA medium energy
+                              ! flux, but any other flux could be inserted here
+@@ -95,13 +98,13 @@
+        includeRES      = T
+        include1pi      = T
+        includeDIS      = T
+-       include2p2hQE   = T
++       include2p2hQE   = F
+ /
+ 
+ !   Flux cuts
+ &nl_fluxcuts
+        Enu_lower_cut    = 0.0
+-       Enu_upper_cut    = 20.0
++       Enu_upper_cut    = 100.0
+        energylimit_for_Qsrec = T   ! switch for using fluxcuts also in Q^2 reconstr.
+ /
+ !
+@@ -109,8 +112,8 @@
+ 
+ ! file: code/density/nucleus.f90
+ &target
+-	target_Z=6
+-	target_A=12
++	target_Z=1
++	target_A=1
+ 	densitySwitch_Static=2          ! 0: density=0.0, 1: Woods-Saxon by Lenske, 2 : NPA 554, 3: Woods-Saxon by Lenske, different neutron and proton radii,
+ 					! 5: density distribution is a sphere with density according to the input value of "fermiMomentum_input".
+ 	fermiMomentum_input=0.225       ! Input value of the fermi momentum for densitySwitch_static=5.
+@@ -137,7 +140,7 @@
+ ! the number of generated events is proportional (but not equal, because some "events" can be in prohibited phase space)
+ ! to target_A * numEnsembles * num_runs_SameEnergy
+ &input
+-	numEnsembles=4000              ! for C12 you can use 4000, for heavier nuclei should be lower; decrease it if there are problems with memory,
++	numEnsembles=48000              ! for C12 you can use 4000, for heavier nuclei should be lower; decrease it if there are problems with memory,
+ 	eventtype=5                     ! 5=neutrino, 200=simple transport of a given particle
+ 	numTimeSteps=150               ! the distance numTimeSteps*delta_T (100*0.2=20 fm in this example) should significantly exceed the radius of the target nucleus
+ 	delta_T=0.2
+@@ -148,7 +151,7 @@
+ 	printParticleVectors=.false.
+ 	freezeRealParticles=.true.
+ 	LRF_equals_CALC_frame=.true.          !if .false.: no offshelltransport possible
+-	path_to_input='/pscratch/sd/j/josephrb/gbi'
++	path_to_input='/tmp/chfkieA3j0/in'
+ /
+ 
+ ! file: code/init/neutrino/neutrinoXsection.f90
+
+CHECKED 0.1 bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291 0.000624334337685122
+CHECKED 0.5 4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365 0.000624334337685122
+task=3000 exit=0 end=2027-01-01T21:27:12Z
+403:------ Init "baryonWidthVacuum.dat.bz2": reading...
+404:------ Init "baryonWidthVacuum.dat.bz2": reading finished.
+PACKED opened     baryonWidthVacuum.dat.bz2
+PACKED not opened brems-pn-piFF.bz2
+PACKED not opened brems-pn.bz2
+PACKED not opened brems-pp.bz2
+PACKED not opened electronNucleon/pi0n_03_21_91_19.out.bz2
+PACKED opened     electronNucleon/pi0n_07_51_91_19.out.bz2
+PACKED not opened electronNucleon/pi0p_03_21_91_19.out.bz2
+PACKED opened     electronNucleon/pi0p_07_51_91_19.out.bz2
+PACKED not opened electronNucleon/pimp_03_21_91_19.out.bz2
+PACKED opened     electronNucleon/pimp_07_51_91_19.out.bz2
+PACKED not opened electronNucleon/pipn_03_21_91_19.out.bz2
+PACKED not opened electronNucleon/pipn_07_51_91_19.out.bz2
+PACKED 4 of the .bz2 files and 10 of all 238 input files were opened so far
+CHECKED 0.1 bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291 0.000624334337685122
+CHECKED 0.5 4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365 0.000624334337685122
+node free KiB=367347552
+task=3102 exit=0 end=2027-01-01T21:29:01Z
+task=3101 exit=0 end=2027-01-01T21:29:01Z
+task=3002 exit=0 end=2027-01-01T21:33:59Z
+task=3001 exit=0 end=2027-01-01T21:34:01Z
+CHECKED 0.1 bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291 0.000624334337685122
+CHECKED 0.5 4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365 0.000624334337685122
+T6 to director [] step None
+CHECKED 0.1 bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291 0.000624334337685122
+CHECKED 0.5 4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365 0.000624334337685122
+GIBUUCH rc=4 end=2027-01-01T21:34:09Z
+
+== END logs/job-64335052.out
+== FILE logs/job-64335052.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-64335052.err
+== FILE sent.sha256 sha256=b2919952a0ecab1f7c6113d21c1c2a60a132d19b4613f61eda58e7128e098994 bytes=624
+b66ea57a7a8b3a45f25f385414ef0865630a98f2d66183f45dd49c7fe052cbe4  job.sh
+2a71de2b42a8453369a83926abe72a726bb1918e25f3f914ca61d9b2b03ea9e0  setup_gibuu.sh
+4cd2544d9bb9611f83494543e24e42a7fd47374beb9d4971060a861c20886937  inputs.py
+7e70f87c5583572910f246bafee7c66c994c2e740dfdff790923cef0648826ef  hc_flux.py
+6c639d1cf2bf7ece5ac99a13fc9ac15557450e68e6bef6af30715157db5b5eb8  hc_cards.py
+8d2b17ee54a01fa5ae5dda3852d4f8debec260acb2e0eb8b9fb224f47f699883  hc_combine.py
+5d8e469d6edbee0a66f9b43af944bc7b82ea45e98d54b74bbad9802092f5bc78  flux_phi_t.json
+d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63  frozen.job
+
+== END sent.sha256
+== FILE inputs-copy.sha256 sha256=e697c48df793d5b5d85151741500aee3dc07b13f5d108d31eafdeee2d0f62e83 bytes=24286
+4e79280c21c7f12e0cffcaf587bc7c81b48bee8a533d8be54fb75a81caf319da  DecayChannels.OnlyRho.dat
+65d5991585bcc2cd25bd11960ead7f03001f47d030a12cee8ac5b9f2d1c8c6c7  DecayChannels.OnlyRhoSigma.dat
+20c346f9cf9eff35b25e620632a4a79ff88c3ba63a1cbff87a61310bbcd3330f  DecayChannels.dat
+a0e977fccc5f1078f54ea248830cc602cc08aa3886fa059128d9196e41c9159b  DecayChannels.noPhotonicMeson.dat
+a6f87b47ed7e36fb7d57aa98e14e9e3f319512060f7f35bd99f09bef6807f565  DecayChannelsOnly2.dat
+42bfd7e1973a823e69b9756454681609b33648148a5c8fb2691fd3e444ed20ee  Makefile
+bbc0cc1f292c927d717779701af9dadde21f5576e09e333a3f36efafa13ab079  PDG_data/ReadMe
+90d3a588041d3b7b1dbeb04c438d8834be30efa3fce24f3a5126366aacbb7b1e  PDG_data/rpp2012-K+N+_elastic.dat
+b4ce805b830e5cc4fb63f519b826c625fc54f4c296457d8b5dfcbdd14928d75c  PDG_data/rpp2012-K+N+_total.dat
+e7532aaa783c034e1da9998de6f56e48d8a7f59da83ff3c99b364c09af046179  PDG_data/rpp2012-K+N0_total.dat
+2d8e6a331e15c1fb0f35923cae523fab26309c256496cb6856f0a16dc33c7517  PDG_data/rpp2012-K~-N+_elastic.dat
+c98e85ab91fb2797216782abe7dfdb4b5a0fa0e833c3e6849a311e6c4192b429  PDG_data/rpp2012-K~-N+_total.dat
+77411a110560b57a53e0ce2a572f802acf00500509bf2199543554468dcfc244  PDG_data/rpp2012-K~-N0_elastic.dat
+bd06bb192398ab1f81b74e3fc580197f77bfeac3342ae65d5dab98652c383df7  PDG_data/rpp2012-K~-N0_total.dat
+8bcbb00bfb3bd97f809da099bcfa0807e4242edf663b7a4c6b437786ddf888a8  PDG_data/rpp2012-Lambda0N+_elastic.dat
+bbe42bc4da9214a063f4dafa6672c3b9c6dae0737c8a445daf51d2658aba1e80  PDG_data/rpp2012-Lambda0N+_total.dat
+0819192da49ed42b87aea3676c847432efd5cd0d4bf7d8929a0bf2c341694f75  PDG_data/rpp2012-N+N+_elastic.dat
+6d958229dfe5e052a67d4e525cadd32845324d37e7f0b87bdbc08eaf9f0f6c2d  PDG_data/rpp2012-N+N+_total.dat
+1dc621197104894701cee4f23657f4c21f8dd26133580388f58467f7cd2c67ce  PDG_data/rpp2012-N+N0_elastic.dat
+4ad51a4bf577bdd5a6418f55104fad232a198e9342190405fe87251d4cebc25b  PDG_data/rpp2012-N+N0_total.dat
+85c310d9139997ba401f02bc018770a0a54129e85250ad4b3728569627ff08d7  PDG_data/rpp2012-N0N+_elastic.dat
+3961dac73edb4447c5281e316b45155bc97c41cc46157708804b0bfec3a6f759  PDG_data/rpp2012-N0N+_total.dat
+0a4b58b44b26d3f3a44843117d2799c7fb992ec63493e49508a6579b8e022ecb  PDG_data/rpp2012-N~-N+_elastic.dat
+e48a2e6fbcf7c04588a108b21be6247defb35cb548feea17dedb06adf7cc338b  PDG_data/rpp2012-N~-N+_total.dat
+80a9d801eea276a2ebbb7ffd6ecddaac9797cef5ebb037237c5fbd02d6d7edfa  PDG_data/rpp2012-N~-N0_elastic.dat
+95e12409ec2bbe015e30bfa138f589418f2aed34b45262b29c7a418eefe49bee  PDG_data/rpp2012-N~-N0_total.dat
+96bb5142c2417afb38d0d9244225a701aa68a779308b96d7f356a7b66ac1df01  PDG_data/rpp2012-Sigma-N+_total.dat
+e068a871cc329be780ce1023ad9a98419c94b31222f6e3f7b9d509daef69cd11  PDG_data/rpp2012-pi+N+_elastic.dat
+fd3061b6b607021d991bf870b1a29080fa96dfdad597ce9720e7f2089f601ce2  PDG_data/rpp2012-pi+N+_total.dat
+e7d4660bc627ba247ef045a4c8cdd86f86791e7796daa3654831e58e2f58ab24  PDG_data/rpp2012-pi-N+_elastic.dat
+fa5bc4b5a1efbc80b0f258b7e16a97f8795b803143ca60ca93fd398a187576b3  PDG_data/rpp2012-pi-N+_total.dat
+68909299416c7b8893442cf1a5f959f3e699ba5487aca8bf30e90294e2ae1316  XsectionRatios.dat
+ba4eb232ff476c8642166fe085c8439dea9c93c4678e7faa6225bc626687d35b  XsectionTotal.dat
+65977418edea9b98e28feaef325fc4634fc90a48758792c8d34b8691232749bb  annihilation/empir_table.fnn
+553fed7da39d5283cca306dad50e460e41be0922cf6390fc88f492c9199eef6b  annihilation/empir_table.fnp
+a25d80d0f9b33755734da6729da95486a78a1f5c16449b8d05b7850b5eb2baf3  annihilation/um0_0.fnn
+98096bb6acb2cf7e51c7c5e94285b84fb6ca4023bedae5f5713cbc791d083e60  annihilation/um0_0.fnp
+c56af189ad39252b2f9e02dd5bc7d9fcf451cf9d1fb5c0d65e578c13f911ac19  annihilation/umd2.dat
+61ca7a475b767ffce98280b22c4ae1f3a5aa85ae448834dc3b3cd05f05a415fb  annihilation/umd_tn.dat
+1de3e89bf25fd0fe22d86224bda08b375eb2a13154158f91067cc82698894cfc  argonnePotential/README.txt
+e12f5caeee45a1e9a2a89f2a13a74378451f8a6518d6a89ade6a681746003148  argonnePotential/deut.wf
+0549848e160acea63b4cf241740931a0ee5c267c0d227c508863762eba782a59  argonnePotential/deut.wfk
+5157a59e1ac02baa7ade803d79613b89bb02e7bf6923f59aed6fc0e940685b49  baryon/baryonWidth.tgz
+037643487c546e7f5608aa8f182006b4458b2a255aeb79706c54f82f3dc6e873  baryonWidthVacuum.dat.bz2
+f35a1f7e07e6bb60ab30c74712b8d120d47b1137e873c1e1ac33f992d2a15733  brems-pn-piFF.bz2
+d48242dae6dac3d6fe93fc560a57ce1d49a3356fd0921c4ebe5db18d0448bcdb  brems-pn.bz2
+f5c445e4f3544ed9f3bfe73122e75787aa66fa57dcbaae65ea87b2968541a1b8  brems-pp.bz2
+192be442bdff6c86e94805b67150f24f6a6b61717b83b84e650cdc3110f1d268  delwidth.dat
+69b9f04200aa5f58a7d31366d9768e1c2e62ac4070b1acd82067fbb93943f8d3  delwidth_1pi.dat
+21a24494407b3af8b91b4941def7d5729d515d6963bb1750342134c62eeeadca  delwidth_full.dat
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  directory.test
+da0c77046a95f9457cca478b30812654057b74141a4746200de51ec2939b4bfc  dls/95a_table_bend_in.dat
+502a9e955d9613c834022c1138fac0c189b8d9b0dfab9b8172cc70a522a2a35b  dls/95a_table_bend_in_fine.dat
+c660101e94a801c0e810400a3edf679853193573b08d8e2fe18da828edce70c3  dls/95a_table_bend_lft.dat
+cbe9849747c13400355fbe7f2b11a735c89af077bd9ee5af3e9bcae3eb58a4e4  dls/95a_table_bend_lft_fine.dat
+1eae1c25cae3932b27e89ad8cb6a85a4ca8afd02f85bf14c6a7dd13a1f077289  dls/95a_table_bend_out.dat
+add243ac8334ba9661dc93783f4a55b562daa452885945837025b21c54310813  dls/95a_table_bend_out_fine.dat
+a45590d9d468f8ab05a24fb37d9551513094af82bb6280d315828e8b392e204b  dls/95a_table_bend_rgt.dat
+39fe8389bbeb1ae8bfa5d189f32ad20f952c5aa69acea0d704d898efd33f6a7e  dls/95a_table_bend_rgt_fine.dat
+9b0c4a69410f8d60676c0f8348ff62c4b4eb4dfb6db04bb92dcf41718572dd3e  electronNucleon/Brasse/brasse.dat
+36d61b12e47471ba4e844a764e6a6a6983ef8b779acb80230420aa06385c52e0  electronNucleon/Brasse/brasse_0906.dat
+f24cd96cb4e4a7b2209a6a612202e7c9ab9d682c1a8b4e01118a53b494319436  electronNucleon/Brasse/brasse_lt06.dat
+9cb3c81f29eb6c1c46a7e29b3f571fad1475b76b105030d6f04676994810ee14  electronNucleon/Brasse/brerror.dat
+0e2c4f7bfd7779a767e5c47c7fb02a33f93d2a48d8cea074082a88be390c57ba  electronNucleon/Brasse/brerror_0906.dat
+3867ca0e2dcfded869c2baaa9bf30d92b24bbca71cd4a8c9d1cebcf4323908ef  electronNucleon/Brasse/brerror_lt06.dat
+202598b7b45dc616d02300c5e3bc2d9d3747f4551106815b28a4761942f612ac  electronNucleon/README.MAID2003.txt
+81d756d4b4b258c538301288ee1395694e45baa6c32dcae02f32a2026e21f39d  electronNucleon/README.MAID2007.txt
+5360333e70e6834ab6b289422e996fe7104a0c49e8e7c3a5445c4ad43ef8d261  electronNucleon/pi0n_03_21_91_19.out.bz2
+49ebf229d2ecae080bc9f273fc7b1bb453477a4e8409a7c0a00b24a48e73213a  electronNucleon/pi0n_07_51_91_19.out.bz2
+926e3373ecb582fcd0524b8a9b6a63c3896a2b3929d5e83183d763ef540d7bac  electronNucleon/pi0p_03_21_91_19.out.bz2
+cda4589f2d175e9cd05d254a4f93a63682246ded97a724cf859e09c0d4032881  electronNucleon/pi0p_07_51_91_19.out.bz2
+38ce18b12727c58b0e3a20ef574b9206144f1fca63902d23289f3954b6c0e247  electronNucleon/pimp_03_21_91_19.out.bz2
+bbfba435478682046db85bcdda1eaddca606881c2789fabeaa94c93a8b674c08  electronNucleon/pimp_07_51_91_19.out.bz2
+2066ed44fe8f0fa91697a6e7a32ee92769ba91e920d54a855bfc13b2d3ab4464  electronNucleon/pipn_03_21_91_19.out.bz2
+d7fc29e170140604329dc80826009ac7319b5eb086d4f02da7024dc8c51c17aa  electronNucleon/pipn_07_51_91_19.out.bz2
+9998c98287d06c6bfbc04e23c33ec64610a6f3c191c195d5291813ddfacf85f7  eta_deuteron_spline.txt
+cb3de5235081de9fbeb9bcd03f98408bce577dde0a0c4a911300411f72b1352a  gammaN_omegaN_ME_saphir.dat
+dbc622d223776643db984edffdba49c18ae1dd5200697c74a644da4a6d3ace26  gammaN_omegaN_saphir.dat
+3086d4d947ea42e76f7c870528e269b2a50fb7bdf4535dad2500bd7e4dffcdca  hades/HadesSingleAcc-ar17kcl-SEP05-effge5-HC-exp-flat-v1.acc
+c233ff8efa44258dc6d99dc6fb15745015ace1552c1a1b5b4f68fcaa8bdf2181  hades/HadesSingleAcc-c10c-AUG04-effgt5-KP-v2.acc
+2eeae52ab6cfdc677d53842ef603fa0303775d8d3dbb7a9bc19dc2bf868af5d3  hades/HadesSingleAcc-c20c-NOV02-effgt0-KP-v1.acc
+d2e76e593c921418ca4b3607ff05c5f153fb06b69de19187aad2bcd03845fff4  hades/HadesSingleAcc-d125p-MAY07-effgt5-RK-v2.acc
+93a7d68eb0c302da0a23b74ad19c653f9015b3ad341b898476012e722446cf78  hades/HadesSingleAcc-p125p-APR06-effgt5-RK-v2.acc
+9a0f664400b4b1626bcf95bb488c24e8a7cc1f04b7b850485afa87e425bf214c  hades/HadesSingleAcc-p22p-JAN04-effgt5-RK-v2.acc
+86aec414b3e7c1dcf79e191ad72d25161a1fbe2b56b12f04b83906d6c5b0d579  hades/HadesSingleAcc-p35Nb-SEP08-effgt5-MVA-v1.acc
+5e0422df390510828119c7b2f271ae37ce22d4709281befc8ce5af891c93d87a  hades/HadesSingleAcc-p35p-APR07-effgt5-RK-v2.acc
+9ca93d9f337b3052e54963c03302cbbeeb03833365f1b0eba6a771f2e602a1f3  hades/ReadMe
+a97a555269c6727db069c04f8b934eefc7c3a8ef40329e679a3b428374abfe89  kmp_tot_bg.dat
+3361b08adc8381e4d66c120045987486ea961fe6a1c56cabcaacda1d20c9cb40  kpn_tot_bg_spl.dat
+f68041f5ba3426ad8330c34cc8da7e5169b366be13076ac8d6bf955b10c23081  kpp_tot_bg_spl.dat
+330a79969436b63233099e82680f6b75457377655d8200fc02a7ee20ff9b5278  neutrino/ArgoNeutflux_nu_antinumode.dat
+ee7194b3de88888f6b913b4871a25a80341b97aaffb430167341ab4ad670f235  neutrino/Atmos-rebinFlux.dat
+7944230aef286c11edfc8a7a803f7abcd30982e6c8b0b23f7a912868c5abc7c1  neutrino/BNB_nue.dat
+a3994a4a6dc1349d61db6f0a2865c5e5c8e2da711648310d4e37fa365454ac4d  neutrino/BNB_nuebar.dat
+d4579a18ba85947dea288a6126f5a248a34e9914766ab326a15a9a210ab0900f  neutrino/BNB_numu.dat
+213cd14f0aaa2dba1511aaf174ab0456e9058491182a55e53995845fff589fcd  neutrino/BNB_numubar.dat
+a472fc674bff67420bf21bf291dd36799e2995f6482006876a8d1485a49bb3c0  neutrino/CNGS-flux.dat
+67bad770484bf7a037d240cf4354a00d640b03e086e41e78a6b6df46d996345b  neutrino/DUNE-ND_antinueFlux_antinumode.dat
+2834d278dea946f30876e0b7ed14000ff64abb39561b8ad369df65737275d5e9  neutrino/DUNE-ND_antinueFlux_numode.dat
+d05f1a651726b9d4565c94b0d71e100feb6475f68bcc79cfefa2abb2809c6244  neutrino/DUNE-ND_antinumuFlux_antinumode.dat
+cb29fc4d9f1e56d7622cc56a6d72d26f445153e0ca657c34623f626b5458e324  neutrino/DUNE-ND_antinumuFlux_numode.dat
+1ddb5e4c58354b29ed27d205494b59763a9f5c444d9ed8f2f069bd23197bed29  neutrino/DUNE-ND_nueFlux_antinumode.dat
+8f9044b8a6ada5b1995656fbf3d38b9c7171f9488dfeb34f955198f4cf5c4143  neutrino/DUNE-ND_nueFlux_numode.dat
+3bc19bf71f726d63abcdc694f3de10ce284519801a71a5f436cc15f9190713f7  neutrino/DUNE-ND_numuFlux_antinumode.dat
+47199fbe57c9016ac5fd94e34f0ad90c3802cef802d2061bc72029334dc2f188  neutrino/DUNE-ND_numuFlux_numode.dat
+17aba7456219599732360c9250a427f6da5f0d87bef302300c182091249ea640  neutrino/DUNE_ND_antineutrinomode_Flux_2017.dat
+f666105a90c308274862e9f783c790b36ac7278d8dd0db0a178dbc7575ecd578  neutrino/DUNE_ND_neutrinomode_Flux_2017.dat
+fcc9977d1b50bb322547e9c6327542926399b194984fd490c665ea5bfe62e041  neutrino/LBNO-nu_mu-nu_mu-mode.dat
+37b56a0a0f12d33a5100cd4a3896c09b9ab745a7d57d4118bafb66aec0f4dc95  neutrino/MINERvA_MEflux.dat
+cb970f8b115a31ad88618b89980512ed60294e277b9865d020ec7aa0fafa8d56  neutrino/MINOS-barnumu-barnumode.dat
+7cad7af04292c0fbc9d1394f538909a0bb4e9f33bc7bdd8a96ebbd398103b151  neutrino/MINOS-barnumu-numode.dat
+13fe20b69b04064c080423a15f7f004e20d3752c891d52de5c356a6f7d9b8a2c  neutrino/MINOS-flux-antineutrino.dat
+47a3eef72791f0528d5206ffd52330a499ad24645d943373ffdaba880be03acb  neutrino/MINOS-flux-neutrino.dat
+8470b3da99355d84444f2ce405b79fd72dfaf4ce02284fe36a21022e53b8e9c4  neutrino/MINOS-numu-barnumode.dat
+22c3678b2f7479a5f655adaf9809d00017575a5adbc7597b01cc97eaca48c8d9  neutrino/MINOS-numu-numode-Minerva.dat
+cfa70674931c4c473aaef9e639dbecb5df64f44bb52727b08109c33124fac0aa  neutrino/MINOS-numu-numode.dat
+03931624064e63c91971ff7f3982987ca0aef4058b5597c82544ee4cb1e46219  neutrino/Minerva_antienuFlux.dat
+a6d1526362e13f8c72dfa901122b4b8ebecc0e7f5718cde29148ef5ddc71f52c  neutrino/Minerva_antimunuFlux.dat
+bc492a9eaa97dc61fbd6966225fe3991f0ccd3a71828af044cc6ca081c4f038d  neutrino/Minerva_antineutrino.dat
+bd221d8e7db33314936c4d3f653b3257c98ead7a9ab7f7cfa95a220f0620a617  neutrino/Minerva_enuFlux.dat
+9606050c70334bc459fd90ea2a1dde11a3b9f2fd7c85ec1882579bf1b007ec99  neutrino/Minerva_munuFlux.dat
+5757ffe125ed536aa3dff2dd41b2f54bc46280a9aace5622680ce9ecccaefba5  neutrino/Minerva_neutrino.dat
+4512dca2f8b589292fe836098086b9c4a37fcac4c29378390749dc471c09ae2c  neutrino/Minerva_neutrino.dat_org
+319de2e01321ab511386900416b4f028f25fd6b08bfbbc1d7dc9e4c0b765bd53  neutrino/MiniBooNE-flux-barnu.dat
+30e800c0fcbd01067ee5cced8a8c6ea77afbc648be6ab8f62efb1f58a9be852e  neutrino/MiniBooNE-flux.dat
+9ba1eb9de490eb6ec41a580ca856afd4a549c8d9a223387e1f6646ddcf45e90c  neutrino/NOMAD-nu_mu-nu_mu-mode.dat
+848216b2a88500f08f1a174949d7a27af08e31ca42a4999a332b2dffdd67e3ad  neutrino/NOVA-flux-neutrino.dat
+5c4b26850f8a62892b6aec7ed7524f12ff6b4587c94b0d9aa7b02d6acf65fad4  neutrino/NOvA-FD-FHC-nue.dat
+3ee38cce05add1d67c411a0e6f8fb06711c313b543f1116f6f5106c8a0312caf  neutrino/NOvA-FD-FHC-numu.dat
+c083fec936ff8fed9eaeff520b47c8be42d98e9602e1fd6a5506223da98da768  neutrino/NOvA-FD-RHC-anue.dat
+7ab0d412a0e801570602f3f95a362e34f660102b5c34f740d68e371854ebf016  neutrino/NOvA-FD-RHC-anumu.dat
+5218fc64c9743033186ba77ea06c59feba1f0afc95005fd001ab33011c6eab4c  neutrino/NOvA-ND-FHC-nue.dat
+a9fdbcd147d1cec35107fe64c1b490076de8ae6d4a1934dd377134d589ca1f9f  neutrino/NOvA-ND-FHC-numu.dat
+75cd4c89f17476c10191bc24880002b2ba2bee8b9f01ab952bd8ee617f6e732e  neutrino/NOvA-ND-RHC-anue.dat
+5273b4f65642b335b55c942703f145c806dfca629409c3f15f932fab1e6a119f  neutrino/NOvA-ND-RHC-anumu.dat
+470e70d6928f8638f87481f32e77a580cd45afb9572a8ada8704c5b166e29165  neutrino/NOvA_Fluxes.tgz
+ec15f54a5487ffa0231ad15b6deb31fe717c47492560b8c6bceaca712e10f86c  neutrino/T2K_ND280_250kA-anue.dat
+8e69a66a3e1f2e1b55217860ad3fd77216582fdfb1bb4ed5fa6ec8434115c803  neutrino/T2K_ND280_250kA-anumu.dat
+389e0aa80899e155c19d2676eac6d1cdc526d9b96d7b940a209001484d5d2163  neutrino/T2K_ND280_250kA-nue.dat
+3f904594cacf9d0cc2a8f4d4776710d1065f041b441e79392d5149bda1756826  neutrino/T2K_ND280_250kA-numu.dat
+a01b1c45c54b684b1bc3b0f511d8d9f9442bc767f707b41782421d815bc08d07  neutrino/T2Kflux2016.tar
+096bf2920f1b40c8774dbc2b06e27dc6599c2badae46ef5655d27aa84e0dc285  neutrino/T2Kon_numuFlux.dat
+ca3dcb345278dbd138d7419f2231ed668846e97c752e0140235c1f50afe7fc7f  neutrino/anlflux.dat
+abd00918c488b774c8211b232e5ad45b931f31cec1e662e12460348139e3ba62  neutrino/bnlflux.dat
+8594be5a39b303fc92d537db2a10f705d87fc03907cd217363d3887777814c25  neutrino/interpolate-rebin-neutrino-flux.pyx
+9df31fcb950a3158e5280922ca2cc1dfda3d397221faa03dd9518d2a6020f068  neutrino/k2kflux.dat
+4059be2556fd30941355b9526986a89b3eb2200675372ec0660957fb2f23f96d  nndc.dat
+6d43f4f6a8eaeae561c8f65994ccaa2992551903e4b318e0aae92e6fc82c9a48  photo_pi0eta/README.txt
+03373cac4526179ea3911151494d5eadb428b2f90c92c4f8a9fa834a5944f92a  photo_pi0eta/gamma_p_TO_p_pi0_eta.dat
+b3384b32f4c85ad6a2910d3d8d5d5548d8355244a7fcb8cd9fc37487ac781564  photo_twoPi/Makefile
+6ce78251783a5afbaff28a2f45129430aa26a4f00202cec71c9a014dc0ac46bb  photo_twoPi/README.txt
+9cb8f0ffac30a73bd5090f42875c11b1024bba7d9a50c06f1ff79614c66f2e30  photo_twoPi/dataSets/Joos.gamp-ppipm.dat
+34e6c1eed028f6d95d66f48168f91224691a4a2e17429d42b820723867197a18  photo_twoPi/dataSets/LB.gamn-npipm.dat
+8d70033145bd8f4a8ae2fcacfa9d90b436a105ce3c79d9edbdc256c5dcd0ae62  photo_twoPi/dataSets/LB.gamp-ppipm.dat
+4691d7a937052dccd0c4ed4b0898edbcf09de1468f382f62abe2071ff96be99d  photo_twoPi/dataSets/SAPHIR.gamp-ppipm.dat
+8aa0fed03eb21afc8441aef4c6c313436100aaf63e3d8856439e9e7853b7d397  photo_twoPi/dataSets/TAPS/gammaN_Npi0pi0/citation
+18ce4386c1f957004d35a1606d2b874d605ddf7f40134be5d4200308c371093c  photo_twoPi/dataSets/TAPS/gammaN_Npi0pi0/data_n00.dat
+684fbeb0f92e2dd6872f202de2a983634af882a4811380cd3b3cd78118c0a430  photo_twoPi/dataSets/TAPS/gammaN_Npi0pi0/data_n00_low.dat
+6247b56ffe67541c2dfb515ed1284f6b25d0a093f14972b3a9136651ce6d1594  photo_twoPi/dataSets/TAPS/gammaN_Npi0pi0/data_n00_up.dat
+bba9878e301543d6bb5c595471bb06a5a147d029e451403b77619fac4409034f  photo_twoPi/dataSets/TAPS/gammaP_Ppi0pi0/kotulla.dat
+9ebda89dda09b492a12200a0464018d6d4004e13456150d71af2f79b117ca4fc  photo_twoPi/dataSets/daphne/a.out
+de29385a2d5ccb2558a0d8306b41eef491e03b460724d508f09d0e7761a6c255  photo_twoPi/dataSets/daphne/citation
+f527af5a7d06b0c491bb81b15740363e7928394cbd60e0d7c72759df7defd2e7  photo_twoPi/dataSets/daphne/gamn_p-0.dat
+0b805001f99568c7638a9a72124f0abc3571efc251ff8d26e2acb32c9e5a5142  photo_twoPi/dataSets/daphne/gamn_p-0.dat_low.dat
+0b805001f99568c7638a9a72124f0abc3571efc251ff8d26e2acb32c9e5a5142  photo_twoPi/dataSets/daphne/gamn_p-0.dat_up.dat
+c65dd49350b6b878e5d70aa5a968bfd2db251a1d756a885c18ca674b541f274d  photo_twoPi/dataSets/daphne/gamn_p-0_daphneNew.dat
+c501f5995edde297ec4aacce5de7b4998e26fb8e8cd2d71e60a47b4c30d19ea4  photo_twoPi/dataSets/daphne/gamn_p-0_daphneNew_pure.dat
+336a7b4ac90641f49afc0caee79d92b48b1772c5e620a68a1d59f4102c33a734  photo_twoPi/dataSets/daphne/gamn_p-0_low.dat
+2b56aed81e47e2d5e07f6ee6c8b68a4a81d2e0b9de18d56007e9512c47d75689  photo_twoPi/dataSets/daphne/gamn_p-0_low_low.dat
+c030f169f781656d6d2eee6abe618fdbec2902d6456bdd0527e9c143255addf8  photo_twoPi/dataSets/daphne/gamn_p-0_low_up.dat
+8511d44446f532abeae723745d8b609b50a4b52d82f57bdb04cbf437eb7d8af5  photo_twoPi/dataSets/daphne/gamn_p-0_up.dat
+f481732d13d4c21fea545dfb65e1f29719987091ac4685b9d32658ebccbab0c1  photo_twoPi/dataSets/daphne/gamp_n+0.dat
+e23a8ef6ad9337f02321ea967354f382e6e946c98083d754ce859fe1ad3d2066  photo_twoPi/dataSets/daphne/gamp_p+-.dat
+88b532c0d07950cfd2cffb1fe5744a01d1418517047920faa874677f0390d0e0  photo_twoPi/dataSets/daphne/gamp_p+-_low.dat
+db660a89e1ae5050df289a99847f32e24fc0f614f62c8e9194137ccc51713846  photo_twoPi/dataSets/daphne/gamp_p+-_up.dat
+b3bc317ed800a72a737026cec05b26fd28fbc7748f95a30efdfc86af351904d1  photo_twoPi/dataSets/daphne/gamp_p00.dat
+59decd8c91d6a369b8611333ce6b29d3360656ef983d2197a65b92d5ef70fb97  photo_twoPi/dataSets/daphne/makeData.f90
+e6f6b77b82eda4350782feec76be08a640756e56ed8cb8d67931eadf23bd9202  photo_twoPi/dataSets/daphne/plotDaphne.gnu
+545514b68780ac122780d1c2aa48919ae6ed563831174f84f12e4d7b41a25138  photo_twoPi/dataSets/daphne/program.f90
+ed4ce2235f4023f0be6decddf974d56ba549e7e77134266b6df63b76c54d886a  photo_twoPi/dataSets/gammaN_N00/Makefile
+8aa0fed03eb21afc8441aef4c6c313436100aaf63e3d8856439e9e7853b7d397  photo_twoPi/dataSets/gammaN_N00/citation
+dd9f2c272b091e627fdb86388cdad8b4d4125d9e0871bbe4a6bacb9860a78857  photo_twoPi/dataSets/gammaN_N00/convert.f90
+e1def6d741495298c1c10d9e46fb55c69bfeaf4fe085f43740e4b1353e9ef59b  photo_twoPi/dataSets/gammaN_P0-/fit/crossSec.f90
+db14a5c4e18a4155d409c0607d998deb7a247b00a9f8d9b3b02e477cec11449c  photo_twoPi/dataSets/gammaN_P0-/fit/fit.gp
+864a88c93db598895210e842ea4067064f64955cbb6d62225e131f2812be51c3  photo_twoPi/dataSets/gammaN_P0-/plot.gp
+e7d7598634ae38d4a7bfccd95ef169dfc05b1250676383f244edb47b5e2cb46f  photo_twoPi/dataSets/gammaN_P0-/sort
+3a5b0cd73b2eadcc736893d4c17e9dae600ab460897d62a1c78e13081cd22218  photo_twoPi/dataSets/gammaP_N0+/allData
+957c8718f0d84c5ad2965029a2a0a9ecfdbfe12e46b2c7fddf6d2a1a938d638e  photo_twoPi/dataSets/gammaP_N0+/fit.gp
+086359845880fb993c029bf368108a5ffe9a229e2c35ca8f70da9871e1a1a910  photo_twoPi/dataSets/gammaP_N0+/fit.log
+5b71db53c36c5ca4b238b07d74199cdfdc0f70d1abb8ffdf5f4742e69b39e69f  photo_twoPi/dataSets/gammaP_N0+/output.f90
+1266e8b12864e802aae4ef179a51459a2428754908653a57133d5dd5b55486a4  photo_twoPi/dataSets/gammaP_P00/allData
+c4d2131832115a1c0ef550e4729b31a6b78147d8d08a6cc27947f9dbb4234120  photo_twoPi/dataSets/gammaP_P00/fit.gp
+77840bdd8abf2e3319a0553800217ab23e4b2181cafd7db90d9814b0f499d993  photo_twoPi/dataSets/gammaP_P00/fit.log
+2b707ee88d296c3f292f6f08d328d1837186968db870129d798f668ef7618801  photo_twoPi/dataSets/gammaP_P00/output.f90
+ec8abbf5fdef4efc5c466d4d9d4ee35fd69b3e1497cc5708d953e0ff2369766f  photo_twoPi/dataSets/plot.gamp-ppippim.gp
+8872581a4b8674b0d05101bf9a7609c1ab411a38e2ecec3acb92e3f9ba88473c  photo_twoPi/gam2pi_max.dat
+ed84fc573cc579a3c434975c7313e517a04143dd9ded31e3a6f32f3468eeff6b  photo_twoPi/gamn-npi00.dat
+9abe8cef6a6b11afbf6a07944644c902f57731f2b7467d4f957161bf8301d5c6  photo_twoPi/gamn-npipm.dat
+0c6dc5465c7c4116de1676bdeda27ef4753c32fa8cbee08d8612f5fba585b5cf  photo_twoPi/gamn-ppim0.dat
+1edc3e9c71da748a04d5cfe84b4041d9516d6e15a108182131720ed73cd1edb7  photo_twoPi/gamp-npip0.dat
+bf89c8b02c44b187626f8f2e115016196c9dd2ddaa3a9611f1c6dbceda57696c  photo_twoPi/gamp-ppi00.dat
+9854d135fa822c023aae9d6b44c913a4b6dd8682f7d1ca8242f194b5e5d3b806  photo_twoPi/gamp-ppipm.dat
+56ce91c6d97aa10aba9d51d4ae8ecb6826a02fbc9e12dae3929116ca78448ce0  photo_twoPi/gamp-ppipm.dat.orig
+ae5c30179c2ebb2484ba362d334ba46e75c83f397080d6da296f3b9712bc157b  photo_twoPi/inputSets/TAPS2012_based/gamn-npi00.dat
+9abe8cef6a6b11afbf6a07944644c902f57731f2b7467d4f957161bf8301d5c6  photo_twoPi/inputSets/TAPS2012_based/gamn-npipm.dat
+4491c00d269c3a48e4eb396e4a396d61b0c697a34e4de72a8434983177de44f0  photo_twoPi/inputSets/TAPS2012_based/gamn-ppim0.dat
+1edc3e9c71da748a04d5cfe84b4041d9516d6e15a108182131720ed73cd1edb7  photo_twoPi/inputSets/TAPS2012_based/gamp-npip0.dat
+bf89c8b02c44b187626f8f2e115016196c9dd2ddaa3a9611f1c6dbceda57696c  photo_twoPi/inputSets/TAPS2012_based/gamp-ppi00.dat
+9854d135fa822c023aae9d6b44c913a4b6dd8682f7d1ca8242f194b5e5d3b806  photo_twoPi/inputSets/TAPS2012_based/gamp-ppipm.dat
+fd7b2820239cfca19e2f59b7ff94a8d8ca262b1d26eb211c0970b3c31fe31e24  photo_twoPi/inputSets/effeInput/gamn-npi00.dat
+d1c74d3c1766ef06f7b0122d487f20b7ac458309096cbac511dce82d11a26632  photo_twoPi/inputSets/effeInput/gamn-npipm.dat
+17c5914744688b7c4cd1cd7f0052aec5d973839dee05cbbb17c7d6bb7d556955  photo_twoPi/inputSets/effeInput/gamn-ppim0.dat
+2c2abc4b0fa2382bef2c3f2771595d3b46cd2e46c646ebb2951b420755faaacd  photo_twoPi/inputSets/effeInput/gamp-npip0.dat
+d36da0ba8786ccfb9e79cc02ae96900ae2afd62f3c79547185eba4ae35f5bd70  photo_twoPi/inputSets/effeInput/gamp-ppi00.dat
+b17158a1d3cf1d891d4a0fc7e9c9ff66a2965f134d3180ab7d28ed123b1db8b5  photo_twoPi/inputSets/effeInput/gamp-ppipm.dat
+8872581a4b8674b0d05101bf9a7609c1ab411a38e2ecec3acb92e3f9ba88473c  photo_twoPi/inputSets/oliverInput/gam2pi_max.dat
+159bcb04883fc8f1d48207f9500f51e77cf3c6237b641767fd8274047d749ff6  photo_twoPi/inputSets/oliverInput/gamn-npi00.dat
+9abe8cef6a6b11afbf6a07944644c902f57731f2b7467d4f957161bf8301d5c6  photo_twoPi/inputSets/oliverInput/gamn-npipm.dat
+cab9029b2a398271fbf3102d11ffc5d2dfae6645f942b94316434216a9cb6efd  photo_twoPi/inputSets/oliverInput/gamn-ppim0.dat
+c91703487196a37350c37394bf28713c061624d7592f7cfccaf42aff4e919834  photo_twoPi/inputSets/oliverInput/gamp-npip0.dat
+dcff2d6ad49e4445f02d086a74e5fcf71ca3006df917c0b0415431d6b0281107  photo_twoPi/inputSets/oliverInput/gamp-ppi00.dat
+97a1ade2b332e64654d58a7045bf105e8f24378d3ab544390c7c70bbc509826c  photo_twoPi/inputSets/oliverInput/gamp-ppipm.dat
+f92e619313847c230f9d8fb55967a85871b787304de17ca616964b36b4efdd71  photo_twoPi/inputSets/oliverThesisInput/gamn-npi00.dat
+9abe8cef6a6b11afbf6a07944644c902f57731f2b7467d4f957161bf8301d5c6  photo_twoPi/inputSets/oliverThesisInput/gamn-npipm.dat
+0c6dc5465c7c4116de1676bdeda27ef4753c32fa8cbee08d8612f5fba585b5cf  photo_twoPi/inputSets/oliverThesisInput/gamn-ppim0.dat
+7ca927905b348c31c6c3645ac73bebc8fdcb21963e0d4e759def1b4cb1d8b954  photo_twoPi/inputSets/oliverThesisInput/gamp-npip0.dat
+35f98f8b1dd52fd10ba0e4d31b7e8e6ffc2a9a138de42be364f9eeeaaaef3aa8  photo_twoPi/inputSets/oliverThesisInput/gamp-ppi00.dat
+56ce91c6d97aa10aba9d51d4ae8ecb6826a02fbc9e12dae3929116ca78448ce0  photo_twoPi/inputSets/oliverThesisInput/gamp-ppipm.dat
+8872581a4b8674b0d05101bf9a7609c1ab411a38e2ecec3acb92e3f9ba88473c  photo_twoPi/inputSets/pascalInput/gam2pi_max.dat
+941527d3dfceb822bf33eb3c5da082a88e3a34003a2452395396e2ba57ffff43  photo_twoPi/inputSets/pascalInput/gamn-npi00.dat
+870aa35be6d16bafc88c2b76e3581e555e3a51338148ed4dafbc3094542cac41  photo_twoPi/inputSets/pascalInput/gamn-npipm.dat
+c6da1d94686f5340febe94f51928b4f9e768668856f613ab848921295899a4a2  photo_twoPi/inputSets/pascalInput/gamn-ppim0.dat
+f7de02d754a823f3bc0df8f55fd8582d12dd7235b476fa898957447cc3edd685  photo_twoPi/inputSets/pascalInput/gamp-npip0.dat
+447147ab64f6e93594a876656920708926c57af4185536bcc875913bde36d0aa  photo_twoPi/inputSets/pascalInput/gamp-ppi00.dat
+1ef6ba9fa5c0696022377718ea3748c1c4f60fb4c1e6b5ae8f4b1097206ae248  photo_twoPi/inputSets/pascalInput/gamp-ppipm.dat
+74f5aa9fe7cda44f2a607868d1f1f12d37476b619ae448cc316ae291ece1d985  photo_twoPi/plotXsections.gp
+458e77b53453a0b995dbabf4bcba374a209225b50440280c9f88219f0357f5eb  proton_medium.dat
+105936d5c1ae065f38f73dac1f2e7fa717040a7b60dec62e1a0486f6d6994ca7  proton_medium016.dat
+
+== END inputs-copy.sha256
+== FILE preflight.sha256 sha256=3e7e99c5b26b68df132f668d6000d3b3478cd4dbeddbcc1a2d84de92a5a85400 bytes=794
+e697c48df793d5b5d85151741500aee3dc07b13f5d108d31eafdeee2d0f62e83  inputs-copy.sha256
+76819d619c017fac1a0b101fc35267c429dc30bac21955f000b6ffd38a0d417b  gen/3000/task.job
+efd13f937c648bcbb086e9ed44c7b6ee63d39c5429384f0fae2bced26f32c80c  gen/3001/task.job
+04095b28746066cb78e8c2bef0d7d731c02efa008ddc565ef304900de5284eb8  gen/3002/task.job
+c9da9d694fc2d6f18a6744f2530f600004ea401f7dae3d4316745e766e7f6d3c  gen/3101/task.job
+c16acfbe80d5c42e9fda4290b457c954f77a0775d1924a9a02df4054c5023e58  gen/3102/task.job
+4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365  /tmp/chfkieA3j0/c.dat
+bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291  /tmp/chfkieA3j0/f.dat
+37b56a0a0f12d33a5100cd4a3896c09b9ab745a7d57d4118bafb66aec0f4dc95  /tmp/chfkieA3j0/in/neutrino/MINERvA_MEflux.dat
+
+== END preflight.sha256
+== FILE products.sha256 sha256=e0f141b79989bf67ffef0b196fa5d62e4ae4f78599b773534b7365197fdd393e bytes=2360
+3e7e99c5b26b68df132f668d6000d3b3478cd4dbeddbcc1a2d84de92a5a85400  preflight.sha256
+e697c48df793d5b5d85151741500aee3dc07b13f5d108d31eafdeee2d0f62e83  inputs-copy.sha256
+bce1ff806356925194fd2c172e8cf4497efbebde46f250f5397ccf70791da4ee  gen/3000/FinalEvents.dat
+4a8cf17156a7ecb88dfce8bb427a9596602c67306b56393d470169ad6f250e1b  gen/3000/gibuu.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  gen/3000/rc
+e1ec7291d4ffa0967a40a09b2da4f5a7954ef41e58ca2d9f789fcd0783e2ffca  gen/3000/setup.log
+76819d619c017fac1a0b101fc35267c429dc30bac21955f000b6ffd38a0d417b  gen/3000/task.job
+eb25e352a1bfbf42219ae636a9375e13b510d873526d6e59d7850f82d56a5eac  gen/3001/FinalEvents.dat
+e74e1b8eee2063b162a49b0bdad539dee8027d924f559572ca5ae08b533011d0  gen/3001/gibuu.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  gen/3001/rc
+e1ec7291d4ffa0967a40a09b2da4f5a7954ef41e58ca2d9f789fcd0783e2ffca  gen/3001/setup.log
+efd13f937c648bcbb086e9ed44c7b6ee63d39c5429384f0fae2bced26f32c80c  gen/3001/task.job
+8841e1d6a23ea7ec669597d0da2c91b468409aeae7585dd8f1b535ae6d03bdf2  gen/3002/FinalEvents.dat
+18f7c6917d953b92905a7778acf91c0b397db783447a88a0d7978bdce7bf119e  gen/3002/gibuu.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  gen/3002/rc
+e1ec7291d4ffa0967a40a09b2da4f5a7954ef41e58ca2d9f789fcd0783e2ffca  gen/3002/setup.log
+04095b28746066cb78e8c2bef0d7d731c02efa008ddc565ef304900de5284eb8  gen/3002/task.job
+7355cc01c684da4ed17e9088cf3b56695eae201fd00bbcb0c8ed480ccbd8da60  gen/3101/FinalEvents.dat
+cc34a51a4ff1d634f823aafd2d3df98d9f0a55b631b20063f14b8c137c93faba  gen/3101/gibuu.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  gen/3101/rc
+e1ec7291d4ffa0967a40a09b2da4f5a7954ef41e58ca2d9f789fcd0783e2ffca  gen/3101/setup.log
+c9da9d694fc2d6f18a6744f2530f600004ea401f7dae3d4316745e766e7f6d3c  gen/3101/task.job
+af072a171c864e86f1f5123ddd819af5af4509454382ffa83110397e178e5562  gen/3102/FinalEvents.dat
+56d3171ea364c6edb33063195061b6498133c34e8a3a648446f291641409d67c  gen/3102/gibuu.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  gen/3102/rc
+e1ec7291d4ffa0967a40a09b2da4f5a7954ef41e58ca2d9f789fcd0783e2ffca  gen/3102/setup.log
+c16acfbe80d5c42e9fda4290b457c954f77a0775d1924a9a02df4054c5023e58  gen/3102/task.job
+bb5386aa693126cb9bf18c447577f443acfb61450b7f44b53c385274bc303565  pilot.json
+
+== END products.sha256
+== FILE pilot.json sha256=bb5386aa693126cb9bf18c447577f443acfb61450b7f44b53c385274bc303565 bytes=31708
+{
+  "probe": {
+    "ok": true,
+    "rc": 0,
+    "events_present": true,
+    "log_error": "STOP:",
+    "log_findings": [
+      {
+        "file": "gen/3000/gibuu.log",
+        "line_number": 4633,
+        "line": "STOP: 01.01.2027  13:27:11"
+      }
+    ],
+    "log_read_error": null
+  },
+  "grids": {
+    "0.1": {
+      "flux": {
+        "sha256": "bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291",
+        "step": 0.1,
+        "cells": 1000,
+        "integral": 0.000624334337685122,
+        "original_or_merged_checked": 128,
+        "narrow_bins": []
+      },
+      "C": {
+        "T1": {
+          "ok": false,
+          "rc": 0,
+          "events_present": true,
+          "log_error": "STOP:",
+          "log_findings": [
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7078,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -204.41276732079714       -1.2240055660565159       -426.52309024906356     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7079,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -204.41276732079714       -1.2240055660565159       -426.52309024906356     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7080,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -62.977492277002355      -0.68282111474615537       -71.024798546699628     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7081,
+              "line": " CCQE: in QE kinematics reconstructed Qs out of bounds:  -12.058390004703936      -0.11302814642016221       -15.665330055688829     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7082,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -21.137659330863659      -0.19337825083913654       -25.972365573067439     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7083,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -136.14234047651328      -0.82038070683912367       -280.11681797907346     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7084,
+              "line": " CCQE: in QE kinematics reconstructed Qs out of bounds:  -24.258433904799301      -0.12336635628567993       -58.952948935909149     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7085,
+              "line": " CCQE: in QE kinematics reconstructed Qs out of bounds:  -677.98018410019733       -8.4626653667366867       -740.88553312721615     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7086,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -81.162803608930119      -0.44645738502304211       -179.66830589020094     "
+            },
+            {
+              "file": "gen/3001/gibuu.log",
+              "line_number": 7100,
+              "line": "STOP: 01.01.2027  13:34:00"
+            }
+          ],
+          "log_read_error": null
+        },
+        "T2": null,
+        "T3": null,
+        "T4": {
+          "ok": false
+        },
+        "T5": null,
+        "T6": null,
+        "T7": null,
+        "task": 3001,
+        "error": "muon missing, multiple or invalid in (1.0, 47.0)"
+      },
+      "H": {
+        "T1": {
+          "ok": false,
+          "rc": 0,
+          "events_present": true,
+          "log_error": "STOP:",
+          "log_findings": [
+            {
+              "file": "gen/3101/gibuu.log",
+              "line_number": 1803,
+              "line": "STOP: 01.01.2027  13:29:01"
+            }
+          ],
+          "log_read_error": null
+        },
+        "T2": {
+          "ok": false,
+          "maximum": 62.43562,
+          "sigma_fraction_above20": 0.06495087235131204
+        },
+        "T3": {
+          "ok": true,
+          "outside": 0
+        },
+        "T4": {
+          "ok": true,
+          "runs": [
+            1
+          ],
+          "events": 19201,
+          "muons": 19201,
+          "QE": 0,
+          "two_p_two_h": 0,
+          "DIS": 9053,
+          "bad_H_spectators": 0
+        },
+        "T5": {
+          "ok": true,
+          "sigma": 2.16843165553811
+        },
+        "T6": {
+          "inner_C": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "rows": 0
+          },
+          "low_N": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "rows": 0
+          },
+          "low_pi": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "rows": 0
+          },
+          "negative_Eavail": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "minimum_GeV": 0.0
+          }
+        },
+        "T7": {
+          "points": 89,
+          "chi2": 390.2110577328072,
+          "ndf": 356,
+          "chi2_per_ndf": 1.0960984767775483,
+          "below20": [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "above20": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "step": 0.1,
+          "min_energy": 1.5
+        },
+        "task": 3101
+      },
+      "T5_ratio": null,
+      "ratio_ok": false,
+      "pass_T1_T5": false
+    },
+    "0.5": {
+      "flux": {
+        "sha256": "4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365",
+        "step": 0.5,
+        "cells": 200,
+        "integral": 0.000624334337685122,
+        "original_or_merged_checked": 60,
+        "narrow_bins": [
+          {
+            "lo": 1.5,
+            "hi": 1.6,
+            "original": 9.217852316769917e-07,
+            "coarse": 1.431478945156332e-06,
+            "difference": 5.096937134793402e-07,
+            "relative": 0.5529419391456958
+          },
+          {
+            "lo": 1.6,
+            "hi": 1.7,
+            "original": 1.1357906724454638e-06,
+            "coarse": 1.431478945156332e-06,
+            "difference": 2.9568827271086817e-07,
+            "relative": 0.26033694401999585
+          },
+          {
+            "lo": 1.7,
+            "hi": 1.8,
+            "original": 1.3743451017558053e-06,
+            "coarse": 1.431478945156332e-06,
+            "difference": 5.713384340052662e-08,
+            "relative": 0.04157168627263621
+          },
+          {
+            "lo": 1.8,
+            "hi": 1.9,
+            "original": 1.6946766335518975e-06,
+            "coarse": 1.431478945156332e-06,
+            "difference": -2.631976883955656e-07,
+            "relative": -0.15530850144781055
+          },
+          {
+            "lo": 1.9,
+            "hi": 2.0,
+            "original": 2.0307970863515012e-06,
+            "coarse": 1.431478945156332e-06,
+            "difference": -5.993181411951693e-07,
+            "relative": -0.2951147336299832
+          },
+          {
+            "lo": 2.0,
+            "hi": 2.1,
+            "original": 2.4265022827042016e-06,
+            "coarse": 3.380385995878602e-06,
+            "difference": 9.538837131744003e-07,
+            "relative": 0.393110577300323
+          },
+          {
+            "lo": 2.1,
+            "hi": 2.2,
+            "original": 2.801617716192328e-06,
+            "coarse": 3.380385995878602e-06,
+            "difference": 5.787682796862738e-07,
+            "relative": 0.20658360215999647
+          },
+          {
+            "lo": 2.2,
+            "hi": 2.3,
+            "original": 3.3615100202833963e-06,
+            "coarse": 3.380385995878602e-06,
+            "difference": 1.887597559520553e-08,
+            "relative": 0.005615326291252337
+          },
+          {
+            "lo": 2.3,
+            "hi": 2.4,
+            "original": 3.888167305585862e-06,
+            "coarse": 3.380385995878602e-06,
+            "difference": -5.077813097072601e-07,
+            "relative": -0.1305965689742223
+          },
+          {
+            "lo": 2.4,
+            "hi": 2.5,
+            "original": 4.424132654627223e-06,
+            "coarse": 3.380385995878602e-06,
+            "difference": -1.0437466587486208e-06,
+            "relative": -0.23592119410274937
+          },
+          {
+            "lo": 2.5,
+            "hi": 2.6,
+            "original": 4.930627530238922e-06,
+            "coarse": 5.8297637555051285e-06,
+            "difference": 8.991362252662064e-07,
+            "relative": 0.1823573611577667
+          },
+          {
+            "lo": 2.6,
+            "hi": 2.7,
+            "original": 5.371843426814114e-06,
+            "coarse": 5.8297637555051285e-06,
+            "difference": 4.579203286910149e-07,
+            "relative": 0.08524454126962415
+          },
+          {
+            "lo": 2.7,
+            "hi": 2.8,
+            "original": 5.866109018926909e-06,
+            "coarse": 5.8297637555051285e-06,
+            "difference": -3.6345263421780427e-08,
+            "relative": -0.006195804289438366
+          },
+          {
+            "lo": 2.8,
+            "hi": 2.9,
+            "original": 6.2934462871015555e-06,
+            "coarse": 5.8297637555051285e-06,
+            "difference": -4.63682531596427e-07,
+            "relative": -0.0736770460004952
+          },
+          {
+            "lo": 2.9,
+            "hi": 3.0,
+            "original": 6.6867925144441415e-06,
+            "coarse": 5.8297637555051285e-06,
+            "difference": -8.57028758939013e-07,
+            "relative": -0.12816739222695261
+          },
+          {
+            "lo": 3.0,
+            "hi": 3.1,
+            "original": 7.010952430222023e-06,
+            "coarse": 7.5701416346126155e-06,
+            "difference": 5.591892043905922e-07,
+            "relative": 0.07975937790992596
+          },
+          {
+            "lo": 3.1,
+            "hi": 3.2,
+            "original": 7.3627033389978445e-06,
+            "coarse": 7.5701416346126155e-06,
+            "difference": 2.0743829561477103e-07,
+            "relative": 0.028174202607897814
+          },
+          {
+            "lo": 3.2,
+            "hi": 3.3,
+            "original": 7.614869971960468e-06,
+            "coarse": 7.5701416346126155e-06,
+            "difference": -4.4728337347852245e-08,
+            "relative": -0.005873814984701153
+          },
+          {
+            "lo": 3.3,
+            "hi": 3.4,
+            "original": 7.845921800188703e-06,
+            "coarse": 7.5701416346126155e-06,
+            "difference": -2.7578016557608735e-07,
+            "relative": -0.035149492003534184
+          },
+          {
+            "lo": 3.4,
+            "hi": 3.5,
+            "original": 8.016260631694042e-06,
+            "coarse": 7.5701416346126155e-06,
+            "difference": -4.4611899708142617e-07,
+            "relative": -0.0556517580425962
+          },
+          {
+            "lo": 3.5,
+            "hi": 3.6,
+            "original": 8.231926964528683e-06,
+            "coarse": 8.494456577162054e-06,
+            "difference": 2.625296126333713e-07,
+            "relative": 0.03189163530782156
+          },
+          {
+            "lo": 3.6,
+            "hi": 3.7,
+            "original": 8.39109077722525e-06,
+            "coarse": 8.494456577162054e-06,
+            "difference": 1.0336579993680474e-07,
+            "relative": 0.012318517661298089
+          },
+          {
+            "lo": 3.7,
+            "hi": 3.8,
+            "original": 8.465379996735471e-06,
+            "coarse": 8.494456577162054e-06,
+            "difference": 2.9076580426583184e-08,
+            "relative": 0.003434763759901631
+          },
+          {
+            "lo": 3.8,
+            "hi": 3.9,
+            "original": 8.586715756235874e-06,
+            "coarse": 8.494456577162054e-06,
+            "difference": -9.225917907381913e-08,
+            "relative": -0.010744408187358287
+          },
+          {
+            "lo": 3.9,
+            "hi": 4.0,
+            "original": 8.797169391084995e-06,
+            "coarse": 8.494456577162054e-06,
+            "difference": -3.027128139229401e-07,
+            "relative": -0.03441025180550777
+          },
+          {
+            "lo": 4.0,
+            "hi": 4.1,
+            "original": 8.919930852119588e-06,
+            "coarse": 9.321062639512625e-06,
+            "difference": 4.0113178739303733e-07,
+            "relative": 0.044970279931903154
+          },
+          {
+            "lo": 4.1,
+            "hi": 4.2,
+            "original": 9.056720597940589e-06,
+            "coarse": 9.321062639512625e-06,
+            "difference": 2.643420415720366e-07,
+            "relative": 0.029187390591705505
+          },
+          {
+            "lo": 4.2,
+            "hi": 4.3,
+            "original": 9.31073829746789e-06,
+            "coarse": 9.321062639512625e-06,
+            "difference": 1.0324342044734487e-08,
+            "relative": 0.0011088639498698242
+          },
+          {
+            "lo": 4.3,
+            "hi": 4.4,
+            "original": 9.533143174481705e-06,
+            "coarse": 9.321062639512625e-06,
+            "difference": -2.1208053496908019e-07,
+            "relative": -0.022246653709846385
+          },
+          {
+            "lo": 4.4,
+            "hi": 4.5,
+            "original": 9.78478027555335e-06,
+            "coarse": 9.321062639512625e-06,
+            "difference": -4.6371763604072484e-07,
+            "relative": -0.047391727047698125
+          },
+          {
+            "lo": 4.5,
+            "hi": 4.6,
+            "original": 1.0112386472788307e-05,
+            "coarse": 1.0608281039024312e-05,
+            "difference": 4.958945662360043e-07,
+            "relative": 0.04903833210591984
+          },
+          {
+            "lo": 4.6,
+            "hi": 4.7,
+            "original": 1.0345449805395611e-05,
+            "coarse": 1.0608281039024312e-05,
+            "difference": 2.628312336287004e-07,
+            "relative": 0.025405491164977888
+          },
+          {
+            "lo": 4.7,
+            "hi": 4.8,
+            "original": 1.0638080854116487e-05,
+            "coarse": 1.0608281039024312e-05,
+            "difference": -2.9799815092174952e-08,
+            "relative": -0.0028012397631517988
+          },
+          {
+            "lo": 4.8,
+            "hi": 4.9,
+            "original": 1.084850360706588e-05,
+            "coarse": 1.0608281039024312e-05,
+            "difference": -2.4022256804156853e-07,
+            "relative": -0.022143382787383325
+          },
+          {
+            "lo": 4.9,
+            "hi": 5.0,
+            "original": 1.1096984455755275e-05,
+            "coarse": 1.0608281039024312e-05,
+            "difference": -4.887034167309629e-07,
+            "relative": -0.0440392990257371
+          },
+          {
+            "lo": 5.0,
+            "hi": 5.1,
+            "original": 1.1335911800459433e-05,
+            "coarse": 1.173134372145378e-05,
+            "difference": 3.9543192099434745e-07,
+            "relative": 0.03488311553185523
+          },
+          {
+            "lo": 5.1,
+            "hi": 5.2,
+            "original": 1.152424611205024e-05,
+            "coarse": 1.173134372145378e-05,
+            "difference": 2.070976094035411e-07,
+            "relative": 0.017970599325103885
+          },
+          {
+            "lo": 5.2,
+            "hi": 5.3,
+            "original": 1.175611527913198e-05,
+            "coarse": 1.173134372145378e-05,
+            "difference": -2.4771557678199177e-08,
+            "relative": -0.0021071210251034727
+          },
+          {
+            "lo": 5.3,
+            "hi": 5.4,
+            "original": 1.1968289491163324e-05,
+            "coarse": 1.173134372145378e-05,
+            "difference": -2.369457697095431e-07,
+            "relative": -0.019797797328055092
+          },
+          {
+            "lo": 5.4,
+            "hi": 5.5,
+            "original": 1.2072155924463935e-05,
+            "coarse": 1.173134372145378e-05,
+            "difference": -3.4081220301015475e-07,
+            "relative": -0.02823126251372441
+          },
+          {
+            "lo": 5.5,
+            "hi": 5.6,
+            "original": 1.2241604421881853e-05,
+            "coarse": 1.233256726174247e-05,
+            "difference": 9.096283986061686e-08,
+            "relative": 0.007430630555094632
+          },
+          {
+            "lo": 5.6,
+            "hi": 5.7,
+            "original": 1.2333643463762977e-05,
+            "coarse": 1.233256726174247e-05,
+            "difference": -1.076202020507244e-09,
+            "relative": -8.725742913431814e-05
+          },
+          {
+            "lo": 5.7,
+            "hi": 5.8,
+            "original": 1.236279016179146e-05,
+            "coarse": 1.233256726174247e-05,
+            "difference": -3.022290004899048e-08,
+            "relative": -0.0024446665884856333
+          },
+          {
+            "lo": 5.8,
+            "hi": 5.9,
+            "original": 1.2382074470247222e-05,
+            "coarse": 1.233256726174247e-05,
+            "difference": -4.9507208504752023e-08,
+            "relative": -0.003998296781667116
+          },
+          {
+            "lo": 5.9,
+            "hi": 6.0,
+            "original": 1.2342723791028834e-05,
+            "coarse": 1.233256726174247e-05,
+            "difference": -1.0156529286363723e-08,
+            "relative": -0.0008228758463950946
+          },
+          {
+            "lo": 6.0,
+            "hi": 6.1,
+            "original": 1.2249770131827473e-05,
+            "coarse": 1.1915982829576155e-05,
+            "difference": -3.3378730225131804e-07,
+            "relative": -0.027248454351324405
+          },
+          {
+            "lo": 6.1,
+            "hi": 6.2,
+            "original": 1.21288552934173e-05,
+            "coarse": 1.1915982829576155e-05,
+            "difference": -2.1287246384114508e-07,
+            "relative": -0.017550911334285393
+          },
+          {
+            "lo": 6.2,
+            "hi": 6.3,
+            "original": 1.196672583007962e-05,
+            "coarse": 1.1915982829576155e-05,
+            "difference": -5.074300050346486e-08,
+            "relative": -0.00424034119474159
+          },
+          {
+            "lo": 6.3,
+            "hi": 6.4,
+            "original": 1.1755651094953277e-05,
+            "coarse": 1.1915982829576155e-05,
+            "difference": 1.6033173462287849e-07,
+            "relative": 0.01363869455871391
+          },
+          {
+            "lo": 6.4,
+            "hi": 6.5,
+            "original": 1.1478911797603106e-05,
+            "coarse": 1.1915982829576155e-05,
+            "difference": 4.370710319730495e-07,
+            "relative": 0.038075998812388615
+          },
+          {
+            "lo": 6.5,
+            "hi": 6.6,
+            "original": 1.123002663754806e-05,
+            "coarse": 1.046074344033572e-05,
+            "difference": -7.692831972123413e-07,
+            "relative": -0.06850234839516862
+          },
+          {
+            "lo": 6.6,
+            "hi": 6.7,
+            "original": 1.0856849006995196e-05,
+            "coarse": 1.046074344033572e-05,
+            "difference": -3.9610556665947653e-07,
+            "relative": -0.036484394910923146
+          },
+          {
+            "lo": 6.7,
+            "hi": 6.8,
+            "original": 1.0470577061211756e-05,
+            "coarse": 1.046074344033572e-05,
+            "difference": -9.833620876036075e-09,
+            "relative": -0.0009391670409900057
+          },
+          {
+            "lo": 6.8,
+            "hi": 6.9,
+            "original": 1.0079966298366577e-05,
+            "coarse": 1.046074344033572e-05,
+            "difference": 3.807771419691427e-07,
+            "relative": 0.03777563641565412
+          },
+          {
+            "lo": 6.9,
+            "hi": 7.0,
+            "original": 9.666298197557008e-06,
+            "coarse": 1.046074344033572e-05,
+            "difference": 7.944452427787112e-07,
+            "relative": 0.08218712339947196
+          },
+          {
+            "lo": 7.0,
+            "hi": 7.1,
+            "original": 9.19622130919188e-06,
+            "coarse": 8.2412177019198e-06,
+            "difference": -9.550036072720808e-07,
+            "relative": -0.10384739287619449
+          },
+          {
+            "lo": 7.1,
+            "hi": 7.2,
+            "original": 8.700133277368645e-06,
+            "coarse": 8.2412177019198e-06,
+            "difference": -4.5891557544884554e-07,
+            "relative": -0.05274810865743939
+          },
+          {
+            "lo": 7.2,
+            "hi": 7.3,
+            "original": 8.249925457805518e-06,
+            "coarse": 8.2412177019198e-06,
+            "difference": -8.707755885718516e-09,
+            "relative": -0.0010554950987441748
+          },
+          {
+            "lo": 7.3,
+            "hi": 7.4,
+            "original": 7.781988612237842e-06,
+            "coarse": 8.2412177019198e-06,
+            "difference": 4.592290896819578e-07,
+            "relative": 0.05901179153099516
+          },
+          {
+            "lo": 7.4,
+            "hi": 7.5,
+            "original": 7.277819852995116e-06,
+            "coarse": 8.2412177019198e-06,
+            "difference": 9.633978489246836e-07,
+            "relative": 0.13237451165106906
+          },
+          {
+            "lo": 7.5,
+            "hi": 7.6,
+            "original": 6.858586349803826e-06,
+            "coarse": 5.947077737905235e-06,
+            "difference": -9.115086118985907e-07,
+            "relative": -0.1329003624667731
+          },
+          {
+            "lo": 7.6,
+            "hi": 7.7,
+            "original": 6.369958006652063e-06,
+            "coarse": 5.947077737905235e-06,
+            "difference": -4.228802687468279e-07,
+            "relative": -0.066386665077732
+          },
+          {
+            "lo": 7.7,
+            "hi": 7.8,
+            "original": 5.896335072403146e-06,
+            "coarse": 5.947077737905235e-06,
+            "difference": 5.074266550208923e-08,
+            "relative": 0.008605797479112436
+          },
+          {
+            "lo": 7.8,
+            "hi": 7.9,
+            "original": 5.498081194852294e-06,
+            "coarse": 5.947077737905235e-06,
+            "difference": 4.489965430529414e-07,
+            "relative": 0.08166422559807317
+          },
+          {
+            "lo": 7.9,
+            "hi": 8.0,
+            "original": 5.112428065814845e-06,
+            "coarse": 5.947077737905235e-06,
+            "difference": 8.346496720903905e-07,
+            "relative": 0.16325895667294044
+          },
+          {
+            "lo": 8.0,
+            "hi": 8.1,
+            "original": 4.747103049194124e-06,
+            "coarse": 4.076796857413051e-06,
+            "difference": -6.703061917810731e-07,
+            "relative": -0.1412032106391424
+          },
+          {
+            "lo": 8.1,
+            "hi": 8.2,
+            "original": 4.385883088893849e-06,
+            "coarse": 4.076796857413051e-06,
+            "difference": -3.090862314807978e-07,
+            "relative": -0.07047297550258039
+          },
+          {
+            "lo": 8.2,
+            "hi": 8.3,
+            "original": 4.07326156104392e-06,
+            "coarse": 4.076796857413051e-06,
+            "difference": 3.5352963691312144e-09,
+            "relative": 0.0008679276584990941
+          },
+          {
+            "lo": 8.3,
+            "hi": 8.4,
+            "original": 3.7160529081311674e-06,
+            "coarse": 4.076796857413051e-06,
+            "difference": 3.6074394928188353e-07,
+            "relative": 0.0970771832910486
+          },
+          {
+            "lo": 8.4,
+            "hi": 8.5,
+            "original": 3.461683679802197e-06,
+            "coarse": 4.076796857413051e-06,
+            "difference": 6.15113177610854e-07,
+            "relative": 0.17769190790014702
+          },
+          {
+            "lo": 8.5,
+            "hi": 8.6,
+            "original": 3.1753898956695118e-06,
+            "coarse": 2.6957070938185515e-06,
+            "difference": -4.796828018509602e-07,
+            "relative": -0.15106264667061367
+          },
+          {
+            "lo": 8.6,
+            "hi": 8.7,
+            "original": 2.9194158140124585e-06,
+            "coarse": 2.6957070938185515e-06,
+            "difference": -2.2370872019390696e-07,
+            "relative": -0.0766279058708121
+          },
+          {
+            "lo": 8.7,
+            "hi": 8.8,
+            "original": 2.6770893511120825e-06,
+            "coarse": 2.6957070938185515e-06,
+            "difference": 1.8617742706469e-08,
+            "relative": 0.006954471915080105
+          },
+          {
+            "lo": 8.8,
+            "hi": 8.9,
+            "original": 2.462040338906049e-06,
+            "coarse": 2.6957070938185515e-06,
+            "difference": 2.3366675491250254e-07,
+            "relative": 0.09490776865838314
+          },
+          {
+            "lo": 8.9,
+            "hi": 9.0,
+            "original": 2.2446000693926534e-06,
+            "coarse": 2.6957070938185515e-06,
+            "difference": 4.511070244258982e-07,
+            "relative": 0.20097434308106357
+          },
+          {
+            "lo": 9.0,
+            "hi": 9.1,
+            "original": 2.0659311123667362e-06,
+            "coarse": 1.7562634383846848e-06,
+            "difference": -3.096676739820514e-07,
+            "relative": -0.14989254584936051
+          },
+          {
+            "lo": 9.1,
+            "hi": 9.2,
+            "original": 1.915084654777227e-06,
+            "coarse": 1.7562634383846848e-06,
+            "difference": -1.5882121639254213e-07,
+            "relative": -0.08293169494954628
+          },
+          {
+            "lo": 9.2,
+            "hi": 9.3,
+            "original": 1.7313549185888721e-06,
+            "coarse": 1.7562634383846848e-06,
+            "difference": 2.490851979581271e-08,
+            "relative": 0.014386720786350502
+          },
+          {
+            "lo": 9.3,
+            "hi": 9.4,
+            "original": 1.5982089676223899e-06,
+            "coarse": 1.7562634383846848e-06,
+            "difference": 1.5805447076229496e-07,
+            "relative": 0.0988947465345712
+          },
+          {
+            "lo": 9.4,
+            "hi": 9.5,
+            "original": 1.4707375385681983e-06,
+            "coarse": 1.7562634383846848e-06,
+            "difference": 2.855258998164865e-07,
+            "relative": 0.19413790178664608
+          },
+          {
+            "lo": 9.5,
+            "hi": 9.6,
+            "original": 1.352893043661589e-06,
+            "coarse": 1.1565294776910454e-06,
+            "difference": -1.963635659705435e-07,
+            "relative": -0.1451434515762516
+          },
+          {
+            "lo": 9.6,
+            "hi": 9.7,
+            "original": 1.243211175783748e-06,
+            "coarse": 1.1565294776910454e-06,
+            "difference": -8.668169809270251e-08,
+            "relative": -0.06972403384168135
+          },
+          {
+            "lo": 9.7,
+            "hi": 9.8,
+            "original": 1.1565990237179746e-06,
+            "coarse": 1.1565294776910454e-06,
+            "difference": -6.954602692915684e-11,
+            "relative": -6.0129764510431544e-05
+          },
+          {
+            "lo": 9.8,
+            "hi": 9.9,
+            "original": 1.0596284597990326e-06,
+            "coarse": 1.1565294776910454e-06,
+            "difference": 9.690101789201279e-08,
+            "relative": 0.09144810805703621
+          },
+          {
+            "lo": 9.9,
+            "hi": 10.0,
+            "original": 9.703156854928824e-07,
+            "coarse": 1.1565294776910454e-06,
+            "difference": 1.86213792198163e-07,
+            "relative": 0.1919105245666246
+          }
+        ]
+      },
+      "C": {
+        "T1": {
+          "ok": false,
+          "rc": 0,
+          "events_present": true,
+          "log_error": "STOP:",
+          "log_findings": [
+            {
+              "file": "gen/3002/gibuu.log",
+              "line_number": 6855,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -38.446258162146179      -0.28223404702298238       -61.713424514538545     "
+            },
+            {
+              "file": "gen/3002/gibuu.log",
+              "line_number": 6856,
+              "line": " CCQE: in Delta kinematics reconstructed Qs out of bounds:  -48.860144003640457      -0.40633709615480723       -70.608732194341627     "
+            },
+            {
+              "file": "gen/3002/gibuu.log",
+              "line_number": 6857,
+              "line": " CCQE: in QE kinematics reconstructed Qs out of bounds:  -35.354241654078869      -0.34425883520681982       -47.811261567935880     "
+            },
+            {
+              "file": "gen/3002/gibuu.log",
+              "line_number": 6871,
+              "line": "STOP: 01.01.2027  13:33:59"
+            }
+          ],
+          "log_read_error": null
+        },
+        "T2": null,
+        "T3": null,
+        "T4": {
+          "ok": false
+        },
+        "T5": null,
+        "T6": null,
+        "T7": null,
+        "task": 3002,
+        "error": "muon missing, multiple or invalid in (1.0, 60.0)"
+      },
+      "H": {
+        "T1": {
+          "ok": false,
+          "rc": 0,
+          "events_present": true,
+          "log_error": "STOP:",
+          "log_findings": [
+            {
+              "file": "gen/3102/gibuu.log",
+              "line_number": 1803,
+              "line": "STOP: 01.01.2027  13:29:01"
+            }
+          ],
+          "log_read_error": null
+        },
+        "T2": {
+          "ok": false,
+          "maximum": 73.29744,
+          "sigma_fraction_above20": 0.05003114821135421
+        },
+        "T3": {
+          "ok": true,
+          "outside": 0
+        },
+        "T4": {
+          "ok": true,
+          "runs": [
+            1
+          ],
+          "events": 19256,
+          "muons": 19256,
+          "QE": 0,
+          "two_p_two_h": 0,
+          "DIS": 9064,
+          "bad_H_spectators": 0
+        },
+        "T5": {
+          "ok": true,
+          "sigma": 2.16240871975126
+        },
+        "T6": {
+          "inner_C": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "rows": 0
+          },
+          "low_N": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "rows": 0
+          },
+          "low_pi": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "rows": 0
+          },
+          "negative_Eavail": {
+            "events": 0,
+            "sigma_share": 0.0,
+            "fraction": 0.0,
+            "minimum_GeV": 0.0
+          }
+        },
+        "T7": {
+          "points": 31,
+          "chi2": 108.59977419623038,
+          "ndf": 124,
+          "chi2_per_ndf": 0.8758046306147612,
+          "below20": [
+            2,
+            8,
+            3,
+            1,
+            3
+          ],
+          "above20": [
+            2,
+            3,
+            2,
+            1,
+            4
+          ],
+          "step": 0.5,
+          "min_energy": 1.5
+        },
+        "task": 3102
+      },
+      "T5_ratio": null,
+      "ratio_ok": false,
+      "pass_T1_T5": false
+    }
+  },
+  "selected_step_GeV": null,
+  "T6_to_director": [],
+  "stop_neither_passed": true,
+  "source_sha256": "5d8e469d6edbee0a66f9b43af944bc7b82ea45e98d54b74bbad9802092f5bc78",
+  "sigma_unit": "1e-38 cm^2/nucleon",
+  "production_weights_applied": false
+}
+
+== END pilot.json
+== FILE gen/3000/gibuu.log sha256=4a8cf17156a7ecb88dfce8bb427a9596602c67306b56393d470169ad6f250e1b bytes=230907
+
+ Cleaning Up All Allocated Memory!
+
+###############################################################################
+###############################################################################
+########## BUU simulation: finished
+###############################################################################
+###############################################################################
+
+STOP: 01.01.2027  13:27:11
+
+== END gen/3000/gibuu.log
+== FILE gen/3001/gibuu.log sha256=e74e1b8eee2063b162a49b0bdad539dee8027d924f559572ca5ae08b533011d0 bytes=382246
+
+ Cleaning Up All Allocated Memory!
+
+###############################################################################
+###############################################################################
+########## BUU simulation: finished
+###############################################################################
+###############################################################################
+
+STOP: 01.01.2027  13:34:00
+
+== END gen/3001/gibuu.log
+== FILE gen/3101/gibuu.log sha256=cc34a51a4ff1d634f823aafd2d3df98d9f0a55b631b20063f14b8c137c93faba bytes=67650
+  VE: iRange =       -81      -81      -81       81       81       81
+  VE: Size   =      4251528  Entries
+###############################################################################
+###############################################################################
+###############################################################################
+########## BUU simulation: finished
+###############################################################################
+###############################################################################
+
+STOP: 01.01.2027  13:29:01
+
+== END gen/3101/gibuu.log
+== FILE gen/3002/gibuu.log sha256=18f7c6917d953b92905a7778acf91c0b397db783447a88a0d7978bdce7bf119e bytes=366658
+
+ Cleaning Up All Allocated Memory!
+
+###############################################################################
+###############################################################################
+########## BUU simulation: finished
+###############################################################################
+###############################################################################
+
+STOP: 01.01.2027  13:33:59
+
+== END gen/3002/gibuu.log
+== FILE gen/3102/gibuu.log sha256=56d3171ea364c6edb33063195061b6498133c34e8a3a648446f291641409d67c bytes=67650
+  VE: iRange =       -81      -81      -81       81       81       81
+  VE: Size   =      4251528  Entries
+###############################################################################
+###############################################################################
+###############################################################################
+########## BUU simulation: finished
+###############################################################################
+###############################################################################
+
+STOP: 01.01.2027  13:29:01
+
+== END gen/3102/gibuu.log
+fetch rc=3

@@ -1,0 +1,1 @@
+66a2521edc16198440606a065ecff5a47c2a6386668df2fe13c73262785dcf7a  /tmp/claude-1000/s/213295055587/scratchpad/gchrun/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-ch-pilot-20270101/connect_gibuuch.sh
