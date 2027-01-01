@@ -1,0 +1,4 @@
+@@END@@
+rc=$?
+echo "read rc=$rc"
+exit "$rc"
