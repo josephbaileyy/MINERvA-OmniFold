@@ -1,0 +1,15 @@
+netround-20261227-work/log-first-64309077/background.log
+netround-20261227-work/log-first-64309077/check.json
+netround-20261227-work/log-first-64309077/copy.log
+netround-20261227-work/log-first-64309077/gpu0.log
+netround-20261227-work/log-first-64309077/gpu0.rc
+netround-20261227-work/log-first-64309077/gpu1.log
+netround-20261227-work/log-first-64309077/gpu1.rc
+netround-20261227-work/log-first-64309077/gpu2.log
+netround-20261227-work/log-first-64309077/gpu2.rc
+netround-20261227-work/log-first-64309077/gpu3.log
+netround-20261227-work/log-first-64309077/gpu3.rc
+netround-20261227-work/log-first-64309077/trees.log
+netround-20261227-work/log-first-64309077/trees.rc
+netround-20261227-stage-1/slurm-64309077.out
+netround-20261227-stage-1/slurm-64309077.err

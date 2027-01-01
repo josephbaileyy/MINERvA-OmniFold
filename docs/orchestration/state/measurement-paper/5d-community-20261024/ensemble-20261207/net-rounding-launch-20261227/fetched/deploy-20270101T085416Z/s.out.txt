@@ -1,0 +1,4 @@
+netround login: mode=deploy M=649071074a79c90b6b591fb9124a75428f03698d host=login12 start=2027-01-01T08:54:19Z
+bound: the 24 bound files in the deploy are their bytes at M
+DEPLOY-OK M=649071074a79c90b6b591fb9124a75428f03698d deploy=/pscratch/sd/j/josephrb/netround-20261227-deploy-1 stage=/pscratch/sd/j/josephrb/netround-20261227-stage-1 bound=24 inodes=2394
+end=2027-01-01T08:55:13Z

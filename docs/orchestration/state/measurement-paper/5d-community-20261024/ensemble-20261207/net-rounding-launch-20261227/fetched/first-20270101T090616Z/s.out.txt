@@ -1,0 +1,11 @@
+netround login: mode=first M=649071074a79c90b6b591fb9124a75428f03698d host=login39 start=2027-01-01T09:06:20Z
+bound: the 24 bound files in the deploy are their bytes at M
+m3246_g             2464.0            90000.0    173537.5     180000.0
+node-seconds: used 0, this job at most 3600, cap 23400
+Submitted batch job 64309077
+sbatch_rc=0
+64309077|netround_first|PENDING|Priority|N/A|gpu_regular|1:00:00|1
+job 64309077 netround_first regular 01:00:00 array=-
+SUBMITTED JobId=64309077 JobName=netround_first QOS=regular NumNodes=1 TimeLimit=01:00:00 folder=/pscratch/sd/j/josephrb/netround-20261227-work
+SUBMIT-OK mode=first M=649071074a79c90b6b591fb9124a75428f03698d
+end=2027-01-01T09:06:26Z

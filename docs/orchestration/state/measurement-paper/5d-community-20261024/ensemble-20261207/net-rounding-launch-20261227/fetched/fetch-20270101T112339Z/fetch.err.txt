@@ -1,0 +1,20 @@
+netround fetch: job=64309077 start=2027-01-01T11:23:42Z
+== sacct
+64309077|netround_first|COMPLETED|0:0|2027-01-01T02:41:25|2027-01-01T03:13:06|1901|1
+== fetch 15 files
+netround-20261227-work/log-first-64309077/background.log
+netround-20261227-work/log-first-64309077/check.json
+netround-20261227-work/log-first-64309077/copy.log
+netround-20261227-work/log-first-64309077/gpu0.log
+netround-20261227-work/log-first-64309077/gpu0.rc
+netround-20261227-work/log-first-64309077/gpu1.log
+netround-20261227-work/log-first-64309077/gpu1.rc
+netround-20261227-work/log-first-64309077/gpu2.log
+netround-20261227-work/log-first-64309077/gpu2.rc
+netround-20261227-work/log-first-64309077/gpu3.log
+netround-20261227-work/log-first-64309077/gpu3.rc
+netround-20261227-work/log-first-64309077/trees.log
+netround-20261227-work/log-first-64309077/trees.rc
+netround-20261227-stage-1/slurm-64309077.out
+netround-20261227-stage-1/slurm-64309077.err
+tar_rc=0
