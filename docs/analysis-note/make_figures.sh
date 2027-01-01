@@ -872,6 +872,9 @@ NFR="$REPO/docs/orchestration/state/v2-20261130/fig10-own-weights-20261228"
 install_current_fig fived16_combined.pdf                            625613598ac21a27144a561e6810dddab474a2efe48982a2dc2932f7832fbe0a
 NFR="$REPO/docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228"
 install_current_fig muon_four_way_ratio.pdf                         1db762f317a67a3d72c6fff2f492a4b78353e9e7cef56e5639ad803f73141cfd
+# 2027-01-01: drawn from the data package, with the new muon-only OmniFold result. Record: fig-four-way-package-20270101/README.md.
+NFR="$REPO/docs/orchestration/state/v2-20261130/fig-four-way-package-20270101"
+install_current_fig muon_four_way_ratio.pdf                         6e778d076f93ba938fa7cefa8cb4b712ff9be4430c8a98e5f83d1eb6044451f2
 
 echo
 echo "== paper-only vector crops =="

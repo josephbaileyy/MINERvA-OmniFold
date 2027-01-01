@@ -7067,9 +7067,9 @@ def _q10_installed() -> bool:
 # The four-way figure (version 2): two open triangles, drawn by draw.py above the bins it names. Which bins they are and
 # why is tier3-design's; the row binds only that the installed figure is the one with the triangles.
 FOURWAY = "muon_four_way_ratio.pdf"
-FOURWAY_SHA = "1db762f317a67a3d72c6fff2f492a4b78353e9e7cef56e5639ad803f73141cfd"
-FOURWAY_REC = "v2-20261130/fig-four-way-own-weights-20261228"  # with the note's present names in the legend
-FOURWAY_SRC = FOURWAY_REC
+FOURWAY_SHA = "6e778d076f93ba938fa7cefa8cb4b712ff9be4430c8a98e5f83d1eb6044451f2"
+FOURWAY_REC = "v2-20261130/fig-four-way-package-20270101"  # drawn from the data package; its program comes with the release
+FOURWAY_SRC = "v2-20261130/fig-four-way-own-weights-20261228"  # names the two bins; the triangles stand where they stood
 FOURWAY_CODE = "MARKED = {46: ((0.15, 0.25), (20.0, 40.0)), 47: ((0.15, 0.25), (40.0, 60.0))}"
 
 

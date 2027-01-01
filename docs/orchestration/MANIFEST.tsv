@@ -52615,6 +52615,9 @@ docs/orchestration/state/v2-20261130/features139-20261224/readout-20261226/secon
 docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228/draw.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228/muon_four_way_ratio.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig-four-way-package-20270101/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig-four-way-package-20270101/SOURCES.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig-four-way-package-20270101/muon_four_way_ratio.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig10-own-weights-20261228/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig10-own-weights-20261228/fived16_combined.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig10-own-weights-20261228/fived16_combined_values.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

@@ -165,10 +165,10 @@ class TestNoteValues(TestBuild):
         self.refuses("printed note macros owned by no item", lambda d, rows: d["fived16:with:h2"].update(files="records"))
 
     def test_an_anchor_found_twice_or_not_at_all_refuses(self):
-        for change in (lambda t: t + " at most 0.039", lambda t: t.replace("at most 0.039", "at most 0.040")):
+        for change in (lambda t: t + " at most 0.04 of", lambda t: t.replace("at most 0.04 of", "at most 0.05 of")):
             src = bm.sources()
             src["appD_reproducibility.tex"] = change(src["appD_reproducibility.tex"])
-            self.refuses("literal anchor 'at most 0.039' occurs", sources=src)
+            self.refuses("literal anchor 'at most 0.04 of' occurs", sources=src)
 
     def test_strict_refuses_an_unresolved_row(self):
         self.refuses("disposition 'UNRESOLVED'", lambda d, rows: d["literal:47"].update(disposition="UNRESOLVED"))
