@@ -312,10 +312,10 @@ LISTED_CLAIMS = [
     # that ends it and the rule reads the passage from the anchor's sentence to there. The tilt is named here again.
     # one uncertainty in the main text (2026-12-26): the hybrid stands out with either, the tilt only against the smaller one
     ("sec4_closure.tex", "Only one truth, the GiBUU hybrid, stands out", {"kind": "both"}),
-    ("sec4_closure.tex", "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
-     {"kind": "both", "through": "Two cells are biased by more than twice their uncertainty"}),
-    ("sec4_closure.tex", "The $q_3$ tilt, which moves weight from low to high",
-     {"kind": "cleared", "through": "and the tilt would have stood out"}),
+    ("sec4_closure.tex", "For the GiBUU hybrid, we rescale the Tune~v1 events",
+     {"kind": "both", "through": "Two regions are then biased by more than twice our reported uncertainty"}),
+    ("sec4_closure.tex", "The $q_3$ distortion, which moves weight from low to high",
+     {"kind": "cleared", "through": "stands out only without the uncertainty scaling"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
@@ -2209,7 +2209,8 @@ def check_listed_claims(f0b, texts, f0b_nopl=None, f0=None, ce=None):
             sent = text[i:j + len(end)]
         keyed = set(re.findall(r"\\fvval\{f0b-([A-Za-z0-9_]+)-(?:zmax|p|pr|prel|cells|chi2|chi2int)\}", sent))
         keyed_nopl = set(re.findall(r"\\fvval\{f0b-([A-Za-z0-9_]+)-(?:zmax|p|pr|prel|cells|chi2|chi2int)-nopl\}", sent))
-        typed = {t for t in graded if TRUTH_LABEL[t][1] in sent}
+        # the note says "distortion" since 31 December 2026 (Ben Nachman's wish), the records "tilt": one truth, two names
+        typed = {t for t in graded if TRUTH_LABEL[t][1] in sent.replace("$q_3$ distortion", "$q_3$ tilt")}
         unknown = (keyed | keyed_nopl) - graded
         if unknown:
             bad.append(f"{name}: {anchor!r} keys truths the readout does not grade: {sorted(unknown)}")
@@ -2541,17 +2542,17 @@ def self_test():
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
              lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),
             ("calls the first test's truth the NuWro hybrid", "sec4_closure.tex",
-             "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
+             "For the GiBUU hybrid, we rescale the Tune~v1 events",
              lambda t: t.replace("For the GiBUU hybrid, we rescale", "For the NuWro hybrid, not the GiBUU hybrid, we rescale", 1)),
             ("moves the tilt into the test that exceeds the criteria with the reported covariance", "sec4_closure.tex",
-             "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
-             lambda t: t.replace("ends at a neutrino energy of \\SI{20}{GeV}.", "ends at a neutrino energy of \\SI{20}{GeV}. The $q_3$ tilt is flagged in the same way.", 1)),
+             "For the GiBUU hybrid, we rescale the Tune~v1 events",
+             lambda t: t.replace("grouping fine bins that have too few events.", "grouping fine bins that have too few events. The $q_3$ tilt is flagged in the same way.", 1)),
             ("names the GiBUU hybrid in the test with the tilt", "sec4_closure.tex",
-             "The $q_3$ tilt, which moves weight from low to high",
-             lambda t: t.replace("which moves weight from low to high $q_3$, does", "which moves weight from low to high $q_3$ in the GiBUU hybrid, does", 1)),
+             "The $q_3$ distortion, which moves weight from low to high",
+             lambda t: t.replace("which moves weight from low to high $q_3$, stands", "which moves weight from low to high $q_3$ in the GiBUU hybrid, stands", 1)),
             ("says that two truths stand out", "sec4_closure.tex",
              "Only one truth, the GiBUU hybrid, stands out",
-             lambda t: t.replace("Only one truth, the GiBUU hybrid, stands out", "Only one truth, the GiBUU hybrid, stands out, and so does the $q_3$ tilt,", 1)),):
+             lambda t: t.replace("Only one truth, the GiBUU hybrid, stands out", "Only one truth, the GiBUU hybrid, stands out, and so does the $q_3$ distortion,", 1)),):
         planted = dict(texts, **{name: edit(texts[name])})
         if planted[name] == texts[name]:
             print(f"  FAIL the plant that {what} did not apply"); ok = False

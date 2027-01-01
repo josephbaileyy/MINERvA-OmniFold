@@ -19,6 +19,7 @@ CMS:2025sws	technote.bib	arxiv:2505.17850	1	2924533	2505.17850	10.1103/rqvb-gfb7
 Canelli:2025guide	publication.bib	arxiv:2507.09582	1	2945899	2507.09582	10.1140/epjc/s10052-025-15265-9	Eur.Phys.J.C	86	106	https://inspirehep.net/api/literature?q=arxiv%3A2507.09582&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:23Z	ok
 Chan:2023tbf	technote.bib	arxiv:2302.05390	1	2631075	2302.05390	10.1103/PhysRevD.108.016002	Phys.Rev.D	108	016002	https://inspirehep.net/api/literature?q=arxiv%3A2302.05390&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:24Z	ok
 Clopper:1934	publication.bib		0								2026-12-20T08:40:25Z	no-identifier
+Cudd:2026reweighting	publication.bib	arxiv:2611.28199	1	3232185	2611.28199					https://inspirehep.net/api/literature?q=arxiv%3A2611.28199&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-31T22:04:58Z	ok
 DAgostini:1994fjx	technote.bib	"texkeys:""DAgostini:1994fjx"""	1	374574		10.1016/0168-9002(95)00274-X	Nucl.Instrum.Meth.A	362	487	https://inspirehep.net/api/literature?q=texkeys%3A%22DAgostini%3A1994fjx%22&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:25Z	ok
 DUNE:2020jqi	technote.bib	arxiv:2002.03005	1	1779525	2002.03005	10.2172/1599307				https://inspirehep.net/api/literature?q=arxiv%3A2002.03005&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:26Z	ok
 Dey:2026kes	technote.bib	arxiv:2611.26271	1	3231388	2611.26271					https://inspirehep.net/api/literature?q=arxiv%3A2611.26271&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:27Z	ok
@@ -47,6 +48,7 @@ Klustova:2024uuw	publication.bib	"texkeys:""Klustova:2024uuw"""	1	2814316		10.25
 Krzmanc:2026transfer	technote.bib	arxiv:2604.12364	1	3144709	2604.12364					https://inspirehep.net/api/literature?q=arxiv%3A2604.12364&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:45Z	ok
 LHCb:2022rky	technote.bib	arxiv:2208.11691	1	2141288	2208.11691	10.1103/PhysRevD.108.L031103	Phys.Rev.D	108	L031103	https://inspirehep.net/api/literature?q=arxiv%3A2208.11691&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:46Z	ok
 LedoitWolf:2004	publication.bib		0								2026-12-20T08:40:47Z	no-identifier
+Lucy:1974	publication.bib		0								2026-12-31T22:05:52Z	no-identifier
 MINERvA:2013qe	technote.bib	arxiv:1305.2243	1	1232963	1305.2243	10.1103/PhysRevLett.111.022502	Phys.Rev.Lett.	111	022502	https://inspirehep.net/api/literature?q=arxiv%3A1305.2243&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:47Z	ok
 MINERvA:2013qebar	technote.bib	arxiv:1305.2234	1	1232962	1305.2234	10.1103/PhysRevLett.111.022501	Phys.Rev.Lett.	111	022501	https://inspirehep.net/api/literature?q=arxiv%3A1305.2234&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:48Z	ok
 MINERvA:2013zvz	technote.bib	arxiv:1305.5199	1	1235030	1305.5199	10.1016/j.nima.2013.12.053	Nucl.Instrum.Meth.A	743	130	https://inspirehep.net/api/literature?q=arxiv%3A1305.5199&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:49Z	ok
@@ -86,7 +88,10 @@ MINERvA:2026antinu	technote.bib	arxiv:2604.07091	1	3141797	2604.07091	10.1103/n7
 MINERvA:2026pion	technote.bib	arxiv:2605.24224	1	3159168	2605.24224					https://inspirehep.net/api/literature?q=arxiv%3A2605.24224&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:23Z	ok
 MINERvA:2026qeleme	technote.bib	arxiv:2606.00745	1	3164246	2606.00745					https://inspirehep.net/api/literature?q=arxiv%3A2606.00745&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:24Z	ok
 MINERvA:2026sis	publication.bib	arxiv:2503.20043	1	2904418	2503.20043	10.1103/vq38-kmxq	Phys.Rev.D	114	072001	https://inspirehep.net/api/literature?q=arxiv%3A2503.20043&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:25Z	ok
+MINERvA:EAvailableTrue	publication.bib		0								2027-01-01T09:17:04Z	no-identifier
 MINERvA:NewEavail	publication.bib		0								2026-12-20T08:41:26Z	no-identifier
+MINERvA:OpenData	publication.bib		0								2027-01-01T07:06:45Z	no-identifier
+MINERvA:TrueW	publication.bib		0								2026-12-31T22:07:28Z	no-identifier
 MINERvA:fluxTableME	publication.bib		0								2026-12-20T08:41:26Z	no-identifier
 Mahbub:2021	publication.bib		0								2026-12-28T01:19:52Z	no-identifier
 MicroBooNE:2021sfa	technote.bib	arxiv:2110.14023	1	1954078	2110.14023	10.1103/PhysRevLett.128.151801	Phys.Rev.Lett.	128	151801	https://inspirehep.net/api/literature?q=arxiv%3A2110.14023&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:26Z	ok
@@ -95,6 +100,7 @@ Milton:2025tools	technote.bib	arxiv:2503.09720	1	2899843	2503.09720	10.1088/1748
 NEUT:quickstart	publication.bib		0								2026-12-20T08:41:29Z	no-identifier
 NOvA:2021nfi	technote.bib	arxiv:2108.08219	1	1907127	2108.08219	10.1103/PhysRevD.106.032004	Phys.Rev.D	106	032004	https://inspirehep.net/api/literature?q=arxiv%3A2108.08219&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:29Z	ok
 NOvA:2024zmr	technote.bib	arxiv:2410.05526	1	2838751	2410.05526	10.1103/PhysRevD.111.052009	Phys.Rev.D	111	052009	https://inspirehep.net/api/literature?q=arxiv%3A2410.05526&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:30Z	ok
+Nachman:2020resampler	publication.bib	arxiv:2007.11586	1	1808519	2007.11586	10.1103/PhysRevD.102.076004	Phys.Rev.D	102	076004	https://inspirehep.net/api/literature?q=arxiv%3A2007.11586&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-31T22:07:41Z	ok
 Nachman:2025staypositive	technote.bib	arxiv:2505.03724	1	2918585	2505.03724	10.1103/yx16-h7n9	Phys.Rev.D	112	096009	https://inspirehep.net/api/literature?q=arxiv%3A2505.03724&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:31Z	ok
 Nieves:2011pp	technote.bib	arxiv:1102.2777	1	889517	1102.2777	10.1103/PhysRevC.83.045501	Phys.Rev.C	83	045501	https://inspirehep.net/api/literature?q=arxiv%3A1102.2777&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:32Z	ok
 NoteRecords2026	technote.bib		0								2026-12-20T08:41:33Z	no-identifier
@@ -107,6 +113,7 @@ PETIntervalDiagnosis2026	technote.bib		0								2026-12-20T08:41:34Z	no-identifi
 Pani:2024mgy	technote.bib	arxiv:2403.13921	1	2770770	2403.13921	10.1051/epjconf/202429611003	EPJ Web Conf.	296	11003	https://inspirehep.net/api/literature?q=arxiv%3A2403.13921&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:34Z	ok
 ParticleDataGroup:2026mpi	publication.bib	"texkeys:""ParticleDataGroup:2026mpi"""	1	3193100		10.1142/s0217751x26300115	Int.J.Mod.Phys.A	41	2630011	https://inspirehep.net/api/literature?q=texkeys%3A%22ParticleDataGroup%3A2026mpi%22&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:35Z	ok
 ReleaseCandidate2026	technote.bib		0								2026-12-20T08:41:36Z	no-identifier
+Richardson:1972	publication.bib		0								2026-12-31T22:07:53Z	no-identifier
 Schmitt:2012kp	technote.bib	arxiv:1205.6201	1	1116261	1205.6201	10.1088/1748-0221/7/10/T10003	JINST	7	T10003	https://inspirehep.net/api/literature?q=arxiv%3A1205.6201&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:36Z	ok
 Song:2023sxb	technote.bib	arxiv:2307.07718	1	2677589	2307.07718					https://inspirehep.net/api/literature?q=arxiv%3A2307.07718&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:37Z	ok
 Stanley:2025functionals	technote.bib	arxiv:2502.02674	0							https://inspirehep.net/api/literature?q=arxiv%3A2502.02674&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:38Z	not-found

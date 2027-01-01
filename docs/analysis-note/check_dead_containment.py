@@ -329,13 +329,20 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #     6.24  -> the live share of the cross section in cell R02, in percent (values_note.tex f-R02, the sixteen-cell table); struck as an old
 #              uncertainty norm in cm^2/nucleon (app_history.tex, \gbdtFiveCVTrace). Only the 6.24 between its neighbors R01 and R03 in the
 #              table, 36.7 and 4.28, is removed.
+# Added 2027-01-01 (the director's yes of that day), verified at the source:
+#     1.65  -> the live median of the interaction-model term of muon-only OmniFold, in percent (values_note.tex mo-med-model, from
+#              muon-only-20261231; 1.6490 in the record), printed in App. A.5's table of that uncertainty by source; struck as an old number
+#              (app_history.tex). pdftotext gives the table column by column, so only the 1.65 between the medians above and below it, 3.72
+#              (flux) and 1.67 (detector), is removed. Table 2 has the same row name with other neighbors.
 CONTEXT_EXEMPT = {
     ("main_note", "0.912"): (r"(?:two-\s*standard-\s*deviation\s+score\s+is|Coverage\s+is\s+[0-9.]+\s+and)\s+0\.912(?!\d|\.\d)",
                              ("values.tex", "records_noteapp_statmethods.tex", "records_noteapp_statmethods.tex"),
                              (r"\newcommand{\covTwoDCTwo}{0.912}",
                               r"the two-standard-deviation score is \covTwoDCTwo{}",
                               r"Coverage is \covTwoDCOne{} and \covTwoDCTwo{}, respectively")),
-    # ("main_note", "1.65") REMOVED 2026-11-26, C_e^infl (V_F, readings #1368): g-tune-pull-R15 is 1.58, so 1.65 no longer prints live
+    ("main_note", "1.65"): (r"(?<=\D3\.72)\s+1\.65(?=\s+1\.67(?!\d))", ("values_note.tex", "appD_reproducibility.tex"),
+                            (r"\@namedef{fv@mo-med-model}{1.65}", r"Interaction model & \fvval{mo-med-model} & \fvval{mo-tr-model} \\")),
+    # An earlier ("main_note", "1.65") REMOVED 2026-11-26, C_e^infl (V_F, readings #1368): g-tune-pull-R15 is 1.58, so 1.65 no longer prints live
     ("main_note", "0.377"): (r"[\u2212-]\s*0\.377(?![\d.%])", "values_fived16.tex", r"\@namedef{fv@prr-rho-ibu200-q3}{-0.377}"),
     # ("main_note", "6.86") REMOVED 2026-11-26, C_e^infl (V_F): the modes figure the note prints no longer shows 6.86%
     ("main_note", "3.066"): (r"integrated\s+cross\s+sections\s+differ\s+by\s+0\.9%\s+\(3\.066\s*\u00d7\s*10\s*[\u2212-]\s*38(?!\d)|\(3\.066\s*\u00d7\s*10\s*[\u2212-]\s*38\s+against\s+3\.039(?!\d)", ("values_note.tex", "sec5_xsec.tex"),
@@ -348,7 +355,8 @@ CONTEXT_MACRO = {("main_note", "0.912"): "covTwoDCTwo"}
 # How an exempt context renders when its source is not the printed text (a figure's sidecar), for the tests.
 CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912",
                     ("main_note", "3.066"): "differ by 0.9% (3.066 \u00d7 10\u221238\nagainst 3.039 \u00d7 10\u221238 cm2 per nucleon)",
-                    ("main_note", "6.24"): "32.7\n36.7\n6.24\n4.28\n49.0"}
+                    ("main_note", "6.24"): "32.7\n36.7\n6.24\n4.28\n49.0",
+                    ("main_note", "1.65"): "Run-period differences\n\n3.72\n1.65\n1.67\n3.05\n1.40"}
 
 
 def exempt_text(driver: str, text: str) -> str:

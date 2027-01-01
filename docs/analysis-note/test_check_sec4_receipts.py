@@ -52,20 +52,17 @@ ALSO_FAILS: dict[str, set[str]] = {}  # perturbed label -> other rows that read 
     ("records_r11_trim.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
      "negative-weight residual, other (E_avail, W) cells (VL151)"),
     # Version 2 (2026-12-23; Sec. 4.4 since 2026-12-28): the note prints the 139.57 MeV value, and VL149's row reads the records' copy
-    ("sec4_closure.tex", r"the result is $3.6\%$ to $4.0\%$ low", r"the result is $3.6\%$ to $4.2\%$ low",
+    ("sec4_closure.tex", r"leaves the result $3.6\%$ to $4.0\%$ low", r"leaves the result $3.6\%$ to $4.2\%$ low",
      "Sec. 4.4 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)"),
     ("records_r11_trim.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
     # Version 2 (2026-12-23): Sec. 5.1's comparison over an assumed correlation and Sec. 5.2's definition ratio
-    ("appD_reproducibility.tex", r"from $0.560$ and from $0.608$, and", r"from $0.560$ and from $0.609$, and",
-     "S5R-P12 App. A.4: the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
-     "ours, in both models and in model B alone (rho-scan placement.tsv, cutoff 1e-15)"),
-    ("appD_reproducibility.tex", r"they do for $\rho$ from $0.608$ to 1.", r"they do for $\rho$ from $0.609$ to 1.",
-     "S5R-P13 App. A.4: the rho from which all three conversions put the shapes above the limit in either model, and the lowest from which "
-     "the model matters (rho-scan placement.tsv, cutoff 1e-15)"),
-    ("sec5_xsec.tex", r"ours gives $0.15\%$ more in the second", r"ours gives $0.16\%$ more in the second",
-     "S5R-31 Sec. 5.2: the two definitions of E_avail give the same prior population in the first cell and 0.15% more in the second, "
-     "unchanged by Eq. (1)'s open choices (defratio.json v2/asc)"),
+    ("records_r20_sec1to6_202701.tex", r"from $0.433$ and from $0.531$, and", r"from $0.433$ and from $0.532$, and",
+     "S5R-P12 records r20 (until 31 December 2026 in App. A.5): the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at ours, in both models and in model B alone (rho-scan placement.tsv, cutoff 1e-15)"),
+    ("records_r20_sec1to6_202701.tex", r"they do for $\rho$ from $0.531$ to 1.", r"they do for $\rho$ from $0.532$ to 1.",
+     'S5R-P13 records r20 (until 31 December 2026 in App. A.5): the rho from which all three conversions put the shapes above the limit in either model, and the lowest from which the model matters (rho-scan placement.tsv, cutoff 1e-15)'),
+    ("sec5_xsec.tex", r"changes these bins by at most $0.15\%$.", r"changes these bins by at most $0.16\%$.",
+     "S5R-31 Sec. 5.2: the two analyses define true E_avail differently (ASC-3's record), which gives the same prior population in the first cell and 0.15% more in the second (defratio.json v2/asc)"),
 ])
 @needs_receipts
 def test_a_wrong_printed_value_fails(name, old, new, label):
@@ -90,19 +87,19 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
         "only the perturbed value's check fails"
 
 
-# The value these tests remove: Sec. 4.4's purity bias, "With purity subtraction, the result is $3.6\%$ to $4.0\%$ low"
+# The value these tests remove: Sec. 4.4's purity bias, "purity subtraction leaves the result $3.6\%$ to $4.0\%$ low"
 # (in Sec. 3.2 until 2026-12-28; VL149's until 2026-12-23, when Sec. 3.2 moved to 139.57 MeV). Until 2026-12-22
 # it was the treatments-on-data value (VL152), whose sentence and row left with the 139.57 MeV text.
 NOTE = "sec4_closure.tex"
 LABEL = "Sec. 4.4 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)"
-PHRASE = r"purity\s+subtraction,\s+the\s+result\s+is"  # the printed phrase before it, across any line wrap
+PHRASE = r"purity\s+subtraction\s+leaves\s+the\s+result"  # the printed phrase before it, across any line wrap
 
 
 @needs_receipts
 def test_a_missing_value_fails():
     src = chk.load()
     # The phrase may wrap across a source line (it does since register round r12), so match any whitespace.
-    src[NOTE] = re.sub(PHRASE + r"\s+\$3\.6\\%\$", "purity subtraction, the result is a little", src[NOTE])
+    src[NOTE] = re.sub(PHRASE + r"\s+\$3\.6\\%\$", "purity subtraction leaves the result a little", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
     assert rows[LABEL] is False
 
@@ -112,7 +109,7 @@ def test_a_value_kept_only_in_a_latex_comment_is_not_found():
     src = chk.load()
     anchored = PHRASE + r"(?=\s+\$3\.6\\%\$)"
     assert len(re.findall(anchored, src[NOTE])) == 1
-    src[NOTE] = re.sub(anchored, "\n% purity subtraction, the result is", src[NOTE])
+    src[NOTE] = re.sub(anchored, "\n% purity subtraction leaves the result", src[NOTE])
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
     assert rows[LABEL] is False
 
@@ -126,6 +123,7 @@ def _run_copy(rel: str) -> subprocess.CompletedProcess:
         dest = Path(tmp) / rel
         dest.mkdir(parents=True)
         shutil.copy(HERE / "check_sec4_receipts.py", dest)
+        shutil.copy(HERE / "coverage139_rows.py", dest)
         return subprocess.run([sys.executable, "check_sec4_receipts.py"], cwd=dest, capture_output=True, text=True)
 
 
@@ -143,7 +141,7 @@ def test_a_standalone_layout_skips():
 def test_the_self_test_fails_cleanly_when_a_printed_value_is_missing(monkeypatch, capsys):
     """Review cycle 2: it crashed (AttributeError) on a missing value; it must report it and fail."""
     original = chk.load()
-    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$3\.6\\%\$)", "purity subtraction, the result is roughly", original[NOTE])
+    original[NOTE] = re.sub(PHRASE + r"(?=\s+\$3\.6\\%\$)", "purity subtraction leaves the result roughly", original[NOTE])
     monkeypatch.setattr(chk, "load", lambda: dict(original))
     assert chk.self_test() == 1
     assert f"NOT FOUND   {LABEL}" in capsys.readouterr().out

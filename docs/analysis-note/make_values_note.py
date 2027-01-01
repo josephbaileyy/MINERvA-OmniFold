@@ -28,26 +28,31 @@ if str(NOTE) not in sys.path:
 import make_values_projection as mvp  # noqa: E402
 
 OUT = NOTE / "values_note.tex"
-V2 = "docs/orchestration/state/v2-5d-20261222/"
+V2 = "docs/orchestration/state/v2-5d-own-weights-20261227/"
+MUON = "docs/orchestration/state/v2-20261130/muon-only-20261231/"
 PINS = {
-    "dp": (V2 + "fd/with-vf/data-product/fd_data_product_vf.json", "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"),
-    "g": (V2 + "fd/with-vf/readout/vf-with-E/fd_g_readout.json", "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74"),
+    "dp": (V2 + "fd/with-vf/data-product/fd_data_product_vf.json", "a72401959aec3d5e81586671235e4acb650c6cc29ab48d624895a2cadd4b690e"),
+    "g": (V2 + "fd/with-vf/readout/vf-with-E/fd_g_readout.json", "1a112f8ce61816ad95de113c9d62fe2afcceb41a5fa5723396db978b8c69f6e6"),
     # the same readout with NuWro run directly on hydrocarbon (Joseph, 2026-12-23); only NuWro is taken from it
-    "gnuwro": (V2 + "fd/nuwro-ch-20261223/fd_g_readout.json", "1cc374c64b601f7132002cef2137b853d1a25b67c746ad835be720c165d5b9d8"),
-    "s1": (V2 + "s1/readout/s1_assembly.json", "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"),
+    "gnuwro": (V2 + "fd/nuwro-ch-20261223/fd_g_readout.json", "1fe1594e796e73a64367b05ef59d519eb961b22cb8434a51c0f1d7c8d768aec1"),
+    "s1": (V2 + "s1/readout/s1_assembly.json", "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870"),
     # the 135 MeV data product: only to see that the sixteen cells and their boxes are the same
     "dp135": ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json",
               "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8"),
     # the sixteen cells with the prior and with the q3 tilt as the truth, at 139.57 MeV (GRADE-PRIOR-TILT)
-    "tilt": ("docs/orchestration/state/v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json",
-             "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
+    "tilt": ("docs/orchestration/state/v2-20261130/model-bias-cover-20261224/new-covariance-20261228/tilt.json.txt",
+             "b77c12af943c2eacca29f9c7bf260b0a821d856410a3a21571a7ecb2452aeaf9"),
+    # the four muon results compared two at a time (Table tab:muon-pairs)
+    "pairs": (MUON + "pairs-new.json.txt", "505a80f5416f797f4d47074c982a082aa22c2e8f8b2eaf49edc1c0891f1a98a7"),
+    # muon-only OmniFold at 139.57 MeV: its uncertainty by source, its two covariances, and its distance from Ref. [7]
+    "muon": (MUON + "numbers.json.txt", "00f292fddfe6c346fb62f98383ce913428753c96454ec140a978ba73f31961c7"),
 }
 CELLS = [f"R{k:02d}" for k in range(16)]
 TOTAL = mvp.REPORTED[0]
 # names the note may still print from the older values files, and why: \fvval names as they are, the others as the note writes them
 KEPT = {
     r"box-R\d\d-(pt|pz|eavail|q3|W)": "the cells' boundaries: the same in both versions (compared below)",
-    r"h2-(edges-(W|eavail|q3)|mid-(pt|pz)|nboxes|nmerge|nsupported|lowstab-(cells|max|min)|stab-rest-(max|min))":
+    r"h2-(edges-(W|eavail|q3)|mid-(pt|pz|eavail|q3|W)|nboxes|nmerge|nsupported|lowstab-(cells|max|min)|stab-rest-(max|min))":
         "how the cells were made, on the 135 MeV simulation: the cells did not change",
     r"cmodel-gibuu-enu|f1-tune-(ar23|g18)": "names and range of generator samples",
     r"c2c1-(der|dibu)": "the separate 2D result and the binned unfolding: neither uses E_avail",
@@ -56,7 +61,6 @@ KEPT = {
     r"ll5d-(njoint-(max|min)|ntoys)|prr-rho-e-(gibuu|q3)|trig-[pz]": "tests on the 135 MeV version, which the text names, and their criteria",
     r"\\lrval\{(cov2d-ntoys|ibumse-(mse|sd)-pct|q-ncells)\}": "the separate 2D result, its tests and its bins: these do not use E_avail",
     r"\\jt(Alpha|Ncells|NcellsGiBUU|Ntests)": "the coarse-grid generator tests, on the 135 MeV version, which the text names",
-    r"\\nw(Stat|Syst)Ratio": "the refined weights' effect on the separate 2D result's covariance",
     r"\\sigTwoDpaper|\\uqPaper(Integral)?|\\tuneVoneTot": "the published measurement and its prediction",
 }
 READERS = {"fvval", "lrval", "fpeval"}                                   # these print a value by its name, or compute with one
@@ -106,12 +110,34 @@ def closure(d: dict) -> dict:
     return {"tilt139-max-pct": f"{100 * abs(t['tilt']['cells'][top]['mean']):.1f}", "tilt139-max-z": f"{abs(z['tilt', 'with']['z'][top]):.1f}"}
 
 
+def pairs(d: dict) -> dict:
+    """Table tab:muon-pairs, with the scaling: the median and integral differences in percent, and the bins beyond once and twice our uncertainty."""
+    assert d["schema"] == "muon-pairs/1" and len(d["with the scaling"]) == 6, "not the six pairs"
+    v = {}
+    for name, x in d["with the scaling"].items():
+        v[f"pair-{name}-med"], v[f"pair-{name}-int"] = f"{x['median_pct']:.1f}", f"{abs(x['integral_pct']):.1f}"
+        v[f"pair-{name}-n1"], v[f"pair-{name}-n2"] = map(str, x["beyond_ours"])
+    return v
+
+
+def muon(d: dict) -> dict:
+    """Sec. 5.1 and App. A.5: the values mo-* of muon-only OmniFold, as its record prints them. Those of the table by source are rounded here again."""
+    assert d["schema"].startswith("muon-only") and len(d["budget"]) == 11, "not the record of the muon-only result"
+    v = d["macros"]
+    assert all(re.fullmatch(r"mo-[a-z0-9-]+", k) and re.fullmatch(r"[0-9]+\.[0-9]+", x) for k, x in v.items()), "not only numbers under the names mo-*"
+    again = {f"mo-med-{k}": f"{x['median_percent']:.2f}" for k, x in d["budget"].items()}
+    again.update({f"mo-tr-{k}": f"{x['square_root_trace_1e-39']:.3f}" for k, x in d["budget"].items()})
+    again["mo-dist-pub"] = f"{d['comparisons']['to_minerva']['new']['distance_per_bin']:.2f}"
+    assert len(again) == 23 and all(v.get(k) == x for k, x in again.items()), "a printed value is not the record's"
+    return dict(v)
+
+
 def note_values(root: Path = ROOT, pins: dict | None = None, projection: dict | None = None) -> dict:
     d = load(root, PINS if pins is None else pins)
     v = cells(d["dp"], d["dp135"])
     more = mvp.from_committed(root, d["dp"], d["g"], d["s1"], v, projection)
     assert more, "no projected readout is pinned"
-    return {**v, **more, **closure(d["tilt"])}
+    return {**v, **more, **closure(d["tilt"]), **pairs(d["pairs"]), **muon(d["muon"])}
 
 
 def render(v: dict) -> str:
@@ -202,13 +228,30 @@ def self_test() -> int:
         plant(bad)
         refused(what, lambda: closure(bad))
 
+    six = {"schema": "muon-pairs/1", "with the scaling": {k: {"median_pct": 1.26, "integral_pct": -0.14, "beyond_ours": [11, 2]} for k in ("a-b", "a-c", "a-d", "b-c", "b-d", "c-d")}}
+    say([pairs(six)[f"pair-a-b-{k}"] for k in ("med", "int", "n1", "n2")] == ["1.3", "0.1", "11", "2"], "a pair: rounded, the integral difference without its sign")
+    refused("five pairs", lambda: pairs({**six, "with the scaling": dict(list(six["with the scaling"].items())[1:])}))
+
+    def made_up_muon() -> dict:
+        by = {k: {"median_percent": 1.234 + i, "square_root_trace_1e-39": 0.5678 + i} for i, k in enumerate("abcdefghijk")}
+        return {"schema": "muon-only-made-up/1", "budget": by, "comparisons": {"to_minerva": {"new": {"distance_per_bin": 2.126}}},
+                "macros": {**{f"mo-med-{k}": f"{x['median_percent']:.2f}" for k, x in by.items()}, **{f"mo-tr-{k}": f"{x['square_root_trace_1e-39']:.3f}" for k, x in by.items()},
+                           "mo-dist-pub": "2.13"}}
+
+    say(muon(made_up_muon())["mo-med-b"] == "2.23" and len(muon(made_up_muon())) == 23, "the muon-only values: as the record prints them")
+    for what, plant in (("another median than the record's", lambda x: x["macros"].update({"mo-med-c": "3.24"})), ("another distance", lambda x: x["macros"].update({"mo-dist-pub": "2.12"})),
+                        ("a source left out", lambda x: x["budget"].pop("k")), ("another name among the values", lambda x: x["macros"].update({"pair-a": "1.0"}))):
+        bad = made_up_muon()
+        plant(bad)
+        refused(what, lambda: muon(bad))
+
     with tempfile.TemporaryDirectory() as folder:
         def put(name: str, doc: dict) -> tuple[str, str]:
             raw = json.dumps(doc).encode()
             (Path(folder) / name).write_bytes(raw)
             return name, hashlib.sha256(raw).hexdigest()
         dp, g, s1 = made_up()
-        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure())}
+        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure()), "pairs": put("pairs.json", six), "muon": put("muon.json", made_up_muon())}
         g["inputs_sha256"] = {"s1_json": pins["s1"][1]}
         carbon = json.loads(json.dumps(g))                                # NuWro is a carbon prediction there, and lies above the data
         carbon["predictions"][3].update(label="NuWro 21.09; C12 target; no correction to CH applied; analysis definitions", g=[1.5 * x for x in dp["f"]])

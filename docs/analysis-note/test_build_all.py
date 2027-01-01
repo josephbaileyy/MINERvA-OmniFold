@@ -828,7 +828,9 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
                       "values_fived16.tex": "\\@namedef{fv@prr-rho-ibu200-q3}{-0.377}\n"
                                             "\\@namedef{fv@ibusd-k10-sig}{3.066}\n",
                       # 2026-12-24: the 3.066 entry (vp-int, a new context) and the 6.24 entry (f-R02)
-                      "values_note.tex": "\\@namedef{fv@vp-int}{3.066\\times10^{-38}}\n\\@namedef{fv@f-R02}{6.24}\n",
+                      "values_note.tex": "\\@namedef{fv@vp-int}{3.066\\times10^{-38}}\n\\@namedef{fv@f-R02}{6.24}\n\\@namedef{fv@mo-med-model}{1.65}\n",
+                      # 2027-01-01: the 1.65 entry (mo-med-model, a new context) needs its table row too
+                      "appD_reproducibility.tex": "Interaction model & \\fvval{mo-med-model} & \\fvval{mo-tr-model} \\\\\n",
                       "sec5_xsec.tex": "($\\fvval{vp-int}$ against $\\num{\\sigTwoDpaper}\\,\\mathrm{cm}^2$ per nucleon)\n"}
     # 2026-11-26: the 6.86 entry and its figure-sidecar source are retired (the V_F modes figure prints no 6.86%)
     BODY_FILES = {"main_records": "app_history", "pet_note": "app_history_pet", "main_note": "body_main_note",
@@ -1313,6 +1315,18 @@ class ContextExemptLiteralTest(unittest.TestCase):
                 self.assertTrue(hit(value, text))
         for value, text in (("3.066", total), ("6.24", cell)):
             self.assertTrue(hit(value, text, "main_primer"))
+
+    def test_the_muon_only_interaction_term_passes_and_the_struck_number_does_not(self):
+        """2027-01-01: 1.65 passes only between its neighbors in App. A.5's table; in Table 2's row of the same name, in running text and
+        as a cross section it is a hit."""
+        cell = self.mod.CONTEXT_RENDERED[("main_note", "1.65")]
+        hit = lambda text, build="main_note": self.mod.outward_hit("1.65", self.mod.exempt_text(build, text))
+        self.assertFalse(hit(cell))
+        for text in ("Scaling\nCombined\n\n3.77\n1.65\n1.68\n2.60", "Interaction model 1.65 0.502", "a pull of 1.65 in that region",
+                     "1.65 \u00d7 10\u221238 cm2 per nucleon", cell + "\n1.65", "3.77\n1.65\n1.67", "3.72\n1.65\n1.68", "13.72\n1.65\n1.675"):
+            with self.subTest(text=text):
+                self.assertTrue(hit(text))
+        self.assertTrue(hit(cell, "main_primer"))
 
     def test_the_literal_elsewhere_in_that_build_is_still_a_hit(self):
         # 3.066 (DECISION-20261119g): the exemption is retired (IBUSD-PE, 2026-11-28), so its old context is a hit again

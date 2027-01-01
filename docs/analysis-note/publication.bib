@@ -46,7 +46,7 @@
 % checked: arXiv abstract page, 2026-10-06
 
 @misc{NOvA:2026inc3d,
-  author        = {Acero, M. A. and others},
+  author        = {Abubakar, S. and others},
   collaboration = {NOvA},
   title         = {{First inclusive triple-differential measurement of the
                    muon-antineutrino charged-current cross section using the NOvA Near Detector}},
@@ -220,7 +220,7 @@
 % Paper-side copy of technote.bib Nachman:2025staypositive as a misc entry: apsrev4-2 aborts on an article entry with no
 % journal. Added 2026-10-11 (article writing pass); merge with the technote entry when the bib files are deduplicated.
 @misc{StayPositive2025,
-  author        = {Nachman, Benjamin and Noll, Jesse},
+  author        = {Nachman, Benjamin and Noll, Dennis},
   title         = {{Stay Positive: Neural Refinement of Sample Weights}},
   year          = {2025},
   eprint        = {2505.03724},
@@ -240,12 +240,6 @@
     year = "2026"
 }
 
-@online{NEUT:quickstart,
-  author = {{NEUT developers}},
-  title = {{NEUT Quickstart}},
-  url = {https://github.com/neut-devel/neut-quickstart},
-  urldate = {2026-12-15},
-}
 
 @online{MINERvA:fluxTableME,
   author = {{MINERvA Collaboration}},
@@ -264,6 +258,12 @@
   doi = {10.25560/114542},
 }
 
+@misc{MINERvA:EAvailableTrue,
+  author = {{MINERvA Collaboration}},
+  title = {{MAT-MINERvA}: True available energy in {GetEAvailableTrue}},
+  howpublished = {\href{https://github.com/MinervaExpt/MAT-MINERvA/blob/1b94063fe143b26a30d18183aa55fa1bb042ae6b/calculators/CCQE3DFitFunctions.h\#L34-L50}{CCQE3DFitFunctions.h, lines 34--50}},
+}
+
 @misc{MINERvA:NewEavail,
   author = {{MINERvA Collaboration}},
   title = {{MAT-MINERvA}: Available energy reconstruction in {NewEavail}},
@@ -277,4 +277,59 @@
   year         = {2021},
   note         = {FERMILAB-MASTERS-2021-05},
   url          = {https://www.osti.gov/biblio/1836229}
+}
+
+@article{Richardson:1972,
+  author  = {Richardson, William Hadley},
+  title   = {{Bayesian-Based Iterative Method of Image Restoration}},
+  journal = {J. Opt. Soc. Am.},
+  volume  = {62},
+  pages   = {55},
+  year    = {1972},
+  doi     = {10.1364/JOSA.62.000055},
+}
+
+@article{Lucy:1974,
+  author  = {Lucy, L. B.},
+  title   = {{An iterative technique for the rectification of observed distributions}},
+  journal = {Astron. J.},
+  volume  = {79},
+  pages   = {745},
+  year    = {1974},
+  doi     = {10.1086/111605},
+}
+
+@article{Nachman:2020resampler,
+  author        = {Nachman, Benjamin and Thaler, Jesse},
+  title         = {{A Neural Resampler for Monte Carlo Reweighting with Preserved Uncertainties}},
+  journal       = {Phys. Rev. D},
+  volume        = {102},
+  pages         = {076004},
+  year          = {2020},
+  doi           = {10.1103/PhysRevD.102.076004},
+  eprint        = {2007.11586},
+  archivePrefix = {arXiv},
+  primaryClass  = {hep-ph},
+}
+
+@misc{Cudd:2026reweighting,
+  author        = {Cudd, Andrew and Huang, Roger G. and Nachman, Benjamin and Mikuni, Vinicius and Wilkinson, Callum},
+  title         = {{A Transformer-based Method for Neutrino Event Generator Reweighting}},
+  year          = {2026},
+  eprint        = {2611.28199},
+  archivePrefix = {arXiv},
+  primaryClass  = {physics.data-an},
+}
+
+@misc{MINERvA:TrueW,
+  author = {{MINERvA Collaboration}},
+  title = {{MINERvA-101-Cross-Section}: true hadronic mass in {GetTrueExperimentersW}},
+  howpublished = {\href{https://github.com/MinervaExpt/MINERvA-101-Cross-Section/blob/48a52760b191b657a21b97faaa394d77767b16d1/event/CVUniverse.h}{CVUniverse.h, commit 48a5276}},
+}
+
+@online{NEUT:quickstart,
+  author = {{NEUT developers}},
+  title = {{NEUT Quickstart}},
+  url = {https://github.com/neut-devel/neut-quickstart},
+  urldate = {2026-12-15},
 }
