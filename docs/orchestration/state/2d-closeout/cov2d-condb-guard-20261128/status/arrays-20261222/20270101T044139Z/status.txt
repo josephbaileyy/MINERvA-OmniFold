@@ -1,0 +1,80 @@
+local start 2027-01-01T04:41:53Z token=ACK-COV2D-STATUS-20270101T044139Z ids=64296362 qos=9
+status host=login04 utc=2027-01-01T04:42:01Z ids=64296362 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64296362_0|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-31T19:57:17|2026-12-31T20:13:32|Unknown|00:28:29|03:00:00|JobHeldUser
+64296362_1|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-31T19:57:17|2026-12-31T20:16:36|Unknown|00:25:25|03:00:00|JobHeldUser
+64296362_2|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-31T19:57:17|2026-12-31T20:33:09|Unknown|00:08:52|03:00:00|JobHeldUser
+64296362_3|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-31T19:57:17|2026-12-31T20:35:07|Unknown|00:06:54|03:00:00|JobHeldUser
+64296362_4|ll5d139_why_a|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-31T19:57:17|Unknown|Unknown|00:00:00|03:00:00|JobHeldUser
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+64296362_4|ll5d139_why_a|regular_milan_ss11|regular_1|PENDING|None|2026-12-31T20:42:01|0:00|3:00:00
+64296362_2|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|None|2026-12-31T20:33:09|8:52|3:00:00
+64296362_3|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|None|2026-12-31T20:35:07|6:54|3:00:00
+64296362_1|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|None|2026-12-31T20:16:36|25:25|3:00:00
+64296362_0|ll5d139_why_a|regular_milan_ss11|regular_1|RUNNING|None|2026-12-31T20:13:32|28:29|3:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+64296362_4|ll5d139_why_a|PENDING|None|2026-12-31T20:42:01
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.90K |       1.00M |          27.3% |
+|    pscratch |   18.09TiB |    20.00TiB |          90.4% |      8.96M |      10.00M |          89.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64296362_0|RUNNING|0:0|0:0|2026-12-31T20:13:32|Unknown|00:28:29|nid006234|487802M|
+step 64296362_0.batch|RUNNING|0:0||2026-12-31T20:13:32|Unknown|00:28:29|nid006234||
+step 64296362_0.extern|RUNNING|0:0||2026-12-31T20:13:32|Unknown|00:28:29|nid006234||
+step 64296362_0.0|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.1|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.2|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.3|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.4|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.5|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.6|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_0.7|RUNNING|0:0||2026-12-31T20:13:47|Unknown|00:28:14|nid006234||
+step 64296362_1|RUNNING|0:0|0:0|2026-12-31T20:16:36|Unknown|00:25:25|nid005940|487802M|
+step 64296362_1.batch|RUNNING|0:0||2026-12-31T20:16:36|Unknown|00:25:25|nid005940||
+step 64296362_1.extern|RUNNING|0:0||2026-12-31T20:16:36|Unknown|00:25:25|nid005940||
+step 64296362_1.0|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.1|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.2|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.3|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.4|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.5|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.6|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_1.7|RUNNING|0:0||2026-12-31T20:16:52|Unknown|00:25:09|nid005940||
+step 64296362_2|RUNNING|0:0|0:0|2026-12-31T20:33:09|Unknown|00:08:52|nid006833|487802M|
+step 64296362_2.batch|RUNNING|0:0||2026-12-31T20:33:09|Unknown|00:08:52|nid006833||
+step 64296362_2.extern|RUNNING|0:0||2026-12-31T20:33:09|Unknown|00:08:52|nid006833||
+step 64296362_2.0|RUNNING|0:0||2026-12-31T20:33:22|Unknown|00:08:39|nid006833||
+step 64296362_2.1|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_2.2|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_2.3|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_2.4|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_2.5|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_2.6|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_2.7|RUNNING|0:0||2026-12-31T20:33:23|Unknown|00:08:38|nid006833||
+step 64296362_3|RUNNING|0:0|0:0|2026-12-31T20:35:07|Unknown|00:06:54|nid004467|487802M|
+step 64296362_3.batch|RUNNING|0:0||2026-12-31T20:35:07|Unknown|00:06:54|nid004467||
+step 64296362_3.extern|RUNNING|0:0||2026-12-31T20:35:07|Unknown|00:06:54|nid004467||
+step 64296362_3.0|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.1|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.2|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.3|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.4|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.5|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.6|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_3.7|RUNNING|0:0||2026-12-31T20:35:21|Unknown|00:06:40|nid004467||
+step 64296362_4|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+== rc 0
+== end
+connect rc 0; local end 2027-01-01T04:42:02Z
