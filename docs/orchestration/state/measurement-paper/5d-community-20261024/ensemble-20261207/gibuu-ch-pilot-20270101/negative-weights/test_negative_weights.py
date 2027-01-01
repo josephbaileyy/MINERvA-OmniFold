@@ -5,6 +5,7 @@
 """
 import functools
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 import numpy as np
 
@@ -24,6 +26,10 @@ import test_connector                                                   # noqa: 
 
 END = build.END
 PUT = re.compile(rf"^put (\S+) ([0-9a-f]{{64}}) <<'{END}'\n(.*?)^{END}\n", re.M | re.S)
+SEEDS = (202611011, 202611012, 202611013, 202611014, 202611015)
+MIXED = (1.5*.93956536+.938272013)/2.5
+EDGES = ([0, .07, .15, .25, .33, .4, .47, .55, .7, .85, 1, 1.25, 1.5, 2.5, 4.5], [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 40, 60],
+         [0, .1, .2, .4, .8, 1.5, 3, 100], [0, .2, .4, .6, .8, 1.2, 2, 100], [0, 1.1, 1.4, 1.8, 2.2, 3, 100])
 DECEMBER = r'''
 import sys
 from unittest import mock
@@ -69,14 +75,16 @@ def events(seed, n, hydrogen=False, negative=.1):
               channel, enu]
         rows.append(mu)
         rows.append([1, i+1, 1, 1, 0, 0, 0, 0, .93, 0, 0, 0, 0, channel, enu])
-        pions = 0
+        pions, seen = 0, 0.
         for pid, ch, m in ((1, 1, .93827), (1, 0, .9396), (101, 1, .138), (101, -1, .138), (101, 0, .138), (1, 1, .93827)):
             if r.random() < .8:
                 q = r.uniform(0, .6, 3)
                 rows.append([1, i+1, pid, ch, w, 1, 2, 3, np.sqrt(m*m+q@q), *q, 2001001, channel, enu])
                 pions += pid == 101 and ch != 0
+                e = float("%.6E" % rows[-1][8])
+                seen += {(1, 1): e-.93827, (1, 0): 0, (101, 0): e}.get((pid, ch), e-.13957)
         if w < 0:
-            neg.append((mu, pions))
+            neg.append((mu, pions, seen))
     text = "# header\n" + "".join("%7d%7d%7d%3d " % tuple(x[:4]) + "".join("%14.6E" % v for v in x[4:12]) + "%12d%4d%14.6E\n" % tuple(x[12:])
                                   for x in rows)
     return text, neg
@@ -122,7 +130,7 @@ class World:
         neg = sum(len(x) for _, x in self.neg)
         first = next(x for name, x in self.neg if name.endswith("/task1/FinalEvents.dat"))
         self.record = dict(ON_RECORD=dict(events=total, positive=total-neg, hydrogen=80*n),
-                           FIRST_FILE=dict(events=len(first), sum=float(np.sum([float("%.6E" % m[4]) for m, _ in first]))))
+                           FIRST_FILE=dict(events=len(first), sum=float(np.sum([float("%.6E" % m[4]) for m, *_ in first]))))
         self.now = self.december("0.13957")
         self.as_now = {k: [sha(a.tobytes()) for a in v] for k, v in self.now.items()}
         self.now135 = self.december("0.135")["gen"]
@@ -192,6 +200,56 @@ class World:
         return r, d
 
 
+    def own(self):
+        """The negative events' cells in the nine variants, from the invented events alone: {variant: {cell: [x, v, n]}}."""
+        ev = [e for name in self.order for e in dict(self.neg)[name]]
+        m = np.array([[float("%.6E" % x) for x in e[0]] for e in ev])
+        weight, emu, p, enu, seen = m[:, 4], m[:, 8], m[:, 9:12], m[:, 14], np.array([e[2] for e in ev])
+        flux = np.loadtxt(self.at(next(x for x in self.names if x.endswith("MEflux.dat"))))
+        with np.load(self.at(next(x for x in self.names if x.endswith("phi_t.npz")))) as z:
+            phi, total = z["phi_t_density"], float(z["Phi_t"])
+        weight = weight*phi[(enu/.5).astype(int)]/total/(flux[(enu/.05).astype(int), 1]/(.05*flux[:, 1].sum()))/80*1e-38
+        q3 = np.sqrt(p[:, 0]**2+p[:, 1]**2+(enu-p[:, 2])**2)
+        pools = [np.load(self.at(next(x for x in self.names if f"pool_b{b}" in x))) for b in range(6)]
+        out = {}
+        for name, seed, mass in [("gen", None, 0), ("wonly", None, MIXED), ("axisonly", SEEDS[0], 0), ("ana_mn", SEEDS[0], .93956536),
+                                 *((f"ana_s{s}", s, MIXED) for s in SEEDS)]:
+            q = p.copy()
+            if seed:                                                    # turn the z axis onto a direction drawn from the pool
+                u = np.random.default_rng(np.random.SeedSequence([seed, zlib.crc32(b"gibuu_C12_negative:main")])).random(len(ev))
+                for i, e in enumerate(enu):
+                    pool = pools[int(np.searchsorted([3, 5, 8, 15, 30], e, "right"))]
+                    c = np.cumsum(pool[:, 3])
+                    nx, ny, nz = pool[np.count_nonzero(c/c[-1] <= u[i]), :3]
+                    k = np.array([[0, 0, nx], [0, 0, ny], [-nx, -ny, 0]])
+                    q[i] = (np.eye(3)+k+k@k/(1+nz))@p[i]
+            pt, pz = np.hypot(q[:, 0], q[:, 1]), q[:, 2]
+            cos = pz/(np.sqrt((q**2).sum(1)) if mass else np.sqrt(emu**2-.105658**2))
+            M = mass or .939565
+            w2 = M*M+2*(enu-emu)*M-2*enu*emu*(1-np.minimum(cos, 1))
+            ok = (pt <= 4.5) & (pz >= 1.5) & (pz <= 60) & (np.arctan2(pt, pz) < np.deg2rad(20)) & ((w2 >= 0) | (mass == 0))
+            cells = out[name] = {}
+            for row, wt in zip(np.column_stack([pt, pz, seen, q3, np.sqrt(np.maximum(w2, 0))])[ok], weight[ok]):
+                k = [int(np.searchsorted(e, x, "right"))-1 for e, x in zip(EDGES, row)]
+                if all(0 <= a < len(e)-1 for a, e in zip(k, EDGES)):
+                    v = np.prod([e[a+1]-e[a] for a, e in zip(k, EDGES)])
+                    c = cells.setdefault(int(np.ravel_multi_index(k, [len(e)-1 for e in EDGES])), [0, 0, 0])
+                    c[0] += wt/v
+                    c[1] += (wt/v)**2
+                    c[2] += 1
+        return out
+
+    def differing(self, d):
+        """The variants in which the step's negative part isn't the own calculation's."""
+        bad = []
+        for name, cells in self.own().items():
+            g, k = d["negative"][name], sorted(cells)
+            if g["cell"] != k or g["events"] != [cells[c][2] for c in k] or not all(
+                    np.allclose(g[key], [cells[c][i] for c in k], rtol=1e-9, atol=0) for i, key in enumerate(("xsec", "sumw2"))):
+                bad.append(name)
+        return bad
+
+
 @functools.lru_cache(None)
 def world():
     d = tempfile.mkdtemp()
@@ -223,7 +281,7 @@ class Reading(unittest.TestCase):
         self.assertEqual(len(d["negative"]), 9)
         self.assertEqual(d["hydrogen"], dict(files=80, muon_rows=2400, weight_zero=0, weight_negative=0))
         # the printed entries are the invented negative events, in the order of the files
-        want = [(i, m, k) for i, name in enumerate(w.order) for m, k in dict(w.neg)[name]]
+        want = [(i, m, k) for i, name in enumerate(w.order) for m, k, _ in dict(w.neg)[name]]
         self.assertEqual(len(d["entries"]), len(want))
         self.assertEqual(d["entry_columns"], ["file", "px", "py", "pz", "emu", "enu", "w", "eavail", "q3", "eavail_135"])
         for got, (i, m, k) in zip(d["entries"], want):
@@ -239,27 +297,20 @@ class Reading(unittest.TestCase):
         self.assertGreater(np.count_nonzero(place[0] != place[1]), 0)
         self.assertNotEqual(n["cell"], d["negative"]["gen"]["cell"])
         self.assertLessEqual(abs(sum(n["events"])-sum(d["negative"]["gen"]["events"])), 5)
-        # the cells, by an own calculation from the printed entries: muon bins only, generator definitions
-        flux = np.loadtxt(w.at(next(x for x in w.names if x.endswith("MEflux.dat"))))
-        with np.load(w.at(next(x for x in w.names if x.endswith("phi_t.npz")))) as z:
-            phi, edges, total = z["phi_t_density"], z["edges"], float(z["Phi_t"])
-        PT = [0, .07, .15, .25, .33, .4, .47, .55, .7, .85, 1, 1.25, 1.5, 2.5, 4.5]
-        PZ = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 40, 60]
-        high = [[0, .1, .2, .4, .8, 1.5, 3, 100], [0, .2, .4, .6, .8, 1.2, 2, 100], [0, 1.1, 1.4, 1.8, 2.2, 3, 100]]
-        width = np.multiply.outer(np.multiply.outer(np.diff(high[0]), np.diff(high[1])), np.diff(high[2])).reshape(-1)
-        mine, seen = np.zeros((14, 16)), np.zeros((14, 16))
-        for _, px, py, pz, _, enu, wt, *_ in d["entries"]:
-            pt = np.hypot(px, py)
-            if pt <= 4.5 and 1.5 <= pz <= 60 and np.arctan2(pt, pz) < np.deg2rad(20):
-                own = flux[int(enu/.05), 1]/(.05*flux[:, 1].sum())
-                mine[np.searchsorted(PT, pt, "right")-1, np.searchsorted(PZ, pz, "right")-1] += wt*phi[int(enu/.5)]/total/own/80*1e-38
-        g = d["negative"]["gen"]
-        for c, x in zip(g["cell"], g["xsec"]):
-            a, b = divmod(c//294, 16)
-            seen[a, b] += x*width[c % 294]*np.diff(PT)[a]*np.diff(PZ)[b]
-        self.assertGreater(np.count_nonzero(mine), 30)
-        np.testing.assert_allclose(seen, mine, rtol=1e-9, atol=1e-60)
-        self.assertEqual(sum(g["events"]), g["counts"]["n_kept"])
+        # every cell of the nine variants, by an own calculation from the invented events
+        self.assertEqual(w.differing(d), [])
+        self.assertGreater(len(d["negative"]["gen"]["cell"]), 50)
+        self.assertEqual(sorted(d["sum_check"]), ["gen", "gen at 135", "wonly"])
+
+    def test_random_directions(self):
+        """The negative events have their own random numbers; today's numbers or no direction at all give other cells."""
+        w, seven = world(), {f"ana_s{s}" for s in SEEDS} | {"axisonly", "ana_mn"}
+        nw = "negative_weights.py"
+        _, d = self.go(0, (nw, 'NEGATIVE = "gibuu_C12_negative"', 'NEGATIVE = "gibuu_C12"'))
+        self.assertEqual(set(w.differing(d)), seven)
+        _, d = self.go(3, (nw, 'made("<", var, pools, NEGATIVE)', 'made("<", R.variants(name)[0], pools, NEGATIVE)'))
+        self.assertEqual(set(w.differing(d)), seven | {"wonly"})
+        self.assertIn("axisonly: as without a random direction", d["faults"])
 
     def test_planted_changes_are_faults(self):
         nw = "negative_weights.py"
@@ -269,6 +320,13 @@ class Reading(unittest.TestCase):
                  ((nw, f"'positive': {record['ON_RECORD']['positive']}", "'positive': 1"), "other numbers of events"),
                  ((nw, f"'hydrogen': {record['ON_RECORD']['hydrogen']}", "'hydrogen': 1"), "hydrogen: other numbers"),
                  ((nw, f"'events': {record['FIRST_FILE']['events']}", "'events': 999"), "task1: other events"),
+                 ((nw, 'else "< at 135", gen)', 'else "> at 135", gen)'), "135 MeV, negative: a cell with the wrong sign"),
+                 ((nw, 'made("!= at 135", gen)', 'made("> at 135", gen)'), "135 MeV: all events aren't the sum"),
+                 ((nw, 'self.kept["< at 135"].append((rec, entries["<"](g5, d), ref))',
+                   'self.kept["< at 135"].append((rec, {k: v[:-1] if np.ndim(v) else v for k, v in entries["<"](g5, d).items()}, ref))'),
+                  "135 MeV, negative: other events than at 139.57 MeV"),
+                 ((nw, 'self.kept["!="].append((rec, entries', 'self.kept["!="].insert(0, (rec, entries'), "carbon: not all 80 files"),
+                 ((nw, '"--out", f"{folder}/out"', '"--out", folder'), "no record"),
                  ((nw, 'extract = switched(g5.extract_gibuu, "!=")', "extract = g5.extract_gibuu"), ""),
                  ((nw, 'self.kept["!="].append((rec, entries["!="](g5, d)', 'self.kept["!="].append((rec, ent'), "")]
         for edit, text in cases:
@@ -295,13 +353,60 @@ class Reading(unittest.TestCase):
                             self.assertIsNone(d)
                             p.write_bytes(raw)
                             continue
-                        self.assertTrue(d["faults"])
+                        self.assertIn(name, d["faults"][0])             # the first fault is the cause
+                        self.assertEqual(d["hydrogen"], dict(files=80, muon_rows=2400, weight_zero=0, weight_negative=0))
+                        parts = {"at_135", "entries", "events", "negative", "sum_check"}
+                        self.assertEqual(parts & set(d), parts if "pool" in name else set())
                         if "pool" in name:                              # what needs no direction is there all the same
-                            self.assertEqual(sorted(d["negative"]), ["gen", "wonly"])
+                            self.assertEqual((sorted(d["negative"]), sorted(d["at_135"])), (["gen", "wonly"], ["as_now", "negative"]))
                         p.unlink()
                         p.write_bytes(raw)
             finally:
                 p.write_bytes(raw)
+
+    def test_reference_and_rows(self):
+        """Another reference takes nothing else with it; rows that the readers would take silently are faults."""
+        w = world()
+        def reference(raw):
+            f = io.BytesIO()
+            np.savez(f, xsec_flat=np.ones(65856), sumw2_flat=np.ones(65856), meta_json=np.asarray("{}"))
+            return f.getvalue()
+        def second(raw):                                                # a second muon row in the last event
+            row = next(x for x in reversed(raw.decode().splitlines()) if int(x[14:21]) == 902)
+            return raw+row.encode()+b"\n"
+        def nan(raw):
+            x = raw.decode().splitlines()
+            k = next(i for i, row in enumerate(x) if row[14:21].strip() == "902")
+            x[k] = x[k][:25]+"%14s" % "NaN"+x[k][39:]
+            return ("\n".join(x)+"\n").encode()
+        for name, change, text in ((build.AT_135, reference, "135 MeV: not today's product"), (build.AT_139, reference, "B0 failed"),
+                                   ("work_gibuu_arr/task7/FinalEvents.dat", second, "carbon: 1 muon rows too many"),
+                                   ("work_gibuu_arr/task7/FinalEvents.dat", nan, "carbon: 0 muon rows too many in an event, 2 numbers"),
+                                   ("/mp3c/prod/", second, "hydrogen: 1 muon rows too many"),
+                                   ("/mp3c/prod/", nan, "hydrogen: 0 muon rows too many in an event, 2 numbers")):
+            p = w.at(next(x for x in w.names if name in x))
+            raw = p.read_bytes()
+            try:
+                p.unlink()
+                p.write_bytes(change(raw))
+                with self.subTest(name, text=text):
+                    _, d = self.go(3)
+                    self.assertTrue(any(text in x for x in d["faults"]), d["faults"])
+                    self.assertEqual((len(d["negative"]), len(d["at_135"]), "entries" in d, "hydrogen" in d), (9, 2, True, True))
+                    if change is reference:
+                        self.assertEqual(w.differing(d), [])
+            finally:
+                p.unlink()
+                p.write_bytes(raw)
+
+    def test_folder_that_stays(self):
+        w = world()
+        r, d = w.run(w.script().replace("#!/bin/bash\n", "#!/bin/bash\nrm() { return 1; }\n", 1))
+        self.assertEqual((r.returncode, d["faults"]), (3, []))
+        self.assertIn("FAULT: the folder", r.stdout)
+        self.assertTrue(r.stdout.endswith("\nread rc=3\n"))
+        for p in (w.root/"tmp").iterdir():
+            shutil.rmtree(p)
 
     def test_condition_and_arguments(self):
         import negative_weights as nw
