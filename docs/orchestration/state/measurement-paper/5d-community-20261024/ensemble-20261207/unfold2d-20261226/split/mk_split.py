@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Write the split job's list of runs, its two scripts and its launcher, or check them.
+"""Write the split job's list of runs, and the two scripts and the launcher that make its task 3 again, or check them.
 
     python3 -B mk_split.py --repo <a clone with main> [--check]
 
-The job: 200 replicas in which only the data vary, 200 in which only the simulated sample varies, and 100 runs with only the shift of the coordinates, in all five variables. submit_remote.sh and
+The job: 200 replicas in which only the data vary, 200 in which only the simulated sample varies, and 100 runs with only the shift of the coordinates, in all five variables. On 31 December 2026 tasks 0 to 2 ended well; task 3 stopped
+before any calculation (README.md). What this file writes now submits and fetches task 3 alone: the same quarter of the same list, with the same programs but for sbatch_split.sh's check of the job's name. submit_remote.sh and
 fetch_remote.sh are the ones that ../mk_batch.py makes for an array step, with the changes below; the launcher is ../mk_launch.py's. split.tsv takes its rows from
 ../runs.tsv: version 2's replica 1, which must come out bit for bit on every node before anything else starts there, and the replicas' pattern, once for each kind of run."""
 import hashlib
@@ -16,11 +17,12 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "5511c28ceb9c0b195f71a772a9f8ba3fea7bf096"  # the commit with the programs of this job
-STEP, PARTS, LAST = "split", 4, 12900             # name, nodes, last start of a run in s after the job's start
+PIN = "c59f80760e173e993a60a0b4269f9c81470c9c63"  # the commit with the programs of this job: those of 5511c28c, but for sbatch_split.sh
+STEP, PARTS, LAST = "split", 4, 12900             # name, parts of the list, last start of a run in s after the job's start
+ONLY, FIRST = 3, "fv2d-split-20261231T193403Z"    # the one part that runs, and the folder of the job whose parts 0 to 2 are done
 SELECT = "streams:1-200"
 # as in mk_batch.STEPS; nothing has to run before this job, so the last two are cut out again below
-MB.STEPS[STEP] = ("and beside it a job in five variables with the data, the simulation and the shift varied separately", SELECT, PARTS, "04:00:00", LAST, 16, "central", 0)
+MB.STEPS[STEP] = ("and beside it a job in five variables with the data, the simulation and the shift varied separately, its task 3 again", SELECT, PARTS, "04:00:00", LAST, 4, "central", 0)
 # name: --pairs, varied streams, shift, last b. The background template comes from the simulated sample.
 KINDS = {"data_b{B}_j-": ("{B}:-", ["data"], "none", 200), "simulation_b{B}_j-": ("{B}:-", ["simulation", "background"], "none", 200), "shift_b-_j{J}": ("-:{J}", [], "{J}", 100)}
 CHECK, CHECK_WEIGHTS = "five_b1_j101", "ensemble-arraysa-setA139-20261222T091021Z/main/task-0/data_b1_j101/product/ensemble-columns/data_b1_j101.w.npz"
@@ -45,6 +47,12 @@ def runs():
 
 
 MB_PS = "/pscratch/sd/j/josephrb/"
+OLD = """old=$(compgen -G "$P/fv2d-split-*/run/log/part-*") && stop "this test's job has already started: $old"
+"""
+AGAIN = f"""FIRST=$P/{FIRST}/run   # the job whose parts 0 to 2 are done; its task {ONLY} has to have stopped before its first calculation
+[ -f "$FIRST/log/STOP-{ONLY}" ] && [ ! -e "$FIRST/log/part-{ONLY}/env.log" ] && [ ! -e "$FIRST/check-{ONLY}" ] && [ ! -e "$FIRST/part-{ONLY}.tsv" ] || stop "task {ONLY} of $FIRST is not as it was on 31 December 2026"
+old=$(compgen -G "$P/fv2d-split-*/run/log/part-*" | grep -vF "$FIRST/") && stop "task {ONLY} has already been repeated: $old"
+"""
 FEW, ONE = "nd-unfolding/few_vars/", "nd-unfolding/one_program/"
 
 
@@ -68,12 +76,18 @@ def scripts():
                        (f"{FEW}test_fv_batch.py\n", f"{FEW}test_fv_batch.py\n{FEW}test_fv_five.py\n{FEW}test_fv_split.py\n", 1),
                        ("one_program/test_paired_replica.py:8; do", "one_program/test_part_replica.py:5 few_vars/test_fv_split.py:9; do", 1),
                        ('data_b-_j-.w.npz"\n', f'data_b-_j-.w.npz $P/{CHECK_WEIGHTS}"\n', 1),
-                       (f'{MB.PK}sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {SELECT} {PARTS} {LAST} "$MAP" "$MAPSUM")', f'{MB.PK}split/sbatch_split.sh" "$W" "$C" "$OUT" {SELECT} {PARTS} {LAST})', 1))
+                       (f'{MB.PK}sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {SELECT} {PARTS} {LAST} "$MAP" "$MAPSUM")', f'{MB.PK}split/sbatch_split.sh" "$W" "$C" "$OUT" {SELECT} {PARTS} {LAST})', 1),
+                       (f"# {PARTS} CPU node(s), 04:00:00)", f"# task {ONLY} of 0-{PARTS - 1} alone, one CPU node, 04:00:00)", 1),
+                       (f"--hold --array=0-{PARTS - 1} -A", f"--hold --array={ONLY} -A", 1),
+                       (f'*" ArrayTaskId=0-{PARTS - 1} "*', f'*" ArrayTaskId={ONLY} "*', 1),
+                       (f"is not a held array 0-{PARTS - 1} of single regular CPU nodes", f"is not task {ONLY} alone, held, on one regular CPU node", 1),
+                       (f'array=0-{PARTS - 1} -"', f'array={ONLY} -"', 1),
+                       (OLD, AGAIN, 1))
     submit = cut(submit, "\nCFS=", "\nMAX_KIB=")
     submit = cut(submit, '[ -d "$CFS" ] ||', "export SCRATCH=")
     submit = cut(submit, "before=$(compgen", "fenced\nsa=$(sacct")
     ks = "{" + ",".join(map(str, range(PARTS))) + "}"
-    fetch = MB.change(s["fetch_remote.sh"], (f"run/log/part-{ks}/{{env.log,SHA256SUMS}}", f"run/log/part-{ks}/{{env.log,SHA256SUMS}} run/check-{ks}/part-0.tsv", 1))
+    fetch = MB.change(s["fetch_remote.sh"], (f"run/log/part-{ks}/{{env.log,SHA256SUMS}}", f"run/log/part-{ks}/{{env.log,SHA256SUMS}} run/check-{ks}/part-0.tsv", 1), (ks, str(ONLY), 5))
     for w in ("$STORE", "$CFS", "$MAP", "MCFS"):
         if w in submit:
             raise SystemExit(f"{w} is still in the login script")

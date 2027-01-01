@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "52add092bcccb053f7c333aa76e76457dec2f41c"  # the commit with the programs of these jobs
+PIN = "c59f80760e173e993a60a0b4269f9c81470c9c63"  # the commit with the programs of these jobs
 P = "/pscratch/sd/j/josephrb/"
 PK = MB.PK + "cover/"
 E5 = "docs/orchestration/state/measurement-paper/5d-community-20261024/"

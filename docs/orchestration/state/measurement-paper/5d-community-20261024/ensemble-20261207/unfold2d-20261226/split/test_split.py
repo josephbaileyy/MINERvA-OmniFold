@@ -43,31 +43,35 @@ class Split(T.Launch):
         f.parent.mkdir(parents=True)
         f.write_text("made up")
         (self.d / "bin/python3").write_text(f"#!/bin/bash\n{REAL}\n")
-        show = T.STANDINS["scontrol"].replace("JobName=fv2d_central", "JobName=fv2d_split").replace("${TLIM:-00:30:00}", "${TLIM:-04:00:00}").replace("Reason=", "ArrayJobId=777 ArrayTaskId=${TASKS:-0-3} Reason=")
+        show = T.STANDINS["scontrol"].replace("JobName=fv2d_central", "JobName=fv2d_split").replace("${TLIM:-00:30:00}", "${TLIM:-04:00:00}").replace("Reason=", "ArrayJobId=777 ArrayTaskId=${TASKS:-3} Reason=")
         (self.d / "bin/scontrol").write_text(f"#!/bin/bash\n{show}\n")
+        self.first = self.ps / MS.FIRST / "run"                                    # the job of 31 December: parts 0 to 2 done, task 3 stopped at its check of the name
+        for k in range(4):
+            (self.first / f"log/part-{k}").mkdir(parents=True)
+            (self.first / f"log/{'DONE' if k < 3 else 'STOP'}-{k}").write_text("x")
 
     def script(self, text=None):
         return re.sub(r"\nC=\S+ ", f"\nC={self.c} ", T.subst(text or self.made["submit_remote.sh"], (f"\nP={T.PS}\n", f"\nP={self.ps}\n"), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"),
                                                           ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n", f"\nURL={self.repo}\n")))
 
     def runs(self):
-        return sorted(self.ps.glob("fv2d-split-*"))
+        return sorted(p for p in self.ps.glob("fv2d-split-*") if p.name != MS.FIRST)
 
     def started(self):
         """A submission, and a function that runs one of its parts."""
         _, pw = self.submitted()
         call = [c for c in self.calls() if c.startswith("sbatch ")][-1]
         job = T.subst((pw / "code" / T.MB.PK / "split/sbatch_split.sh").read_text(), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"))
-        (self.d / "bin/squeue").write_text('#!/bin/bash\ncase "$*" in *" -j "*) echo "${ME:-fv2d_split}" ;; *) echo "${SQ:-other_job}" ;; esac\n')
+        (self.d / "bin/squeue").write_text('#!/bin/bash\ncase "$*" in *" -j "*) [ -z "${SQBAD:-}" ] || exit 1; echo "${ME-fv2d_split}" ;; *) echo "${SQ:-other_job}" ;; esac\n')
         return pw, call, lambda k, **e: self.sh(job, *call.split("sbatch_split.sh ")[1].split(), SLURM_JOB_ID="778", SLURM_ARRAY_TASK_ID=str(k), **e)
 
     def test_from_the_submit_to_the_files_at_home(self):
         pw, call, run = self.started()
         self.assertFalse((self.d / "cfs/unfold2d").exists())                       # nothing in the project space
         self.assertTrue(call.endswith(f"split/sbatch_split.sh {pw}/code {self.c} {pw}/run streams:1-200 4 12900"), call)
-        for x in ("--hold --array=0-3 -A m5425 -C cpu -N 1 --exclusive", "-q regular -t 04:00:00 -J fv2d_split"):
+        for x in ("--hold --array=3 -A m5425 -C cpu -N 1 --exclusive", "-q regular -t 04:00:00 -J fv2d_split"):
             self.assertIn(x, call)
-        for k in range(4):
+        for k in (3,):
             (self.d / "calls").unlink()
             j = run(k)
             self.assertEqual(j.returncode, 0, j.stdout + j.stderr)
@@ -80,21 +84,21 @@ class Split(T.Launch):
             self.assertEqual(list(self.shm.iterdir()), [])                         # the check's weights are gone
             for x in ("out", "err"):
                 (pw / f"logs/job-{k}.{x}").write_text("x\n")
-        self.assertIn("has been started before", run(0).stdout)
-        (pw / "run/log/STOP-0").unlink()
+        self.assertIn("has been started before", run(3).stdout)
+        (pw / "run/log/STOP-3").unlink()
         f = self.sh(T.subst(self.made["fetch_remote.sh"], (f"\nP={T.PS}\n", f"\nP={self.ps}\n")), "fetch", pw.name)
-        self.assertEqual((f.returncode, f.stdout.count("check table\n")), (0, 4), f.stdout[-2000:] + f.stderr)
+        self.assertEqual((f.returncode, f.stdout.count("check table\n"), "ABSENT run/part" in f.stdout), (0, 1, False), f.stdout[-2000:] + f.stderr)
         out, home = self.d / "s.out", self.d / "home"
         out.write_text(f.stdout)
-        r = subprocess.run([sys.executable, "-I", "-B", str(PKG.parent / "unpack.py"), str(out), str(home), "4"], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", "-B", str(PKG.parent / "unpack.py"), str(out), str(home), "3-3"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual({p.name for p in home.iterdir()}, {f"part-{k}.{x}" for k in range(4) for x in ("tsv", "tar")})
-        for k in range(4):
+        self.assertEqual({p.name for p in home.iterdir()}, {"part-3.tsv", "part-3.tar"})
+        for k in (3,):
             with tarfile.open(home / f"part-{k}.tar") as t:                        # the part's own files, and the check's behind them
                 self.assertEqual([m.name for m in t.getmembers()], [f"part-{k}.tsv", "five-check", "five-check/w"])
                 self.assertEqual(t.extractfile(f"part-{k}.tsv").read(), f"table {k}\n".encode())
         (self.d / "bin/squeue").write_text(f"#!/bin/bash\n{T.STANDINS['squeue']}\n")
-        self.assertIn("STOP this test's job has already started", self.sh(self.script(), "submit").stdout)
+        self.assertIn("STOP task 3 has already been repeated: ", self.sh(self.script(), "submit").stdout)
 
     def test_the_job_refuses_or_stops(self):
         pw, _, run = self.started()
@@ -109,11 +113,44 @@ class Split(T.Launch):
         (pw / "code/x").write_text("x")
         self.assertIn("not clean", run(9).stdout)
 
+    def test_the_name_of_an_arrays_last_task(self):
+        """It has the whole array's number: squeue answers with one line for each task that runs, and one for all that wait. Every line has to be the job's name."""
+        pw, _, run = self.started()
+        me, k = "fv2d_split", 0
+        for running, waiting in ((4, 0), (3, 1), (1, 1), (1, 0)):                  # 4, 0 is what stopped task 3 on 31 December
+            j = run(k, ME="\n".join([me] * (running + waiting)))
+            self.assertEqual((j.returncode, (pw / f"run/log/DONE-{k}").exists()), (0, True), j.stdout + j.stderr)
+            k += 1
+        for names in (["fv2d_main"], [me + "x"], [me[:-1]], [me, "other"], ["other", me, me], [me, me, me + "2"], [""]):
+            j = run(k, ME="\n".join(names))
+            self.assertEqual((j.returncode, "STOP this job is [" in j.stdout, (pw / f"run/log/STOP-{k}").exists()), (2, True, True), names)
+            k += 1
+        j = run(k, SQBAD="1")
+        self.assertEqual((j.returncode, "STOP squeue" in j.stdout), (2, True))
+
+    def test_only_task_3_and_only_once(self):
+        """The first job's task 3 has to have stopped before it calculated anything, and nobody may have repeated it."""
+        for f in ("log/part-3/env.log", "check-3", "part-3.tsv"):
+            (self.first / f).write_text("x")
+            self.stops(f"task 3 of {self.first} is not as it was")
+            (self.first / f).unlink()
+        (self.first / "log/STOP-3").unlink()
+        self.stops(f"task 3 of {self.first} is not as it was")
+        (self.first / "log/STOP-3").write_text("x")
+        self.clear()
+        for k in (3, 0):
+            p = self.ps / f"fv2d-split-20270102T00000{k}Z/run/log/part-{k}"
+            p.mkdir(parents=True)
+            self.stops("task 3 has already been repeated: ", keep=True)
+            self.clear()
+        self.submitted()
+
     def test_the_submission(self):
-        self.stops("job 777 is not a held array 0-3", cancelled="scancel 777", TASKS="0-4")
+        for x in ("0-3", "0", "30"):
+            self.stops("job 777 is not task 3 alone", cancelled="scancel 777", TASKS=x)
         self.stops("job 777 does not show TimeLimit=04:00:00", cancelled="scancel 777", TLIM="03:00:00")
         self.stops("a job met_* is queued", SQ="met_main")
-        self.stops("iris: 16 node-h is above half", USED="3980")
+        self.stops("iris: 4 node-h is above half", USED="3996")
         for x in ("NTEST", "NTEST2", "NTEST4", "NTEST5"):
             self.stops("the tests did not pass", **{x: "3"})
         (self.ps / MS.CHECK_WEIGHTS).unlink()

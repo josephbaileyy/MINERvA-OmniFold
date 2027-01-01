@@ -1,13 +1,13 @@
 #!/bin/bash
-# The run in pT and p-parallel, and beside it a job in five variables with the data, the simulation and the shift varied separately: the login step, sent on stdin as `bash -s submit`. Written by mk_split.py.
+# The run in pT and p-parallel, and beside it a job in five variables with the data, the simulation and the shift varied separately, its task 3 again: the login step, sent on stdin as `bash -s submit`. Written by mk_split.py.
 # In order: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room, all before the first write; one new folder on scratch; one sparse
 # clone at the merge commit, checked; the inputs' sizes (nothing opens them here); the job's Python and the tests of its programs; ONE held array job (fv2d_split,
-# 4 CPU node(s), 04:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
+# task 3 of 0-3 alone, one CPU node, 04:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=5511c28ceb9c0b195f71a772a9f8ba3fea7bf096 # the commit with these programs
+C=c59f80760e173e993a60a0b4269f9c81470c9c63 # the commit with these programs
 SHM=/dev/shm
-J=fv2d_split; ACC=m5425; TL=04:00:00; NODE_H=16
+J=fv2d_split; ACC=m5425; TL=04:00:00; NODE_H=4
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d small139 purity139 met_ fv2d_split"
@@ -64,7 +64,9 @@ esac; done
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1   # the job inherits both, so the clone stays clean
 PW=$P/fv2d-split-$(date -u +%Y%m%dT%H%M%SZ); W=$PW/code; OUT=$PW/run
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
-old=$(compgen -G "$P/fv2d-split-*/run/log/part-*") && stop "this test's job has already started: $old"
+FIRST=$P/fv2d-split-20261231T193403Z/run   # the job whose parts 0 to 2 are done; its task 3 has to have stopped before its first calculation
+[ -f "$FIRST/log/STOP-3" ] && [ ! -e "$FIRST/log/part-3/env.log" ] && [ ! -e "$FIRST/check-3" ] && [ ! -e "$FIRST/part-3.tsv" ] || stop "task 3 of $FIRST is not as it was on 31 December 2026"
+old=$(compgen -G "$P/fv2d-split-*/run/log/part-*" | grep -vF "$FIRST/") && stop "task 3 has already been repeated: $old"
 fenced() {   # stops if a queued or running job's name starts with one of FENCE's names
   local sq n
   sq=$(squeue --me -h -o '%j') || stop "squeue failed"
@@ -115,7 +117,7 @@ rm -rf -- "$TT"; TT=
 clean "after the tests"
 fenced
 SENT=1
-b=$(sbatch --parsable --hold --array=0-3 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
+b=$(sbatch --parsable --hold --array=3 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split/sbatch_split.sh" "$W" "$C" "$OUT" streams:1-200 4 12900) \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
@@ -123,12 +125,12 @@ JOB=$b
 echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"
 kv=$(scontrol show job "$JOB") || stop "scontrol"; kv=" $(tr '\n' ' ' <<< "$kv") "
 for w in "JobId=$JOB" "JobName=$J" "Account=$ACC" "TimeLimit=$TL" "JobState=PENDING"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done
-[[ $kv =~ \ QOS=regular(_[01])?\  ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] && [[ $kv =~ \ Reason=JobHeld(User)?\  ]] && [[ $kv == *" ArrayTaskId=0-3 "* ]] \
-  || stop "job $JOB is not a held array 0-3 of single regular CPU nodes"
+[[ $kv =~ \ QOS=regular(_[01])?\  ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] && [[ $kv =~ \ Reason=JobHeld(User)?\  ]] && [[ $kv == *" ArrayTaskId=3 "* ]] \
+  || stop "job $JOB is not task 3 alone, held, on one regular CPU node"
 scontrol release "$JOB" || stop "release $JOB"
 trap '' PIPE TERM INT HUP
 echo "$JOB|$J|PENDING"                             # sacct's form, for cov2d's register step
-echo "job $JOB $J regular $TL array=0-3 -"           # the task list, for cov2d's guard
+echo "job $JOB $J regular $TL array=3 -"           # the task list, for cov2d's guard
 echo "SUBMITTED job=$JOB PW=$PW"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0
