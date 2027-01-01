@@ -27,6 +27,7 @@ sys.path[:0] = [str(HERE.parents[1] / "docs/orchestration/state/measurement-pape
 import vectors_205 as v  # noqa: E402
 
 c, refuse = v.c, v.refuse
+SAME = 1e-12                                                        # relative: a matrix product rounds differently with another number of threads
 
 
 def sha(raw):
@@ -91,8 +92,11 @@ def side(inputs_, cov, name):
     _, raw = pinned(*cov, f"{name}'s covariance")
     with np.load(io.BytesIO(raw), allow_pickle=False) as z:
         f, bins, both = z["f"], z["bins"], {k: z[k] for k in ("V_without", "V_with")}
-    if not np.array_equal(bins, x["cells"]) or not np.array_equal(f, x["central"]):
-        refuse(f"{name}'s covariance belongs to another central value")
+    if not np.array_equal(bins, x["cells"]) or f.shape != x["central"].shape:
+        refuse(f"{name}'s covariance has other bins")
+    off = float(np.max(np.abs(f / x["central"] - 1)))
+    if not off <= SAME:                                             # a large difference isn't named: with exchanged files it would be the result
+        refuse(f"{name}'s covariance belongs to another central value, off by {f'{off:.1e}' if off < 1e-6 else 'more than 1e-6'}")
     off = v.pj.scaled_max(v.covariance(x), both["V_without"], both["V_without"])
     if not off <= v.TOL:
         refuse(f"{name}'s covariance doesn't come out again from its vectors: {off:.1e}")
