@@ -3,7 +3,7 @@
 With a number of parts, a file that the fetch itself calls ABSENT doesn't hold up the others: they are written, the missing ones named, and the exit code is 1.
 A file that is neither there nor called ABSENT means that the output was cut: then nothing is written.
 
-    python3 -I -B unpack.py <s.out of the fetch> <new folder> [<number of parts>]      (with the number: the fetch of a step made by mk_batch.py)
+    python3 -I -B unpack.py <s.out of the fetch> <new folder> [<number of parts> | <first>-<last part>]      (with the parts: the fetch of a step made by mk_batch.py)
 """
 import base64
 import hashlib
@@ -17,7 +17,8 @@ WANT = [*(f"run/products/{r}/data_b-_j-.npz" for r in RUNS), *(f"run/records/{r}
 
 def main(argv):
     text, out = Path(argv[0]).read_text(errors="replace"), Path(argv[1])
-    want = [f"run/part-{k}.{x}" for k in range(int(argv[2])) for x in ("tsv", "tar")] if argv[2:] else WANT
+    a, _, b = argv[2].partition("-") if argv[2:] else ("0", "", "")
+    want = [f"run/part-{k}.{x}" for k in (range(int(a), int(b) + 1) if b else range(int(a))) for x in ("tsv", "tar")] if argv[2:] else WANT
     found = {m[1]: (base64.b64decode(m[4]), m[2], int(m[3]))
              for m in re.finditer(r"^== base64 (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n([A-Za-z0-9+/=\n]*)== END \1$", text, re.M)}
     absent = [n for n in re.findall(r"^== ABSENT (\S+)$", text, re.M) if n in want] if argv[2:] else []

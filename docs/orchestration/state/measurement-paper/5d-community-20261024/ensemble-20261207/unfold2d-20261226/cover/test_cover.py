@@ -76,7 +76,7 @@ class Cover(T.Launch):
         job = (pw / "code" / MC.PK / name).read_text()
         if "\nSHM=/dev/shm\n" in job:
             job = T.subst(job, ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"))
-        (self.d / "bin/squeue").write_text(f'#!/bin/bash\ncase "$*" in *" -j "*) echo "${{ME:-fv2d_cover{step}}}" ;; *) echo "${{SQ:-other_job}}" ;; esac\n')
+        (self.d / "bin/squeue").write_text(f'#!/bin/bash\ncase "$*" in *" -j "*) [ -z "${{SQBAD:-}}" ] || exit 1; echo "${{ME-fv2d_cover{step}}}" ;; *) echo "${{SQ:-other_job}}" ;; esac\n')
         return r, pw, call, lambda k, **e: self.sh(job, *call.split(name + " ")[1].split(), SLURM_JOB_ID="778", SLURM_ARRAY_TASK_ID=str(k), **e)
 
     def home(self, pw, *names):
@@ -161,6 +161,22 @@ class Cover(T.Launch):
                     (pw / "run/clip").rename(pw / f"run/clip-{k}")
             (pw / "code/x").write_text("x")
             self.assertIn("not clean", run(9).stdout)
+
+    def test_the_name_of_an_arrays_last_task(self):
+        """It has the whole array's number: squeue answers with one line for each task that runs, and one for all that wait. Every line has to be the job's name."""
+        for step in ("first", "main"):
+            _, pw, _, run = self.started(step)
+            me, k = f"fv2d_cover{step}", 0
+            for running, waiting in ((10, 0), (9, 1), (2, 1), (1, 1), (1, 0)):
+                j = run(k, ME="\n".join([me] * (running + waiting)))
+                self.assertEqual((j.returncode, (pw / f"run/log/DONE-{k}").exists()), (0, True), j.stdout + j.stderr)
+                k += 1
+            for names in (["fv2d_split"], [me + "x"], [me[:-1]], [me, "other"], ["other", me, me], [me, me, me + "2"], [""]):
+                j = run(k, ME="\n".join(names))
+                self.assertEqual((j.returncode, "STOP this job is [" in j.stdout, (pw / f"run/log/STOP-{k}").exists()), (2, True, True), names)
+                k += 1
+            j = run(k, SQBAD="1")
+            self.assertEqual((j.returncode, "STOP squeue" in j.stdout), (2, True))
 
     def test_the_submissions(self):
         self.use("main", first=False)

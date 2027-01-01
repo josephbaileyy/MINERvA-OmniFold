@@ -1,5 +1,5 @@
 #!/bin/bash
-# The run in pT and p-parallel, and beside it a job in five variables with the data, the simulation and the shift varied separately: the read-only fetch, sent on stdin as `bash -s fetch <PW name>`. It prints sacct, the job's logs, every file's size
+# The run in pT and p-parallel, and beside it a job in five variables with the data, the simulation and the shift varied separately, its task 3 again: the read-only fetch, sent on stdin as `bash -s fetch <PW name>`. It prints sacct, the job's logs, every file's size
 # and, each part's table and the archive of its small files (records, products, logs) as base64, for unpack.py at home. It opens no product and reads
 # nothing in the project space.
 P=/pscratch/sd/j/josephrb
@@ -15,8 +15,8 @@ send() {   # send <path under PW> <cat|base64>
     echo "== $2 $1 sha256=${s%% *} bytes=$(stat -c %s "$PW/$1")"; "$2" "$PW/$1" || RC=3; echo "== END $1"
   else echo "== ABSENT $1"; [ "$2" = cat ] || RC=3; fi
 }
-for f in logs/job-{0,1,2,3}.{out,err} run/log/{STOP,DONE}-{0,1,2,3} run/log/part-{0,1,2,3}/{env.log,SHA256SUMS} run/check-{0,1,2,3}/part-0.tsv; do send "$f" cat; done
-for f in run/part-{0,1,2,3}.{tsv,tar}; do send "$f" base64; done   # a part that failed is wanted, too
+for f in logs/job-3.{out,err} run/log/{STOP,DONE}-3 run/log/part-3/{env.log,SHA256SUMS} run/check-3/part-0.tsv; do send "$f" cat; done
+for f in run/part-3.{tsv,tar}; do send "$f" base64; done   # a part that failed is wanted, too
 echo "== SIZES"
 ( set -o pipefail; find "$PW" -path "$PW/code" -prune -o -type f -printf '%s %P\n' | LC_ALL=C sort -k2 ) || { echo "FETCH-ERROR the list of sizes"; RC=3; }
 echo "end=$(date -u +%FT%TZ) rc=$RC"
