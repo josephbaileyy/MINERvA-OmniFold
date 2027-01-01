@@ -6,7 +6,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=256
-#SBATCH --time=01:30:00
+#SBATCH --time=03:30:00
 #SBATCH --no-requeue
 #SBATCH --signal=B:TERM@180
 # Steps 0 and A of the rerun on MINERvA's new event files: the tables, old and new, one per event file.  job.sh <code folder> <commit>, one whole CPU node.  In order:
@@ -27,7 +27,7 @@ FLUX_SHA=e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2   # th
 SETUP_SHA=ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48
 PATCHED=07445f7505082aa8503e6c967e8b32df2a133c6c9b4021fb1baf5ec34a88b2fa    # runEventLoopOmniFold.cpp after both patches
 NEED_SHM_KIB=104857600                                                      # 100 GiB free in /dev/shm
-T_SLIM=1200; T_RUN=3000; AT_ONCE=5                                          # seconds for a slim copy and for a run; copies from the store at once
+T_SLIM=1200; T_RUN=9000; AT_ONCE=5                                          # seconds for a slim copy and for a run; copies from the store at once
 # --- end of the block
 REST="1A 1B 1C 1D 1E 1F 1G 1M 1N 1O 1P"
 W=$P/stepa-t1
