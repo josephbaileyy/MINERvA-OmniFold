@@ -1,0 +1,1 @@
+token ACK-COV2D-NETROUNDFIRST-20270101T090541Z launch_by_utc 2027-01-01T10:05:41Z families netround_first
