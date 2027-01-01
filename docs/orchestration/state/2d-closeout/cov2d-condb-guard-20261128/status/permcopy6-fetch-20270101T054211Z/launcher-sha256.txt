@@ -1,0 +1,1 @@
+55d5edee87d6cf14ebfe96d31d2f37eed1e1616a2c1fe02339d45b40843a3596  /tmp/claude-1000/s/944804615307/scratchpad/wtcopy6/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226/permcopy6/connect_permcopy6.sh

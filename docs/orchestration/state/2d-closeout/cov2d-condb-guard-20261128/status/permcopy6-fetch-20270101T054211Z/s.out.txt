@@ -1,0 +1,85 @@
+host=login33 start=2027-01-01T05:42:15Z PW=/pscratch/sd/j/josephrb/permcopy6-20270101T052107Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64299588|enscopy_perm6|m3246|xfer|COMPLETED|0:0|2026-12-31T21:21:10|2026-12-31T21:22:53|103|login15|
+64299588.batch|batch|m3246||COMPLETED|0:0|2026-12-31T21:21:10|2026-12-31T21:22:53|103|login15|4164572K
+64299588.extern|extern|m3246||COMPLETED|0:0|2026-12-31T21:21:10|2026-12-31T21:22:53|103|login15|
+== cat code/SHA256SUMS sha256=39a0d804c484aa78e5393010b8f6ff259a68400c58137fb5da3fd6473820b1a7 bytes=316
+f5d0dfd00836a58039904722341d93019b2cfc3f71b273b3649160e1e2ddaa18  copy_inputs.py
+83c8b228fb32fd8b3e771a9c50eba9f3be02223031a8084dcca9576f960fe47d  files.tsv
+f4d1fccbebffcf1e3341ca04b6fd78f205db128367585731988a81a61e050286  job.sh
+6b048c2ef97efb73937149297c49d845bf15d87d65f5835b260a98fd314df229  test_copy_inputs.py
+== END code/SHA256SUMS
+== cat logs/tests.log sha256=1a721a263750809e404156d456c5e6548e198b8378be3ca932885c215c118633 bytes=110
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.228s
+
+OK
+== END logs/tests.log
+== cat logs/job-64299588.out sha256=76c933d8594ff1b60977fa8f96affba8140a473772fe1b05ac430f2aabdffdc9 bytes=344
+host=login15 job=64299588 run=first start=2027-01-01T05:21:14Z
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+DONE job=64299588 files=13 bytes=13925190843 copied=13 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=18b1098ba99cbfd703823743408e32a6e4c4f278eabb76069bf567a512b174a2
+end=2027-01-01T05:22:53Z
+== END logs/job-64299588.out
+== cat logs/job-64299588.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END logs/job-64299588.err
+== ABSENT run/STOP
+== cat run/DONE sha256=f0532c5f2895d75a6367ae36a35977ffffe2ac2db60953dea85a19efd04ea41c bytes=183
+job=64299588 files=13 bytes=13925190843 copied=13 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=18b1098ba99cbfd703823743408e32a6e4c4f278eabb76069bf567a512b174a2
+== END run/DONE
+== cat run/copy.log sha256=4cc229307dc01431d7f610fc395911f17d9b643ea7b0b47f3311af4d7463d3c6 bytes=2531
+{"utc": "2027-01-01T05:21:14Z", "step": "start", "mode": "first", "files": 13, "bytes": 13925190843, "dest": "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101"}
+{"utc": "2027-01-01T05:21:14Z", "step": "checked", "already_there": 0, "to_copy": 13}
+{"utc": "2027-01-01T05:21:14Z", "step": "room", "free_gb": 7061, "needed_gb": 13, "free_files": 32431685, "needed_files": 126}
+{"utc": "2027-01-01T05:21:16Z", "step": "copied", "order": 1, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1A.root", "bytes": 578278847}
+{"utc": "2027-01-01T05:21:16Z", "step": "copied", "order": 2, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1B.root", "bytes": 153339530}
+{"utc": "2027-01-01T05:21:17Z", "step": "copied", "order": 3, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1C.root", "bytes": 295826058}
+{"utc": "2027-01-01T05:21:20Z", "step": "copied", "order": 4, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1D.root", "bytes": 868451793}
+{"utc": "2027-01-01T05:21:21Z", "step": "copied", "order": 5, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1E.root", "bytes": 716811771}
+{"utc": "2027-01-01T05:21:24Z", "step": "copied", "order": 6, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1F.root", "bytes": 995382798}
+{"utc": "2027-01-01T05:21:26Z", "step": "copied", "order": 7, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1G.root", "bytes": 841140176}
+{"utc": "2027-01-01T05:21:27Z", "step": "copied", "order": 8, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1L.root", "bytes": 80959501}
+{"utc": "2027-01-01T05:21:37Z", "step": "copied", "order": 9, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1M.root", "bytes": 1224469563}
+{"utc": "2027-01-01T05:21:42Z", "step": "copied", "order": 10, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1N.root", "bytes": 712638346}
+{"utc": "2027-01-01T05:21:44Z", "step": "copied", "order": 11, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1O.root", "bytes": 212434212}
+{"utc": "2027-01-01T05:21:46Z", "step": "copied", "order": 12, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_1P.root", "bytes": 283154109}
+{"utc": "2027-01-01T05:22:40Z", "step": "copied", "order": 13, "path": "ibuchi-evloop-20261123/out/runEventLoopOmniFold_MEFHC.root", "bytes": 6962304139}
+DONE files=13 bytes=13925190843 copied=13 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=18b1098ba99cbfd703823743408e32a6e4c4f278eabb76069bf567a512b174a2
+== END run/copy.log
+== cat run/copy.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END run/copy.err
+== cat run/REPORT-64299588.tsv sha256=18b1098ba99cbfd703823743408e32a6e4c4f278eabb76069bf567a512b174a2 bytes=8040
+order	group	path	bytes	source	copy	sha256_read_at_source	sha256_read_from_copy	sha256_accepted	record	result
+1	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1A.root	578278847	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1A.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1A.root	a239452c80e8b0926efed8bc3d159810256c172c28ff425b78d5f8451aed50f8	a239452c80e8b0926efed8bc3d159810256c172c28ff425b78d5f8451aed50f8	a239452c80e8b0926efed8bc3d159810256c172c28ff425b78d5f8451aed50f8	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+2	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1B.root	153339530	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1B.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1B.root	889da42df2729183b1f1661adee101ea68f172175d5830ffb674bf9d8ff8f001	889da42df2729183b1f1661adee101ea68f172175d5830ffb674bf9d8ff8f001	889da42df2729183b1f1661adee101ea68f172175d5830ffb674bf9d8ff8f001	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+3	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1C.root	295826058	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1C.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1C.root	90b8e6ed947ee785c8c3d4b818184b0589048086b5625de1f88c9ea39c1b9b41	90b8e6ed947ee785c8c3d4b818184b0589048086b5625de1f88c9ea39c1b9b41	90b8e6ed947ee785c8c3d4b818184b0589048086b5625de1f88c9ea39c1b9b41	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+4	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1D.root	868451793	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1D.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1D.root	37cf1f04b4d76caa06c03b69bf93ffe96ba0f2d6bb27211cde48f802f4c6a87c	37cf1f04b4d76caa06c03b69bf93ffe96ba0f2d6bb27211cde48f802f4c6a87c	37cf1f04b4d76caa06c03b69bf93ffe96ba0f2d6bb27211cde48f802f4c6a87c	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+5	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1E.root	716811771	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1E.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1E.root	5ee42de86186fb0cab9e91fa3f9bc52c42349ae3d2da607e3b11834fdd9ad006	5ee42de86186fb0cab9e91fa3f9bc52c42349ae3d2da607e3b11834fdd9ad006	5ee42de86186fb0cab9e91fa3f9bc52c42349ae3d2da607e3b11834fdd9ad006	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+6	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1F.root	995382798	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1F.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1F.root	34c9e4bf4ee4380d97ccb9020ba3f2c1efb5a2bd32e6a22b2fe3ab45bb6031f3	34c9e4bf4ee4380d97ccb9020ba3f2c1efb5a2bd32e6a22b2fe3ab45bb6031f3	34c9e4bf4ee4380d97ccb9020ba3f2c1efb5a2bd32e6a22b2fe3ab45bb6031f3	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+7	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1G.root	841140176	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1G.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1G.root	6860621ca9e905a061ee464b21e14b45a69336fb6349a5516f646debae6ac6a5	6860621ca9e905a061ee464b21e14b45a69336fb6349a5516f646debae6ac6a5	6860621ca9e905a061ee464b21e14b45a69336fb6349a5516f646debae6ac6a5	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+8	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1L.root	80959501	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1L.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1L.root	aef53f517667e5cc5f58804563a7de23abb5e646b4c9d04136ddabac7724423b	aef53f517667e5cc5f58804563a7de23abb5e646b4c9d04136ddabac7724423b	aef53f517667e5cc5f58804563a7de23abb5e646b4c9d04136ddabac7724423b	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+9	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1M.root	1224469563	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1M.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1M.root	8512187131ff86173ad564a26450a0cb7949c76f8bca939fb5f6aca9388fc86f	8512187131ff86173ad564a26450a0cb7949c76f8bca939fb5f6aca9388fc86f	8512187131ff86173ad564a26450a0cb7949c76f8bca939fb5f6aca9388fc86f	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+10	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1N.root	712638346	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1N.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1N.root	f158b33075943df8575137a0d14e8b5db65bab5e208c95401c7a6ccf1ff58efc	f158b33075943df8575137a0d14e8b5db65bab5e208c95401c7a6ccf1ff58efc	f158b33075943df8575137a0d14e8b5db65bab5e208c95401c7a6ccf1ff58efc	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+11	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1O.root	212434212	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1O.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1O.root	843f6d56650cbf92ec4f2512ca021f41931d20ab85692fac640597c87a7e50df	843f6d56650cbf92ec4f2512ca021f41931d20ab85692fac640597c87a7e50df	843f6d56650cbf92ec4f2512ca021f41931d20ab85692fac640597c87a7e50df	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+12	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_1P.root	283154109	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1P.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_1P.root	85b060afaf354f44e2010f0d17222e1c123a62d9abfc458ceeb2bd9fea9ea2ca	85b060afaf354f44e2010f0d17222e1c123a62d9abfc458ceeb2bd9fea9ea2ca	85b060afaf354f44e2010f0d17222e1c123a62d9abfc458ceeb2bd9fea9ea2ca	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+13	evloop	ibuchi-evloop-20261123/out/runEventLoopOmniFold_MEFHC.root	6962304139	/pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_MEFHC.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-evloop-nov-20270101/ibuchi-evloop-20261123/out/runEventLoopOmniFold_MEFHC.root	f1bd3c06b9d1fdbf753c98fbfe44ac3e1dd6e78c38842bf8ebe9c532b30ca253	f1bd3c06b9d1fdbf753c98fbfe44ac3e1dd6e78c38842bf8ebe9c532b30ca253	f1bd3c06b9d1fdbf753c98fbfe44ac3e1dd6e78c38842bf8ebe9c532b30ca253	docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/event-sizes-20270101T034522Z/s.out.txt	copied
+== END run/REPORT-64299588.tsv
+== SIZES
+316 code/SHA256SUMS
+13021 code/copy_inputs.py
+3295 code/files.tsv
+1675 code/job.sh
+14541 code/test_copy_inputs.py
+9 job.jobid
+0 logs/job-64299588.err
+344 logs/job-64299588.out
+110 logs/tests.log
+183 run/DONE
+8040 run/REPORT-64299588.tsv
+0 run/copy.err
+2531 run/copy.log
+end=2027-01-01T05:42:16Z rc=0
