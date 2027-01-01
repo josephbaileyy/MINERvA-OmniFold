@@ -101,6 +101,7 @@ def template(exp, small, b, ub=BKG):
 class Case(unittest.TestCase):
     def setUp(self):
         self.run = p.Run({"universes": {}}, None, {})
+        self.run.composed = (UI, 1)                              # the made-up experiment is one variation; the tests below that add up many go through nature_inputs
         self.five, self.small = p.inside(BKG["bkg_reco"], EDGES)
 
     def stops(self, words, call, *a, **kw):
@@ -174,6 +175,7 @@ class Draws(Case):
             with p.replaced(self.run):
                 plain = call()
             run = p.Run({"universes": {}}, None, {}, True)
+            run.composed = (UI, 1)
             with p.replaced(run):
                 two = call()
                 self.assertTrue(all(getattr(m, k) == getattr(run, k) for m, k in p.PLACES))        # and afterwards the replacements are there again
@@ -191,7 +193,7 @@ class Draws(Case):
                     e[key].reshape(-1)[0] += 1
                     return out
                 bad = p.Run({"universes": {}}, None, {}, True)
-                bad.real[name] = changed
+                bad.real[name], bad.composed = changed, (UI, 1)
                 with p.replaced(bad):
                     self.stops("not the five-variable test's numbers", call)
 
@@ -221,7 +223,100 @@ class Draws(Case):
     def test_missed_events_with_another_weight_are_refused(self):
         bank = np.where(INPUTS["pass_reco"], OWN, INPUTS["w_truth"])
         with p.replaced(self.run):
-            self.stops("truth denominator", mc.toy_experiment, INPUTS, BKG, dict(UI, w_truth=bank), UB, R, SEED)
+            wrong = dict(UI, w_truth=bank)
+            self.run.composed = (wrong, 1)
+            self.stops("truth denominator", mc.toy_experiment, INPUTS, BKG, wrong, UB, R, SEED)
+
+    def a_sum_of(self, n, spoil=None):
+        """An experiment from ll5d_b.nature_inputs itself: n variations in single precision, in cells that hold few events. ``spoil`` changes what one variation's file says."""
+        edges = [EDGES[0], np.linspace(1.5, 60, 17), np.linspace(0, 3, 6), np.linspace(0, 5, 6), np.linspace(0, 5, 6)]
+        x, t, single = INPUTS["MCgen"].astype(float), INPUTS["pass_truth"], lambda a: np.asarray(a, np.float32).astype(float)
+        inputs = dict(INPUTS, edges=edges, denom_nd=np.histogramdd(x[t], bins=edges, weights=INPUTS["w_truth"][t])[0])
+        world = dict(inputs=inputs, bkg=BKG, bank_cv={k: x[t][:, j] for j, k in enumerate(("td_pt", "td_pz", "td_ea", "td_q3", "td_w"))}, tdw_ref=single(INPUTS["w_truth"][t]), flux=None)
+        tags = [f"Made{i}_0" for i in range(n)]
+
+        def load(tag):
+            g = np.random.default_rng([3, tags.index(tag)])
+            f = np.maximum(1 + .25 * np.sin(x[:, 0] * g.uniform(1, 9) + g.uniform(0, 6)) + g.normal(0, .1, N), 0)
+            w = {"wt": single(INPUTS["w_truth"] * f), "wr": single(INPUTS["w_reco"] * f), "tdw": single(INPUTS["w_truth"] * f)[t], "bkgw": single(BKG["bkg_w"])}
+            if spoil and tag == tags[-1]:
+                spoil(w, t)
+            return w, w
+        self.run.compare, one = True, lambda tag: (self.run.seen.append(tag), load(tag))[1]      # as verified_weights notes it
+        with p.replaced(self.run), mock.patch.object(lb, "nature_record", lambda *a: {}):
+            ui, ub, _, _ = lb.nature_inputs(world, one, tags, R)
+            return inputs, ui, ub, mc.toy_experiment(inputs, BKG, ui, ub, R, SEED)
+
+    def test_a_sum_of_many_variations(self):
+        """The stop of 1 January 2027: 38 variations added up, and their rounding with them."""
+        real = p.cv.check_denominator
+        inputs, ui, ub, (two, x) = self.a_sum_of(38)
+        self.assertEqual(len(self.run.said["compared_with_five_variables"]["same"]), 6)
+        self.stops("cells differ by more than 1e-06", p.chosen, ui, ub)                        # the check for one variation refuses it
+        self.assertIs(p.cv.check_denominator, real)
+        # the experiment itself is the one that comes out without any check
+        with p.replaced(self.run), mock.patch.object(p, "check_of_a_sum", lambda *a: mock.patch.object(p.cv, "check_denominator", lambda *b: [])):
+            free, y = mc.toy_experiment(inputs, BKG, ui, ub, R, SEED)
+        np.testing.assert_array_equal(x, y)
+        for k in ("obs", "obs_counts", "w_truth", "w_reco", "tmpl_w", "denom_nd"):
+            np.testing.assert_array_equal(two[k], free[k])
+
+    def test_the_number_belongs_to_one_experiment(self):
+        """Two experiments one after the other, and then weights that nobody counted."""
+        said, real = [], p.check_of_a_sum
+        with mock.patch.object(p, "check_of_a_sum", lambda n, central: said.append(n) or real(n, central)):
+            _, first, ub, _ = self.a_sum_of(38)
+            inputs, second, _, _ = self.a_sum_of(3)
+            self.assertEqual((said, len(self.run.seen)), ([38, 3], 41))
+            with p.replaced(self.run):
+                self.stops("aren't the ones whose variations were counted", mc.toy_experiment, inputs, BKG, first, ub, R, SEED)
+                self.stops("aren't the ones whose variations were counted", mc.toy_experiment, inputs, BKG, dict(second), ub, R, SEED)
+        for loads in (["A_0"], ["A_0", "B_0", "B_0"], ["A_0", "C_0"]):                           # one is missing, one twice, another one
+            self.run = p.Run({"universes": {}}, None, {})
+            self.run.real["nature_inputs"] = lambda w, load, tags, r: (self.run.seen.extend(loads), (UI, UB, {}, {}))[1]
+            self.stops("were loaded, or others", self.run.nature_inputs, None, None, ["A_0", "B_0"], R)
+            self.assertIsNone(self.run.composed[0])
+
+    def test_each_limit_of_the_sum(self):
+        """One limit at a time, just inside and just outside, for 38 variations in 400 cells."""
+        def check(change, n=38, central=1., own=1.):
+            d, c = np.full(400, float(own)), np.full(400, float(central))
+            r = d.copy()
+            change(r, d, c)
+            with p.check_of_a_sum(n, c):
+                p.cv.check_denominator(r, d)
+
+        def pairs(k, by):                                        # k cells, up and down in turn, so that the sum stays
+            return lambda r, d, c: r.__setitem__(slice(k), 1 + by * (-1.) ** np.arange(k))
+
+        def put(*what):
+            return lambda r, d, c: [x.__setitem__(0, v) for x, v in zip((r, d, c), what)]
+        for inside, outside, words, more in (
+                (pairs(400, 37e-6), pairs(102, 39e-6), "102 cells differ by more than 38 x 1e-06", {}), (pairs(100, 39e-6), pairs(102, 39e-6), "102 cells", {}),
+                (pairs(400, .9e-6), pairs(102, 1.1e-6), "102 cells differ by more than 1 x 1e-06", {"n": 1}),
+                (pairs(2, .9e-3), pairs(2, 1.1e-3), r"the largest by 0.0011 \(limit 0.001\)", {}), (lambda r, d, c: np.multiply(r, 1 + .9e-6, out=r), lambda r, d, c: np.multiply(r, 1 + 1.1e-6, out=r), "sums over all cells", {}),
+                (put(3e-5, 1e-5, 1.), put(3e-5, 1e-5, 1e-5), "the largest by 2 ", {}),                                       # nearly cancelled: its central content is the measure, if there is any
+                (put(1e-5, 0., 1.), put(1e-5, 0., 0.), "filled that is empty in both", {}), (put(1., 1., 1.), put(np.nan, 1., 1.), "sums over all cells", {})):
+            with self.subTest(words):
+                check(inside, **more)
+                self.stops(words, check, outside, **more)
+        with p.check_of_a_sum(2, np.ones(3)):
+            self.stops("another shape", p.cv.check_denominator, np.ones(4), np.ones(4))
+
+    def test_a_sum_with_a_fault_is_refused(self):
+        def missed_events_keep_the_central_weight(w, t):
+            k = t & ~INPUTS["pass_reco"]
+            w["wt"][k] = INPUTS["w_truth"][k]
+
+        def one_event_is_missing(w, t):
+            w["wt"][np.flatnonzero(t)[7]] = 0.
+
+        def one_percent_for_a_few(w, t):
+            w["wt"][np.flatnonzero(t)[:20]] *= 1.01
+        for spoil in (missed_events_keep_the_central_weight, one_event_is_missing, one_percent_for_a_few):
+            with self.subTest(spoil.__name__):
+                self.stops("not the file's truth denominator", self.a_sum_of, 38, spoil)
+        self.assertEqual(p.cv.check_denominator.__name__, "check_denominator")
 
     def test_the_ranges(self):
         with mock.patch.object(sp, "fid_mask", lambda x, e: np.full(len(x), x.shape[1] == 5)):
@@ -332,7 +427,8 @@ class Items(Case):
         cp = {"signal_negative_lambda_sum_all": np.full(N, .5), "background_negative_lambda_sum_all": np.full(NB, .5)}
         with mock.patch.object(ll5d, "truths_r", lambda w, prep, ts: ({ts[0]: R}, {ts[0]: {"passes": True}})), \
                 mock.patch.object(mc, "compose", lambda *x: (UI, UB, {"universes": [item]})), \
-                mock.patch.object(lb, "nature_inputs", lambda *x: (UI, UB, {}, {"arrays": {}, "record": {}})), \
+                mock.patch.object(lb, "nature_inputs", lambda w, load, tags, r: ([load(t) for t in tags], (UI, UB, {}, {"arrays": {}, "record": {}}))[1]), \
+                mock.patch.object(p.Run, "verified_weights", lambda run, w, a, tag: run.seen.append(tag)), \
                 mock.patch.object(toys, "flux_probabilities", lambda *x: None), mock.patch.object(mc, "via_noatime", lambda f, x: None), \
                 mock.patch.object(toys, "draw_for_seed", lambda *x: {}), mock.patch.object(mc, "draw_universes", lambda d: ["Flux_3"]), \
                 mock.patch.object(ll5d, "reading_draws", lambda d, r: d), mock.patch.object(lb, "read_clip_prep", lambda *x: cp):

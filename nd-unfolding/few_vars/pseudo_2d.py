@@ -75,6 +75,33 @@ def chosen(inputs, bkg):
 
 # ------------------------------------------------------------------------------------------------------------------ the draws
 
+@contextlib.contextmanager
+def check_of_a_sum(n, central):
+    """While this is open, chosen_variables checks the truth denominator of an experiment whose weights are a sum of ``n`` variations, w_1 + (w_2 - w) + ... + (w_n - w).
+
+    In the events' rows, w is the input file's central weight in double precision. In the denominator it's the same weight in single precision, as the variations' files are. So each variation
+    after the first adds the same small difference again, and the sum has n - 1 times as much of it, while the cell's own content can be close to zero if the variations cancel there.
+    Therefore a cell may differ by n times SAME, and every difference is taken relative to the larger of the cell's own content and its central one. As before: at most CELLS cells may
+    differ by more, none by more than LIMIT, and the sums over all cells by no more than SAME."""
+    real, why = cv.check_denominator, "the truth-passing rows are not the file's truth denominator: "
+
+    def check(rows, denominator):
+        need(rows.shape == denominator.shape == central.shape, why + "another shape")
+        scale = np.maximum(denominator, central)
+        need(not np.any(rows[scale == 0]), why + "a cell is filled that is empty in both")
+        off = np.abs(np.divide(rows - denominator, scale, out=np.zeros_like(rows), where=scale != 0))
+        far, total = int(np.count_nonzero(~(off <= n * cv.SAME))), float(rows.sum() / denominator.sum() - 1)
+        print(json.dumps({"variations in the sum": n, "cells that miss the truth denominator by more than that many times 1e-6": far, "largest difference": float(off.max())}), flush=True)
+        need(abs(total) <= cv.SAME, why + f"the sums over all cells differ by {total:.3g} (limit {cv.SAME})")
+        need(far <= cv.CELLS and np.all(off <= cv.LIMIT), why + f"{far} cells differ by more than {n} x {cv.SAME} ({cv.CELLS} may), the largest by {off.max():.3g} (limit {cv.LIMIT})")
+        return []
+    cv.check_denominator = check
+    try:
+        yield
+    finally:
+        cv.check_denominator = real
+
+
 def inside(coords, edges):
     """Which rows the five-variable test uses, and which this one does."""
     five, small = sp.fid_mask(coords, edges), sp.fid_mask(coords[:, :2], edges[:2])
@@ -122,6 +149,7 @@ class Run:
         self.compare = compare
         self.own, self.map, self.detector = own, the_map, detector          # detector: {(universe, "wt" or "wr"): (path, sha256)}, or empty: the five-variable test's files
         self.role, self.seen, self.said, self.truth = None, [], {}, None
+        self.composed = (None, 0)                                          # an experiment's weights, as nature_inputs gave them, and of how many variations they are the sum
         self.real = {k: getattr(m, k) for m, k in PLACES}
 
     def verified_weights(self, world, a, tag):
@@ -144,6 +172,14 @@ class Run:
             keep[k], zero[k] = v, np.nan_to_num(v.copy(), nan=0.0, posinf=0.0, neginf=0.0)
         self.seen.append(tag)
         return keep, zero
+
+    def nature_inputs(self, world, load, tags, r):
+        """ll5d_b.nature_inputs unchanged; kept beside its result: the number of variations in this one sum, for the check of the truth denominator."""
+        before = len(self.seen)
+        out = self.real["nature_inputs"](world, load, tags, r)
+        need(len(tags) > 0 and self.seen[before:] == list(tags), f"the experiment was to be made of {len(tags)} variations, and {len(self.seen) - before} were loaded, or others")
+        self.composed = (out[0], len(tags))
+        return out
 
     def same_draws(self, name, args, rep, observed, template):
         """The third control: the coverage test's own function, five variables, same seeds; then the comparison."""
@@ -179,7 +215,10 @@ class Run:
     def toy_experiment(self, inputs, bkg, ui, ub, r, seed):
         """mc.toy_experiment, with the background template's numbers paired."""
         template = inside(bkg["bkg_reco"], inputs["edges"])
-        su, sb = chosen(ui, ub)
+        made, n = self.composed
+        need(made is ui, "the experiment's weights aren't the ones whose variations were counted")
+        with check_of_a_sum(n, np.asarray(inputs["denom_nd"], float)):
+            su, sb = chosen(ui, ub)
         exp, x_true, info = toys.build_full(su, sb, r, np.ones(ui["w_reco"].shape[0]), np.ones(ub["bkg_w"].shape[0]), seed, expectation=False)
         rows, counts = observed_rows(ui, ub, r, seed)
         five, small = inside(rows, inputs["edges"])
@@ -213,7 +252,8 @@ class Run:
         return rep
 
 
-PLACES = ((ll5d, "verified_weights"), (toys, "build_full"), (mc, "mean_experiment"), (mc, "with_mc"), (mc, "toy_experiment"), (mc, "stat_experiment"), (lb, "clipmean_experiment"))
+PLACES = ((ll5d, "verified_weights"), (toys, "build_full"), (mc, "mean_experiment"), (mc, "with_mc"), (mc, "toy_experiment"), (mc, "stat_experiment"), (lb, "clipmean_experiment"),
+          (lb, "nature_inputs"))
 
 
 @contextlib.contextmanager
