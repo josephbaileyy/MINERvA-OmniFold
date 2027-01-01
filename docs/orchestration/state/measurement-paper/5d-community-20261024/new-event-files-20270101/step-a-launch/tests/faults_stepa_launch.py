@@ -20,7 +20,7 @@ FAULTS = [
     (R, S, '"$DM" "$M") || stop "sbatch"', '"$DM") || stop "sbatch"'), (R, S, '"Account=$ACC" ', ""), (R, S, '"TimeLimit=$TL" ', ""),
     (R, S, r"\ QOS=regular(_[01])?\ ", r"\ QOS="), (R, S, r"\ NumNodes=1(-1)?\ ", r"\ NumNodes="), (R, S, r"\ Reason=JobHeld(User)?\ ", r"\ Reason="), (R, S, "\nSENT=1\n", "\n"),
     (R, S, 'scontrol release "$JOB" || stop "release $JOB"', 'scontrol release "$JOB"'), (R, S, 'timeout 20 scancel "$JOB"', "true"), (R, S, "\nSUMS_SHA=", "\nSUMS_SHA=0"),
-    (R, S, "INODE_CAP=150", "INODE_CAP=5"), (R, S, "TL=01:30:00", "TL=04:00:00"), (R, S, 'echo "read back:', 'true "read back:'), (R, S, "W=$P/stepa-t1;", "W=$P/stepa-t2;"), (R, S, "$DM/$PKG/step-a/job.sh", "$DM/$PKG/read-test/job.sh"),
+    (R, S, "INODE_CAP=150", "INODE_CAP=5"), (R, S, "TL=03:30:00", "TL=04:00:00"), (R, S, 'echo "read back:', 'true "read back:'), (R, S, "W=$P/stepa-t1;", "W=$P/stepa-t2;"), (R, S, "$DM/$PKG/step-a/job.sh", "$DM/$PKG/read-test/job.sh"),
     (R, F, '! grep -qx "$id" <<< "$sq" ||', "true ||"), (R, F, '[ "$st" = "COMPLETED 0:0" ] ||', "true ||"), (R, F, '|| [ -L "$W/tables.sha256" ]; then', "|| false; then"), (R, F, 'echo "MISSING $f"; RC=3', 'echo "MISSING $f"'),
     (R, F, '-gt 2000000 ]', '-gt 9000000 ]'), (R, F, '! -path "$W/tables/*" -printf \'%P', '! -path "$W/tables/*" -printf \'%s bytes %P'), (R, F, """awk '{print $1 "  " $3}' "$W/tables.sha256"; echo""", 'cat "$W/tables.sha256"; echo'),
     (R, F, '!= "$LIST_SHA" ]', '= "" ]'), (R, F, "[1-9][0-9]*  [A-Z", "[0-9]*  [A-Z"), (R, F, '| sort)" = "$names" ] || bad', '| sort -u)" = "$names" ] || bad'),
@@ -31,7 +31,7 @@ FAULTS = [
     (R, F, 'own < "$f"', 'cat "$f"'), (R, F, 'tail -n 200 "$f" | own', 'tail -n 200 "$f"'), (R, F, '{s/[0-9]+/#/g;p;b}', "{p;b}"), (R, F, '{s/[0-9]+/#/g;', r'{s/\b[0-9]+\b/#/g;'), (R, F, r'\$~{p;b}"', '~{p;b}"'),
     (R, F, "rc=[0-9]{1,3}", "rc=[0-9]+"), (R, F, "TABLES COMPLETE: $TABLES", "TABLES COMPLETE: [0-9]+"), (R, F, "failed: [a-z-]+", "failed: [a-z0-9-]+"), (R, F, "says: [A-Za-z' ]+", "says: .+"),
     (R, F, "[ $RC != 0 ] || (cd", "(cd"), (R, F, 'if [ -L "$d" ] || [ ! -d "$d" ]; then bad', 'if [ ! -d "$d" ]; then bad'), (R, F, 'if [ "$RC" = 0 ]; then', "if true; then"),
-    (L, S, "NODE_H=1.5", "NODE_H=1.6"), (L, C, '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||"), (L, C, "SCRIPT=$SF; PIN=$SF_SHA", "SCRIPT=$SL; PIN=$SL_SHA"), (L, C, '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
+    (L, S, "NODE_H=3.5", "NODE_H=3.6"), (L, C, '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||"), (L, C, "SCRIPT=$SF; PIN=$SF_SHA", "SCRIPT=$SL; PIN=$SL_SHA"), (L, C, '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
 ]
 
 

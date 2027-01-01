@@ -3,9 +3,9 @@
 **State:** written and tested, not run (eav139, 2027-01-01). What the job does: `../step-a/README.md`. Before it runs, it needs joseph-codex's and `review`'s readings, cov2d's fence, a merge, and a signed form with one GO for each step.
 
 ## The submit
-- **It stops if** a job named `stepa_tables` is queued or has started in the last 14 days, a `cov2d*` job is unended by the queue or by the accounting, one of its three folders exists, half of the m5425 balance is under 1.5 node-hours, or scratch has under 20 GiB or 3,000 files of room.
+- **It stops if** a job named `stepa_tables` is queued or has started in the last 14 days, a `cov2d*` job is unended by the queue or by the accounting, one of its three folders exists, half of the m5425 balance is under 3.5 node-hours, or scratch has under 20 GiB or 3,000 files of room.
 - **The three folders**, all new, below `/pscratch/sd/j/josephrb/`: `stepa-t1` (empty, for the tables), `stepa-t1-stage` (Slurm's file and the job number), `stepa-t1-code` (a sparse clone at the commit M that `submit_remote.sh` names, for example 79 to 91 files and folders with git's own, depending on git; more than 150 is a stop).
-- **One job:** regular queue, one whole CPU node, 1.5 hours. It is submitted held, read back, then released. Any failure from `sbatch` on cancels it.
+- **One job:** regular queue, one whole CPU node, 3.5 hours. It is submitted held, read back, then released. Any failure from `sbatch` on cancels it.
 - **It reads 1,835 of our old event files** without moving their access times. The job fails if one moved, also if another job moved it. So no job that opens our event files in the ordinary way may run beside it.
 
 ## The fetch

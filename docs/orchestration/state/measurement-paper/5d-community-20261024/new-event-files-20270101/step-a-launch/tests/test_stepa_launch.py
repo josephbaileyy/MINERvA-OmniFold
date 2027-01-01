@@ -55,7 +55,7 @@ class Base(unittest.TestCase):
         self.ps.mkdir()
         self.bin.mkdir()
         self.w, self.stage, self.code = (self.ps / f"stepa-t1{x}" for x in ("", "-stage", "-code"))
-        sc = 'echo "JobId=777 JobName=stepa_tables Account=${T_ACC:-m5425} TimeLimit=${T_TL:-01:30:00} QOS=${T_QOS:-regular_1} NumNodes=${T_NN:-1-1} NumCPUs=256 JobState=PENDING Reason=${T_WHY:-JobHeldUser} x"'
+        sc = 'echo "JobId=777 JobName=stepa_tables Account=${T_ACC:-m5425} TimeLimit=${T_TL:-03:30:00} QOS=${T_QOS:-regular_1} NumNodes=${T_NN:-1-1} NumCPUs=256 JobState=PENDING Reason=${T_WHY:-JobHeldUser} x"'
         for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED-319.3} ${ALL-10100.0}"',
                      "lfs": 'echo "      /pscratch 19283522952  ${LIMIT:-21474836480} 32212254720       - ${FILES:-9021743}  ${FMAX:-10000000} 11000000       -"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; '
@@ -93,13 +93,13 @@ class Run(Base):
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
         self.assertRegex(c[0], rf"^sbatch --parsable --hold --licenses=scratch --chdir {self.stage} {self.code}/docs/\S+/new-event-files-20270101/step-a/job\.sh {self.code} {self.M}$")
-        self.assertIn("job 777 stepa_tables regular 01:30:00 array=- -\n777|stepa_tables|PENDING\nSUBMITTED job=777 ", r.stdout)
+        self.assertIn("job 777 stepa_tables regular 03:30:00 array=- -\n777|stepa_tables|PENDING\nSUBMITTED job=777 ", r.stdout)
         self.assertEqual((list(self.w.iterdir()), [p.name for p in self.stage.iterdir()]), ([], ["job.jobid"]))
         print("\nMEASURED", re.search(r"clone files=\d+", r.stdout).group(0))
         job = next(self.code.rglob("step-a/job.sh"))
         head = dict(re.findall(r"^#SBATCH --([\w-]+)=(\S+)$", job.read_text(), re.M))       # what the read-back asks for is what the job script says
         self.assertEqual(head, {"job-name": "stepa_tables", "account": "m5425", "constraint": "cpu", "qos": "regular", "nodes": "1", "ntasks": "1", "cpus-per-task": "256",
-                                "time": "01:30:00", "signal": "B:TERM@180"})
+                                "time": "03:30:00", "signal": "B:TERM@180"})
         self.assertIn("\nW=$P/stepa-t1\n", job.read_text())
         self.assertEqual(len((job.parent / "files.tsv").read_text().splitlines()), int(re.search(r"TABLES=(\d+)", (PKG / "fetch_remote.sh").read_text()).group(1)))
         for f in ("rootio.py", "reading.py", "private_params.py", "columns.patch"):
