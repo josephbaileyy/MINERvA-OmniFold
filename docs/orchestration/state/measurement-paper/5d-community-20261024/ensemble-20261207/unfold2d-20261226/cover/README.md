@@ -14,7 +14,7 @@ n is the length of the list that this one experiment was composed from. The run 
 
 **What doesn't change:** every limit, seed, draw and formula of the coverage test. In two variables the denominator is always made again from the events' rows, so the check can stop a run but can't change its result. The declaration allows a repair whose cause is found from logs and checks without anybody forming a count, an offset or a scatter; so it was here.
 
-**What runs again:** `first`, all eight runs. `clip` doesn't: it doesn't use the changed lines, `main` doesn't ask for its result, and `pseudo_readout.py` takes it by its own sha256 and compares the truth of each of the 600 experiments with it. `main` accepts exactly one finished `first`; the stopped one has no `DONE-0` and doesn't count.
+**What runs again:** `first`, all eight runs. `clip` doesn't: it doesn't use the changed lines, `main` doesn't ask for its result, and `pseudo_readout.py` takes it by its own sha256 and compares the truth of each of the 600 experiments with it. `main` accepts exactly one finished `first`; the stopped one has no `DONE-0` and doesn't count. The login step of `first` refuses if the job has been started before; it lets the folder of the stopped run pass, `fv2d-coverfirst-20270101T093951Z`, by its full name and only while it has no `DONE-0`. That folder stays as it is, and the fetch of `first` refuses it.
 
 **Why no test showed it:** the program's tests put a stand-in in place of the sum, and the closed box stored w in single precision. Now a test builds an experiment of 38 variations with the real program, in the real number types.
 

@@ -4,6 +4,7 @@
 # nothing in the project space.
 P=/pscratch/sd/j/josephrb
 [ "$#" -eq 2 ] && [ "$1" = fetch ] && [[ $2 =~ ^fv2d-coverfirst-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: fetch <PW name>"; exit 2; }
+[ "$2" != fv2d-coverfirst-20270101T093951Z ] || { echo "STOP $2 is the run that stopped itself; it has been fetched"; exit 2; }
 PW=$P/$2; RC=0
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"

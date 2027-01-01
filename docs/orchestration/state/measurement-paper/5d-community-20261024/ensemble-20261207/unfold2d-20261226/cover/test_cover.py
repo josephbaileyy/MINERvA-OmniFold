@@ -199,6 +199,69 @@ class Cover(T.Launch):
         self.use("clip")
         self.submitted()
 
+    def stopped_first(self, name=None, *parts):
+        """The folder that the stopped first left on scratch: a part's log and a STOP-0, no DONE-0."""
+        pw = self.ps / (name or MC.STOPPED)
+        for p in parts or ("part-0",):
+            (pw / "run/log" / p).mkdir(parents=True)
+        (pw / "run/log/STOP-0").write_text("the old run")
+        (pw / "job.jobid").write_text("64309774\n")
+        return pw
+
+    def test_first_starts_again_beside_the_stopped_run_only(self):
+        """The one stopped run doesn't keep first from starting again. Every other earlier start does, and so does the stopped run itself if it has a DONE-0 or a second part."""
+        self.use("first")
+        why, old = "this test's job has already started", MC.STOPPED
+        for name, *parts in ((old[:-2] + "2Z",), (old + "x",), (old, "part-1"), (old, "part-0", "part-1")):
+            for beside in (False, True)[:1 + (name != old)]:                       # alone, and beside the stopped run
+                self.clear()
+                if beside:
+                    self.stopped_first()
+                self.stopped_first(name, *parts)
+                self.stops(why, keep=True)
+        self.clear()
+        pw = self.stopped_first()
+        (pw / "run/log/DONE-0").write_text("x")
+        self.stops("the stopped run has a DONE-0", keep=True)
+        (pw / "run/log/DONE-0").unlink()
+        before = {str(p): p.stat().st_mtime_ns for p in (pw, *pw.rglob("*"))}
+        self.stops("a job fv2d_coverfirst* is queued or running", keep=True, SQ="fv2d_coverfirst")
+        ended = "64309774_0|fv2d_coverfirst|FAILED\n"                               # the accounting still knows the old job
+        r = self.sh(self.script(), "submit", SA=ended)
+        self.assertEqual((r.returncode, "\nSUBMITTED job=777 PW=" in r.stdout), (0, True), r.stdout[-2000:] + r.stderr)
+        self.assertEqual({str(p): p.stat().st_mtime_ns for p in (pw, *pw.rglob("*"))}, before)          # the old folder stays as it was
+        new, = [p for p in self.runs() if p.name != old]
+        (new / "run/log/part-0").mkdir()
+        (self.d / "calls").unlink()
+        self.stops(why, keep=True)                                                 # there is no third start
+
+    def test_the_fetch_takes_the_new_run_alone(self):
+        self.use("first")
+        old, new = self.stopped_first(), self.stopped_first("fv2d-coverfirst-20270102T000000Z")
+        for pw, word in ((old, "old"), (new, "new")):
+            (pw / "logs").mkdir()
+            for f in ("logs/job-0.out", "logs/job-0.err", "run/part-0.tsv", "run/part-0.tar"):
+                (pw / f).write_text(f"the {word} one\n")
+        (new / "run/log/STOP-0").unlink()
+        (new / "run/log/DONE-0").write_text("x")
+        self.assertEqual(self.home(new, "1"), {f"part-0.{x}": "the new one\n" for x in ("tsv", "tar")})
+        out = (self.d / "s.out").read_text()
+        self.assertEqual([x in out for x in (old.name, "the old", "== ABSENT run/log/STOP-0")], [False, False, True])
+        f = self.sh(T.subst(self.made["first"]["fetch_remote.sh"], (f"\nP={T.PS}\n", f"\nP={self.ps}\n")), "fetch", old.name)
+        self.assertEqual((f.returncode, f.stdout), (2, f"STOP {old.name} is the run that stopped itself; it has been fetched\n"))
+        for s in ("clip", "main"):
+            self.assertNotIn(old.name, "".join(self.made[s].values()))
+
+    def test_main_counts_the_new_first_alone(self):
+        self.use("main", first=False)
+        self.stopped_first()
+        self.stops("the first step has 0 parts done, not 1", keep=True)
+        new = self.ps / "fv2d-coverfirst-20270102T000000Z/run/log"
+        new.mkdir(parents=True)
+        self.stops("the first step has 0 parts done, not 1", keep=True)            # the new one has started and isn't done
+        (new / "DONE-0").write_text("x")
+        self.submitted()
+
     def test_the_limits_together(self):
         """At most 55 node-hours (the declaration), with one node-hour left for runs that crashed as Python ended."""
         h = {s: x[1] * sum(int(v) * w for v, w in zip(x[2].split(":"), (1, 1 / 60, 1 / 3600))) for s, x in MC.STEPS.items()}
