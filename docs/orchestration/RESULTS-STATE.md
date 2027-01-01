@@ -69,7 +69,7 @@ The controlled states below apply to result components, not whole workstreams. A
 - The 1D binned study is a closed equivalence/debug cross-check, not a publication result; recover its complete workspace at
   `evidence/prepublication-2026-08-20-0b329e8a:2d-unfolding/binned_study/`.
 - The scalar campaigns s5c (`OI-190`), s5n (`OI-191`), s5e (`OI-192`) and s5p (`OI-193`), and the 2026-09 PET selection studies, are terminal. Their verdicts and ending records
-  are indexed under "Closed approaches" in `docs/REPOSITORY_MAP.md`; restarting one needs a new authorization, not a resume.
+  are indexed under "Closed approaches" in `docs/REPOSITORY_DETAILS.md`; restarting one needs a new authorization, not a resume.
 
 ## Principal unresolved scientific question
 

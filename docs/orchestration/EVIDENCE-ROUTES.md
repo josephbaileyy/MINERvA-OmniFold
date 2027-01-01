@@ -1,7 +1,7 @@
 # Evidence routes: where to look, by task
 
 The sections below stood in `AGENTS.md` until 28 December 2026 (last changed there on that day) and moved here unchanged.
-This page is neither evidence nor permission: open the source before you quote or decide.
+This page is neither evidence nor permission: open the source before you quote or decide. The rules are in [AGENTS.md](../../AGENTS.md).
 
 ## Before any campaign work: read the session and campaign review
 
@@ -45,7 +45,7 @@ There is no standing authorization here for a new scientific analysis. Read `doc
 | Find the indexed results on estimator X (any registered name: paper label, contract letter, code flag) | `python3 tools/registry/whatis.py --no-grep "X"` (without `--no-grep` it also runs `git grep` over the whole repository, which rule 2 of `AGENTS.md` doesn't allow): indexed metric families under three roots, attributed only where a cited line supports it; read "What the checks do not do" in `docs/orchestration/RECORDS-RULES.md` before calling any result absent |
 | Assess a physics claim | For the article, `docs/publication/CLAIMS-20261005-claim-to-evidence.md`; for the August full-event campaign (`CLM-*`), `docs/orchestration/CLAIMS.md`; then the claim's original evidence and independent check |
 | Find the record that governs a plan, decision, outcome or receipt | `docs/orchestration/CATALOG.md` (`## Current work`, `## Task routes`); a document's live/archival class is in `docs/orchestration/MANIFEST.tsv`, never in its path |
-| See entry points, how the workstreams share code and products, or what was tried and closed | `docs/REPOSITORY_MAP.md` ("Workstreams", "How the workstreams connect", "Closed approaches", "Current versus historical documents") |
+| See entry points, how the workstreams share code and products, or what was tried and closed | `docs/REPOSITORY_DETAILS.md` ("Workstreams", "How the workstreams connect", "Closed approaches", "Current versus historical documents") |
 | Prepare or check the article and its release | `docs/publication/submission/PACKAGE-MANIFEST-20261006.md`, then the routed `docs/publication/` record; code in `publication/`; note sources `docs/analysis-note/main_note.tex` (the journal-voice analysis note; the short paper `main_paper.tex` was retired 2026-11-21, `docs/analysis-note/README.md`) |
 | Change code | `KNOWN_ISSUES.md`, the relevant `*_STATUS.md` and reference, callers, tests, and hash bindings |
 | Run 2D/3D/N-D/PET | The relevant workstream status; `2d-unfolding/2D_OMNIFOLD_REFERENCE.md`; for PET also `nd-unfolding/PET_UQ_REMEDIATION_STATUS.md`; the 2026-09 PET selection studies (configuration comparison → improvement campaign → final-design study) end in `nd-unfolding/pet/final_design/DECISION_RECORD-pet-final-design.md` (terminal `NO_ELIGIBLE_DESIGN`, no selected default; PET diagnostic, nothing adopted) |

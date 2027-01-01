@@ -145,7 +145,7 @@ conditions, `test_the_2D_driver_still_confines_its_insert_to_a_function`
 and `test_the_omnifold_helper_has_not_moved`, pass. Read which test fails
 rather than the suite's exit code. The 3D and N-D drivers, PET and a note figure script
 import the driver as `u2d`, and receipts and a launcher record its bytes.
-See `docs/REPOSITORY_MAP.md`, "How the workstreams connect" and "Before changing the 2D
+See `docs/REPOSITORY_DETAILS.md`, "How the workstreams connect" and "Before changing the 2D
 driver", and re-run the `git grep` there rather than trusting a count. New N-D/PET compute
 goes through `nd-unfolding/mnv_guarded_run.py`.
 
