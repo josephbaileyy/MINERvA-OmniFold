@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE.parent / "ibu2d-20261230"))
 import mk_ibu2d as MK2  # noqa: E402
 
 E, NAME = MK2.E, "ibu5d-20261231"
-C = "cbe418ee0663c6c5aee8bc055426802470d2d365"
+C = "95c815569f56951b1566c5e114efccb2841a0881"
 MK2_SHA = "0dbb608bb081ec74803d40558b1ac09b7b27d25ddee84233bc85fa512cff6644"                                                  # mk_ibu2d.py: its scripts are the ones that review has read
 SCRIPTS = {"sbatch_ibu2d.sh": "f5908ac1c5c811bb423c7c025cba3fba20ca74f0e6b00a3ee64e93fb8ea64e5b", "unpack_ibu2d.py": "db09cb3ed092d23f318b4311a39ea64c0f8a23c8e23a21e6566eed8ee96e9124"}
 INPUTS_SHA = "fe74fbef50709294e13d15e37100f720c305536b4048f6e7a792e350fe2c27e1"                                             # one_program/inputs.json: version 2's files in five observables
