@@ -1,0 +1,1 @@
+6b370735a3b209c4ef253f248f94ac9422aae9bb2dcf6c95bec0d2c1441c1c26  /tmp/claude-1000/s/213295055587/scratchpad/whyc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-why-20261228/connect_why139.sh
