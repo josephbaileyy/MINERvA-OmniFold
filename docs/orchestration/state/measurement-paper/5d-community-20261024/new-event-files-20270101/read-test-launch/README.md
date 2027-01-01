@@ -1,6 +1,6 @@
 # The NERSC steps of the reading test
 
-**State:** written and tested, not run (eav139, 2027-01-01). What the job does: `../read-test/README.md`. It needs `review`'s reading, cov2d's fence, a merge, and a signed form with one GO for each step.
+**State:** the second submit and the fetch ran on 1 January 2027 and ended well (`receipts/submit-20270101T113331Z`, `receipts/fetch-20270101T135220Z`). What the job does and what it found: `../read-test/README.md`. Another run needs a new signature.
 
 ## The first submit, 1 January 2027
 It stopped itself with exit code 2 after 56 seconds (`receipts/submit-20270101T105554Z`): the held job 64311244 did not show 64 CPUs, and was cancelled before it ran. The job had asked for 120 GB, which is 1,920 MB for each CPU. The shared queue gives at most 1,905, so Slurm very probably raised the number of CPUs. Now it asks for 116 GB, and the login step prints what it reads back. The folders have new names, because `newread-p1`, `newread-p1-stage` and `newread-p1-code` exist on scratch and nothing is deleted without its own form.
