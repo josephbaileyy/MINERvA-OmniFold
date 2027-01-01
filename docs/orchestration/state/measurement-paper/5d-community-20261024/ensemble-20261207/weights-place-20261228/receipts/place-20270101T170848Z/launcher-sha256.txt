@@ -1,0 +1,1 @@
+1609571720840b70ba85cf7eab89d47cf6bca24e87387ef85db6a5af53cec51e  /tmp/claude-1000/s/194001756937/scratchpad/wplace-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-place-20261228/connect_wplace.sh

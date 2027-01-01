@@ -1,0 +1,19 @@
+host=login33 start=2027-01-01T17:08:51Z folder=/global/homes/j/josephrb/weights-upload
+replaced records.json (the old one is in old-20270101T170851Z)
+new      small/LICENSE-MIT.txt
+new      small/README.md
+new      small/SHA256SUMS
+new      small/compare.py
+new      small/comparison.zip
+new      small/constants.json
+new      small/newbins.py
+records.json: OK
+small/LICENSE-MIT.txt: OK
+small/README.md: OK
+small/SHA256SUMS: OK
+small/compare.py: OK
+small/comparison.zip: OK
+small/constants.json: OK
+small/newbins.py: OK
+PLACED 8 files
+end=2027-01-01T17:08:51Z rc=0
