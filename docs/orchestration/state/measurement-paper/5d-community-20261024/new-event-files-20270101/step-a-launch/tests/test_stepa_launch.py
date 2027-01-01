@@ -183,7 +183,10 @@ class Run(Base):
             t = self.w / f"tables{d}"
             t.rename(self.d / "moved")
             t.symlink_to(self.d / "moved")
+            (self.d / "moved/behind-the-link.npz").write_bytes(b"1")
             bad(f"{t} isn't a plain folder")
+            self.assertNotIn("behind-the-link", self.fetch(**ok).stdout)
+            (self.d / "moved/behind-the-link.npz").unlink()
             t.unlink()
             (self.d / "moved").rename(t)
         listed = job.parent / "files.tsv"

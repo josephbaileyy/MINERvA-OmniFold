@@ -30,7 +30,7 @@ FAULTS = [
     (R, F, 'then echo "MISSING $W/tables.sha256"; RC=3', 'then echo "MISSING $W/tables.sha256"'), (R, F, "TABLES=1922", "TABLES=1921"), (R, F, '! -path "$W/tables/*" ', ""),
     (R, F, 'own < "$f"', 'cat "$f"'), (R, F, 'tail -n 200 "$f" | own', 'tail -n 200 "$f"'), (R, F, '{s/[0-9]+/#/g;p;b}', "{p;b}"), (R, F, '{s/[0-9]+/#/g;', r'{s/\b[0-9]+\b/#/g;'), (R, F, r'\$~{p;b}"', '~{p;b}"'),
     (R, F, "rc=[0-9]{1,3}", "rc=[0-9]+"), (R, F, "TABLES COMPLETE: $TABLES", "TABLES COMPLETE: [0-9]+"), (R, F, "failed: [a-z-]+", "failed: [a-z0-9-]+"), (R, F, "says: [A-Za-z' ]+", "says: .+"),
-    (R, F, "[ $RC != 0 ] || (cd", "(cd"), (R, F, '[ -d "$d" ] && [ ! -L "$d" ] || bad', '[ -d "$d" ] || bad'),
+    (R, F, "[ $RC != 0 ] || (cd", "(cd"), (R, F, 'if [ -L "$d" ] || [ ! -d "$d" ]; then bad', 'if [ ! -d "$d" ]; then bad'), (R, F, 'if [ "$RC" = 0 ]; then', "if true; then"),
     (L, S, "NODE_H=1.5", "NODE_H=1.6"), (L, C, '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||"), (L, C, "SCRIPT=$SF; PIN=$SF_SHA", "SCRIPT=$SL; PIN=$SL_SHA"), (L, C, '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
 ]
 

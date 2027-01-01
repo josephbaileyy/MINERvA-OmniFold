@@ -63,8 +63,12 @@ else
   was=$RC; RC=0
   grep -qvE '^[0-9a-f]{64}  [1-9][0-9]*  [A-Za-z0-9_/]+\.npz$' "$W/tables.sha256" && bad "a line of the sums has another form"
   [ "$(awk '{print $3}' "$W/tables.sha256" | sort)" = "$names" ] || bad "the sums aren't for exactly the pinned tables"
-  for d in "$W/tables" "$W/tables/A" "$W/tables/step0"; do [ -d "$d" ] && [ ! -L "$d" ] || bad "$d isn't a plain folder"; done
-  there=$(cd "$W/tables" && find . -mindepth 1 ! -type d -printf '%P\n' | sort); [ "$there" = "$names" ] || { bad "other files than the pinned tables"; diff <(echo "$names") <(echo "$there") | grep '^[<>]' | head -n 20 | sed 's/^</missing/; s/^>/too many/'; }
+  for d in "$W/tables" "$W/tables/A" "$W/tables/step0"; do
+    if [ -L "$d" ] || [ ! -d "$d" ]; then bad "$d isn't a plain folder"; break; fi
+  done
+  if [ "$RC" = 0 ]; then
+    there=$(cd "$W/tables" && find . -mindepth 1 ! -type d -printf '%P\n' | sort); [ "$there" = "$names" ] || { bad "other files than the pinned tables"; diff <(echo "$names") <(echo "$there") | grep '^[<>]' | head -n 20 | sed 's/^</missing/; s/^>/too many/'; }
+  fi
   if [ $RC = 0 ]; then
     for n in $(diff <(awk '{print $3, $2}' "$W/tables.sha256" | sort) <(cd "$W/tables" && find . -type f -printf '%P %s\n' | sort) | awk '/^[<>]/ {print $2}' | sort -u | head -n 20); do
       bad "$n has another size, or isn't a plain file"
