@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The tables against the made-up files, calculated again from the files' own columns: check_tables.py W FILES.tsv STORETOP.  Names and units as in STEP-A-CONVENTIONS.md."""
+"""The tables against the made-up files, calculated again from the files' own columns: check_tables.py W FILES.tsv STORETOP.  Names and units as in STEP-A-COUNTING-3.md."""
 import hashlib
 import json
 import sys

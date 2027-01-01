@@ -276,7 +276,8 @@ class Small(unittest.TestCase):
                              "c['rec_eavail'] = np.ones(2, np.float32)": "rec_eavail has", "c['rec_eavail'] = np.ones(2, int)": "rec_eavail has", "c['rec_cut_apothem'] = np.ones(2)": "rec_cut_apothem has",
                              "c['frag_run'] = np.ones(2)": "frag_run has", "del c['rec_ann_z']": "['rec_ann_z']", "c['rec_more'] = np.ones(2)": "['rec_more']", "s = 'data'": "missing or unknown", data + "s = 'mc'": "missing or unknown",
                              "c['rec_q3'] = np.ones(3)": "differ in length", "c['ref_true_w'] = np.ones(3)": "differ in length", "c['rec_use'][0] = 0": "doesn't fit", "c['rec_use'][0] = 4": None, "c['rec_use'][0] = 5": "doesn't fit",
-                             "c['rec_use'][0] = -1": "doesn't fit", "c['rec_selected'][0] = False; c['rec_use'][0] = -1": "doesn't fit", data + "c['rec_use'][0] = 2": "doesn't fit", "c['rec_selected'][0] = False": "doesn't fit", "c['rec_selected'][0] = False; c['rec_use'][0] = 0": None}.items():
+                             "c['rec_use'][0] = -1": "doesn't fit", "c['rec_selected'][0] = False; c['rec_use'][0] = -1": "doesn't fit", data + "c['rec_use'][0] = 2": "doesn't fit", "c['rec_selected'][0] = False": "doesn't fit", "c['rec_selected'][0] = False; c['rec_use'][0] = 0": None,
+                             "c['rec_slice'][0] = -1": None, "c['rec_slice'][1] = -2": "slice below -1", data + "c['rec_slice'][0] = -1": None, data + "c['rec_slice'][1] = -2": "slice below -1"}.items():
             rc, text = self.call(cols + change + "\nt.sound('x', s, c, pot)")
             self.assertEqual(rc, 2 if want else 0, change + text)
             self.assertIn(want or "", text)

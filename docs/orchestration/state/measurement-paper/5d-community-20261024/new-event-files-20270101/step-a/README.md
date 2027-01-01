@@ -23,7 +23,7 @@ Chosen by rule from names, run numbers and sizes, before any new file was opened
 Beside step 5, one old simulation file runs with all weight variations. This gives its time and the columns that a whole file uses, for step B. It decides nothing here.
 
 ## The tables
-One `.npz` for each event file, with the columns of the director's STEP-A-COUNTING-1, section 1: 174 tables in `tables/A`, and 1,748 in `tables/step0` for the old data files that only step 0 needs. The cuts, weights and kinematics come from version 2's own objects inside the event program (`StepATables.h`); `tables.py` writes the files.
+One `.npz` for each event file, with the columns of the director's STEP-A-COUNTING-3, section 1: 174 tables in `tables/A`, and 1,748 in `tables/step0` for the old data files that only step 0 needs. The cuts, weights and kinematics come from version 2's own objects inside the event program (`StepATables.h`); `tables.py` writes the files.
 
 **`rec_use`** says what version 2 does with a row, from its own signal and background loops, asked in their order with their calls:
 | value | meaning |
@@ -39,6 +39,7 @@ An event counts as seen from its first signal row on, selected or not, as in ver
 **The writer stops** if
 - the cuts taken one by one don't give version 2's own answer, or `rec_use` doesn't fit the selection;
 - a column is missing, unknown, of another type or of another length;
+- a slice is below -1 (-1 says that the row lists none);
 - `rec_w` or `ref_w_truth` isn't a finite number. Only these two have to be; `rec_w_minos` may be not a number;
 - a file has no exposure, its exposure can't be read, or exposure and the sum of its parts differ by more than 1e-4;
 - a write fails.

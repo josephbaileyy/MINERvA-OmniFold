@@ -79,7 +79,7 @@ def agree(a):
 
 
 def sound(name, sample, cols, pot):
-    """What both comparison programs need (STEP-A-COUNTING-1.md, section 1): exactly these columns, each group of one length, and a use that fits the selection."""
+    """What both comparison programs need (STEP-A-COUNTING-3.md, section 1): exactly these columns, each group of one length, and a use that fits the selection."""
     want = {**TYPES, **(MC_TYPES if sample == "mc" else {})}
     if set(cols) != set(want):
         stop(f"{name}: missing or unknown columns {sorted(set(cols) ^ set(want))}", "other-columns")
@@ -94,6 +94,8 @@ def sound(name, sample, cols, pot):
     use, top = cols["rec_use"], 4 if sample == "mc" else 1
     if not (((use > 0) == cols["rec_selected"]) & (use >= 0) & (use <= top)).all():
         stop(f"{name}: a use that doesn't fit the selection", "use-against-selection")
+    if (cols["rec_slice"] < -1).any():      # -1 says that the row lists no slice
+        stop(f"{name}: a slice below -1", "slice-below-minus-one")
     if not (np.isfinite(pot) and pot > 0):
         stop(f"{name}: no exposure", "no-exposure")
     parts = cols["frag_pot"]

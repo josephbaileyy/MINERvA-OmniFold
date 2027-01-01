@@ -67,6 +67,8 @@ FAULTS = [
     (T, "np.isfinite(pot) and pot > 0", "pot > 0 or pot != pot", "small"),
     (T, "if v.dtype != want[k]:", "if v.dtype.kind not in 'ifb':", "small"),
     (T, 'if "_" in period:', "if False:", "small"),
+    (T, '(cols["rec_slice"] < -1)', '(cols["rec_slice"] < -2)', "small"),
+    (T, '(cols["rec_slice"] < -1)', '(cols["rec_slice"] < 0)', "small"),
     (T, '                sound(r["name"], sample, cols, pot)\n', "", "no weight"),
     (T, '"rows_read": {"frag": len(pairs), ', '"rows_read": {', "good"),
     (J, "cp \"$PKG/StepATables.h\" \"$T/src/event/\"", "cp \"$PKG/noatime.c\" \"$T/src/event/StepATables.h\"", "good"),

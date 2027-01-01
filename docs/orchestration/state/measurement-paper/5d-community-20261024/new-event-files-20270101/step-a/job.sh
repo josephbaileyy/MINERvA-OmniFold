@@ -168,8 +168,8 @@ weights() {
 weights & X=$!
 side "" $REST || stop "a period"
 say "5 all periods done"
-wait $X || echo "WEIGHTS: that run failed; the tables don't need it"
-# 6. the end
+# 6. the list of tables first: if the time limit comes while the extra run with all weights still runs, the fetch can check the tables all the same
 py "$PKG/tables.py" sums "$W/tables" "$PKG/files.tsv" "$W/tables.sha256" || stop "the list of tables"
+wait $X || echo "WEIGHTS: that run failed; the tables don't need it"
 echo "tables: $(du -sk "$W/tables" | cut -f1) KiB" >> "$W/why/sizes.txt"
 finish 0 DONE
