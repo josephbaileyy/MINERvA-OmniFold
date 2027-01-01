@@ -1,0 +1,1 @@
+a0f3322014c681090399b05d2b17d04179497ae4dc5a57bc4e70a6be6ea529ce  /tmp/claude-1000/s/213295055587/scratchpad/mcr/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedcmp-20261231/submit_remote.sh (sent as its verified snapshot)

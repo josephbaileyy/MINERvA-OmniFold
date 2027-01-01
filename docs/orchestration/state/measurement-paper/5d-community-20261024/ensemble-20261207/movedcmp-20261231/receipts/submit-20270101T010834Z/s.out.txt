@@ -1,0 +1,10 @@
+host=login31 start=2027-01-01T01:08:36Z PW=/pscratch/sd/j/josephrb/movedcmp-20270101T010836Z
+squeue: [64291631 c6a PENDING;64291711 pionfsi PENDING;64282224 mt2_main RUNNING;64290874_0 ll5d139_why_d RUNNING;]
+m5425                228.9            10100.0       809.1      10100.0
+scratch room: [2070700588 1042237] KiB and files
+clone head=2b54440c83decf44d3d4530afe8725c6cf58b378 porcelain=[] cone=[/nd-unfolding/moved_pass/check_moved.py ]
+clone files=50 cap=900
+input files as recorded: 188 of 188
+64291980|movedcmp|PENDING
+SUBMITTED job=64291980 PW=/pscratch/sd/j/josephrb/movedcmp-20270101T010836Z
+end=2027-01-01T01:09:29Z rc=0
