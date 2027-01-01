@@ -1,0 +1,1 @@
+{"run": "nr_net2_fixed_s1_j-_r", "seconds": 1151.1}

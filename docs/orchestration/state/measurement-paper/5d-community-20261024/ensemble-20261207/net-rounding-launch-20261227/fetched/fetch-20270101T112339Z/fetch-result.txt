@@ -1,0 +1,1 @@
+FETCH-PASS: 15 files, 0 of them ignored by git (not-in-git.txt); the tar's sha256 b5edca3f42b9b64cd3858f949f94253e885d786a439723fbc8d5d9a16cfbd8ad; root/ unpacked (commit OUT, without fetch.out, before reading it)
