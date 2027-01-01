@@ -123,7 +123,7 @@ class Job(unittest.TestCase):
                      "py": f'case "$*" in *uproot.__version__*) echo python 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11;; *) exec {PY} "$@";; esac'}.items():
             (d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
             (d / "bin" / n).chmod(0o755)
-        shm.mkdir(); (ps / "newread-p1").mkdir()
+        shm.mkdir(); (ps / "newread-p2").mkdir()
         # the job with its constants
         t = (PKG / "job.sh").read_text()
         a, b = t.index("# --- environment-bound"), t.index("# --- end of the block")
@@ -154,21 +154,21 @@ class Job(unittest.TestCase):
         g = lambda *a: run("git", "-C", code, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *a).stdout.strip()
         g("init", "-q"); g("add", "-A"); g("commit", "-q", "-m", "t")
         if before == "used":
-            (ps / "newread-p1/x").write_text("")
+            (ps / "newread-p2/x").write_text("")
         p = subprocess.Popen(["bash", str(code / REL / "job.sh"), str(code), g("rev-parse", "HEAD") if before != "commit" else "0" * 40], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              env={**cls.env, **extra, "SLURM_JOB_ID": "77"}, start_new_session=True)
         if before == "signal":
-            while not (ps / "newread-p1/times.json").exists() and not (ps / "newread-p1/columns.json").exists() and p.poll() is None:
+            while not (ps / "newread-p2/times.json").exists() and not (ps / "newread-p2/columns.json").exists() and p.poll() is None:
                 time.sleep(0.2)
             p.send_signal(signal.SIGTERM)
         out = p.communicate(timeout=400)[0]
         left = [x.name for x in shm.iterdir()]
         alive = subprocess.run(["pgrep", "-g", str(p.pid)], capture_output=True, text=True).stdout.split()
         alive += subprocess.run(["pgrep", "-f", f"{shm}/"], capture_output=True, text=True).stdout.split()
-        res = ps / "newread-p1/result.json"
+        res = ps / "newread-p2/result.json"
         if os.environ.get("NEWREAD_KEEP"):
             Path(os.environ["NEWREAD_KEEP"], name.replace(" ", "-") + ".txt").write_text(out)
-        return {"rc": p.returncode, "out": out, "left": left, "alive": alive, "res": json.loads(res.read_text()) if res.exists() else None, "w": ps / "newread-p1"}
+        return {"rc": p.returncode, "out": out, "left": left, "alive": alive, "res": json.loads(res.read_text()) if res.exists() else None, "w": ps / "newread-p2"}
 
     def check(self, name, rc, *lines, res=None):
         if name not in self.got and "NEWREAD_CASES" in os.environ:
