@@ -1,0 +1,2 @@
+472207f9e9900efae445064d117a4c7e67c941076501d896fc6310e8d8182551  s.out
+132047299 bytes; not in git: it holds cross sections
