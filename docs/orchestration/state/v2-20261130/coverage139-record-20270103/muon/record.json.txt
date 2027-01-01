@@ -1,0 +1,33 @@
+{
+ "inputs_sha256": {
+  "at_135": "674eb102f33d1b2cfeb33d6e57256843af170f92f405218ba9274ab74a9130c7",
+  "closed": "22496c09b306d997b80f98696569d316f81d19ef7d19038e4ef2ad603e828f2f",
+  "muon_own": "bdbefd3cf8bcddd8035a4d02876b4fe23873a147fb229c5dd4ee50d1c8a03045",
+  "second_bins": "664154b722e31562a36bad5fdef8de320feaa24dbedb248f3378fdc392aff7a9",
+  "second_sums": "d1b6e5c15dd9fced2a5b3a47fa46be911eee8bd856113ac0d23a166555fccfd0",
+  "sums": "43e23decbd7a1a78f29866c681fc43a839a09c5c2de0e04defd840ea034b3cc6"
+ },
+ "list_sha256": "682472ba3c44e687f2c0c25eb5531b8e6c8cbc4c2709ebd93e5250679dd750c1",
+ "outputs_sha256": {
+  "questions.tsv": "6bd716117b507674ebd1939cee83290e07e97af99eb3ccfa4224301be8289733",
+  "single-bins.tsv": "8f2b695938fde5f699247ddb65c9a966abc551bb6b32b833a916a36b6b979925",
+  "smallest.tsv": "39b61ea826ae0a83e86e97a3ef5f5449c93cf91469926aced278d914f14f8a3a",
+  "text-numbers.tsv": "b2a3146fa5255e35ddb83a696e7b69f732712fc099aad002df1bb43bdb9a5f79",
+  "total-and-spectra.tsv": "6eb79841c3f95d7ac4c4fafdc676e8bdad0c8ec23bf09e5e642e29fa2e9499de"
+ },
+ "programs_sha256": {
+  "fd_1b_null.py": "ec1402db5cbb5ca3002d7e45a714319d90a8b93654005d688b304a69caab4d38",
+  "record139.py": "1bc2ac1913cf8396509fee3060ab9f1e8f08881d013aaf8bf7d7c8d1f505b123",
+  "record139_muon.py": "912f695b55d7a5294bb7109966c8f01c3759e0394f5256c06cf890bfffaba53d"
+ },
+ "rows": {
+  "questions.tsv": 40,
+  "single-bins.tsv": 4072,
+  "smallest.tsv": 150,
+  "text-numbers.tsv": 49,
+  "total-and-spectra.tsv": 2196
+ },
+ "schema": "ll5d139-record-muon/1",
+ "sources_sha256": "74157da2c4e791bfa4fd5864ee93957bcebc8c757889774ff44ac5eb2f33dd96",
+ "status": "PRELIMINARY"
+}
