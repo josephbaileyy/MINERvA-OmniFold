@@ -20,7 +20,7 @@ FAULTS = [
     (R, S, '"$DM" "$M") || stop "sbatch"', '"$DM") || stop "sbatch"'), (R, S, '"Account=$ACC" ', ""), (R, S, '"TimeLimit=$TL" ', ""), (R, S, ' "NumCPUs=$CPUS"', ""), (R, S, ' "MinMemoryNode=$MEM"', ""),
     (R, S, r"\ QOS=shared\ ", r"\ QOS="), (R, S, r"\ NumNodes=1(-1)?\ ", r"\ NumNodes="), (R, S, r"\ Reason=JobHeld(User)?\ ", r"\ Reason="), (R, S, "\nSENT=1\n", "\n"),
     (R, S, 'scontrol release "$JOB" || stop "release $JOB"', 'scontrol release "$JOB"'), (R, S, 'timeout 20 scancel "$JOB"', "true"), (R, S, "\nSUMS_SHA=", "\nSUMS_SHA=0"), (R, S, "\nOCT_MC_SHA=", "\nOCT_MC_SHA=0"),
-    (R, S, "\nOCT_DATA_SHA=", "\nOCT_DATA_SHA=0"), (R, S, "INODE_CAP=150", "INODE_CAP=5"), (R, S, "TL=02:00:00", "TL=04:00:00"), (R, S, "W=$P/newread-p1;", "W=$P/newread-p2;"), (R, S, "$DM/$PKG/job.sh", "$DM/$PKG/rootio.py"),
+    (R, S, "\nOCT_DATA_SHA=", "\nOCT_DATA_SHA=0"), (R, S, "INODE_CAP=150", "INODE_CAP=5"), (R, S, "TL=02:00:00", "TL=04:00:00"), (R, S, "MEM=116G", "MEM=120G"), (R, S, "CPUS=64", "CPUS=66"), (R, S, 'echo "read back:', 'true "read back:'), (R, S, "W=$P/newread-p2;", "W=$P/newread-p1;"), (R, S, "$DM/$PKG/job.sh", "$DM/$PKG/rootio.py"),
     (R, F, '! grep -qx "$id" <<< "$sq" ||', "true ||"), (R, F, '[ "$st" = "COMPLETED 0:0" ] ||', "true ||"), (R, F, '[ ! -f "$f" ] || [ -L "$f" ]', '[ ! -f "$f" ]'), (R, F, 'echo "MISSING $f"; RC=3', 'echo "MISSING $f"'),
     (R, F, '-gt 2000000 ]', '-gt 9000000 ]'), (R, F, "-printf '%P %s bytes\\n'", "-exec cat {} +"), (R, F, '"$W/times.json" ', ""),
     (L, S, "NODE_H=0.5", "NODE_H=0.6"), (L, C, '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||"), (L, C, "SCRIPT=$SF; PIN=$SF_SHA", "SCRIPT=$SL; PIN=$SL_SHA"), (L, C, '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
