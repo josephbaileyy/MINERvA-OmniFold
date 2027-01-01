@@ -5,12 +5,12 @@
 # Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. None of our event files is looked at or opened.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-M=a8943c3800e579f1f95fc6dea71b614f5e676a7b
+M=ae90294133fd2cb1405b4b419ec208d83a8beffb
 J=stepa_tables; ACC=m5425
 TL=01:30:00; NODE_H=1.5                            # one whole node for 1.5 h; the signed limit
 W=$P/stepa-t1; STAGE=$W-stage; DM=$W-code          # the job script fixes the first name
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101
-SUMS_SHA=3193708b93b690650ba5c8448ee10e33a46a5a256a5d6f0c08383c2fe318cd71        # step-a/PACKAGE.sha256
+SUMS_SHA=1d0ab5b1e1b5ee9b57149db2bf0633e1855390c534ec07e11146aa6e75dab1d3        # step-a/PACKAGE.sha256
 NEED_KIB=20971520; NEED_INODES=3000                # 20 GiB: 0.75 GiB of clone, and the tables, estimated at 12 GiB; 1,922 tables
 INODE_CAP=150                                      # the clone (README); more is a STOP
 umask 077
@@ -31,6 +31,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) W=$W"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 echo "squeue: [$(tr '\n' ';' <<< "$sq")]"
 awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running"
+awk '$2 ~ /^cov2d/ {f=1} END {exit f}' <<< "$sq" || stop "a cov2d job is queued or running"       # also the accounting below: each can lack what the other has
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop "sacct failed"
 old=$(awk -F'|' -v j="$J" '$2 == j && $4 != "0"' <<< "$sa") || stop "could not read sacct's rows"
 [ -z "$old" ] || stop "a $J job has already started: $old"
@@ -38,11 +39,11 @@ cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
 for d in "$W" "$STAGE" "$DM"; do [ ! -e "$d" ] && [ ! -L "$d" ] || stop "$d exists"; done
 ir=$(iris 2>&1) || stop "iris failed"
-awk -v n="$NODE_H" -v a="$ACC" '$1 == a {k++; ok = ($4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ && n <= ($5 - $4) / 2); print} END {exit !(k == 1 && ok)}' <<< "$ir" \
+awk -v n="$NODE_H" -v a="$ACC" '$1 == a {k++; ok = ($4 ~ /^[0-9]+([.][0-9]+)?$/ && $5 ~ /^[0-9]+([.][0-9]+)?$/ && n <= ($5 - $4) / 2); print} END {exit !(k == 1 && ok)}' <<< "$ir" \
   || stop "iris: $NODE_H node-h is above half the $ACC balance, or iris is unreadable"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 room=$(awk 'NR==1 && NF>=8 {u=$2; f=$6; gsub(/\*/,"",u); gsub(/\*/,"",f)
-  if ($3 > 0 && $7 > 0 && u ~ /^[0-9]+$/ && f ~ /^[0-9]+$/) print $3-u, $7-f}' <<< "$q")
+  if ($3 ~ /^[1-9][0-9]*$/ && $7 ~ /^[1-9][0-9]*$/ && u ~ /^[0-9]+$/ && f ~ /^[0-9]+$/) print $3-u, $7-f}' <<< "$q")
 echo "scratch room: [$room] KiB and files"
 [[ $room =~ ^([0-9]+)\ ([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge "$NEED_KIB" ] && [ "${BASH_REMATCH[2]}" -ge "$NEED_INODES" ] \
   || stop "the scratch room is under $NEED_KIB KiB or $NEED_INODES files"

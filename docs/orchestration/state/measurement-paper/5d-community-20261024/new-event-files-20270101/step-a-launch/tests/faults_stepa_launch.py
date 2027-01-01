@@ -21,9 +21,14 @@ FAULTS = [
     (R, S, r"\ QOS=regular(_[01])?\ ", r"\ QOS="), (R, S, r"\ NumNodes=1(-1)?\ ", r"\ NumNodes="), (R, S, r"\ Reason=JobHeld(User)?\ ", r"\ Reason="), (R, S, "\nSENT=1\n", "\n"),
     (R, S, 'scontrol release "$JOB" || stop "release $JOB"', 'scontrol release "$JOB"'), (R, S, 'timeout 20 scancel "$JOB"', "true"), (R, S, "\nSUMS_SHA=", "\nSUMS_SHA=0"),
     (R, S, "INODE_CAP=150", "INODE_CAP=5"), (R, S, "TL=01:30:00", "TL=04:00:00"), (R, S, 'echo "read back:', 'true "read back:'), (R, S, "W=$P/stepa-t1;", "W=$P/stepa-t2;"), (R, S, "$DM/$PKG/step-a/job.sh", "$DM/$PKG/read-test/job.sh"),
-    (R, F, '! grep -qx "$id" <<< "$sq" ||', "true ||"), (R, F, '[ "$st" = "COMPLETED 0:0" ] ||', "true ||"), (R, F, '[ -f "$W/tables.sha256" ] && [ ! -L "$W/tables.sha256" ]', '[ -f "$W/tables.sha256" ]'), (R, F, 'echo "MISSING $f"; RC=3', 'echo "MISSING $f"'),
-    (R, F, '-gt 2000000 ]', '-gt 9000000 ]'), (R, F, "-printf '%P\\n'", "-printf '%P %s bytes\\n'"), (R, F, '{print $1 "  " $3}', "1"), (R, F, '[ "$n" = "$TABLES" ] ||', "true ||"),
-    (R, F, 'else echo "MISSING $W/tables.sha256"; RC=3', 'else echo "MISSING $W/tables.sha256"'), (R, F, "TABLES=1922", "TABLES=1921"), (R, F, '! -path "$W/tables/*" ', ""),
+    (R, F, '! grep -qx "$id" <<< "$sq" ||', "true ||"), (R, F, '[ "$st" = "COMPLETED 0:0" ] ||', "true ||"), (R, F, '|| [ -L "$W/tables.sha256" ]; then', "|| false; then"), (R, F, 'echo "MISSING $f"; RC=3', 'echo "MISSING $f"'),
+    (R, F, '-gt 2000000 ]', '-gt 9000000 ]'), (R, F, '! -path "$W/tables/*" -printf \'%P', '! -path "$W/tables/*" -printf \'%s bytes %P'), (R, F, """awk '{print $1 "  " $3}' "$W/tables.sha256"; echo""", 'cat "$W/tables.sha256"; echo'),
+    (R, F, '!= "$LIST_SHA" ]', '= "" ]'), (R, F, "[1-9][0-9]*  [A-Z", "[0-9]*  [A-Z"), (R, F, '| sort)" = "$names" ] || bad', '| sort -u)" = "$names" ] || bad'),
+    (R, F, '[ "$there" = "$names" ] ||', "true ||"), (R, F, "{print $3, $2}' \"$W/tables.sha256\" | sort) <(cd \"$W/tables\" && find . -type f -printf '%P %s", "{print $3}' \"$W/tables.sha256\" | sort) <(cd \"$W/tables\" && find . -type f -printf '%P"), (R, F, "find . -type f -printf '%P %s", "find -L . -type f -printf '%P %s"), (R, F, "|| bad \"a table has another sum", "|| echo \"a table has another sum"),
+    (R, F, "RC=$was", "RC=0"), (R, S, "'$2 ~ /^cov2d/ {f=1}", "'0 {f=1}"), (R, S, "$4 ~ /^[0-9]+([.][0-9]+)?$/", "$4 ~ /^[0-9.]+$/"), (R, S, "$5 ~ /^[0-9]+([.][0-9]+)?$/", "$5 ~ /^[0-9.]+$/"),
+    (R, S, "$3 ~ /^[1-9][0-9]*$/", "$3 > 0"), (R, S, "$7 ~ /^[1-9][0-9]*$/", "$7 > 0"),
+    (R, F, 'then echo "MISSING $W/tables.sha256"; RC=3', 'then echo "MISSING $W/tables.sha256"'), (R, F, "TABLES=1922", "TABLES=1921"), (R, F, '! -path "$W/tables/*" ', ""),
+    (R, F, 'own < "$f"', 'cat "$f"'), (R, F, 'tail -n 200 "$f" | own', 'tail -n 200 "$f"'), (R, F, 's/\\b[0-9]+\\b/#/g;', ""), (R, F, "rc=[0-9]+$|", "rc=[0-9]+|"),
     (L, S, "NODE_H=1.5", "NODE_H=1.6"), (L, C, '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||"), (L, C, "SCRIPT=$SF; PIN=$SF_SHA", "SCRIPT=$SL; PIN=$SL_SHA"), (L, C, '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
 ]
 

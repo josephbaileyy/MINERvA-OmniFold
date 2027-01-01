@@ -20,7 +20,7 @@ P = "/pscratch/sd/j/josephrb"
 GIT = shutil.which("git")
 TOKEN = "ACK-COV2D-T1"
 SECRET = "SECRET-VALUE"
-SIZE = 7654321
+SIZE = 7654
 
 
 def load(name):
@@ -55,8 +55,8 @@ class Base(unittest.TestCase):
         self.bin.mkdir()
         self.w, self.stage, self.code = (self.ps / f"stepa-t1{x}" for x in ("", "-stage", "-code"))
         sc = 'echo "JobId=777 JobName=stepa_tables Account=${T_ACC:-m5425} TimeLimit=${T_TL:-01:30:00} QOS=${T_QOS:-regular_1} NumNodes=${T_NN:-1-1} NumCPUs=256 JobState=PENDING Reason=${T_WHY:-JobHeldUser} x"'
-        for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
-                     "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
+        for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED-319.3} ${ALL-10100.0}"',
+                     "lfs": 'echo "      /pscratch 19283522952  ${LIMIT:-21474836480} 32212254720       - ${FILES:-9021743}  ${FMAX:-10000000} 11000000       -"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; '
                                '[ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
                      "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{REL:-0}}"; fi; {sc}',
@@ -106,47 +106,92 @@ class Run(Base):
         again = self.submit()
         self.assertEqual((again.returncode, "exists" in again.stdout, len(self.calls())), (2, True, 2))
 
-        rows = [f"{k:064x}  {SIZE + k}  A/table_{k}.npz\n" for k in range(1922)]
+        names = sorted(f"{r[7]}/{r[0]}.npz" for r in (ln.split("\t") for ln in (job.parent / "files.tsv").read_text().splitlines()))
+        for d in ("A", "step0"):
+            (self.w / "tables" / d).mkdir(parents=True)
+        for n in names:                                                                     # empty space on disk, all of one size that nobody may see
+            with open(self.w / "tables" / n, "wb") as fh:
+                fh.write(n.encode())
+                fh.truncate(SIZE)
+        rows = [f"{sha(self.w / 'tables' / n)}  {SIZE}  {n}\n" for n in names]
+        first = f"{rows[0][:64]}  {names[0]}"
         (self.w / "tables.sha256").write_text("".join(rows))
-        for f in ("evlogs/old-1L.log", "counts/old-1L.jsonl", "tables/A/table_0.npz"):
+        for f in ("evlogs/old-1L.log", "counts/old-1L.jsonl"):
             (self.w / f).parent.mkdir(parents=True)
             (self.w / f).write_text(SECRET)
-        (self.stage / "slurm-777.out").write_text("log line\nSTEPA rc=0 DONE\n")
+        (self.stage / "slurm-777.out").write_text("-- 1 log line\nSTEPA rc=0 DONE\n")
         ok = {"SA": "777|stepa_tables|m5425|regular_1|COMPLETED|0:0|x\n777.batch|batch|m5425||COMPLETED|0:0|x\n"}
         before = sorted((p, p.stat().st_mtime_ns) for p in self.ps.rglob("*") if p.is_file() and ".git" not in p.parts)
         r = self.fetch(**ok)
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
-        self.assertIn(f"the whole list has sha256={sha(self.w / 'tables.sha256')}\n{0:064x}  A/table_0.npz\n", r.stdout)
+        self.assertIn(f"the whole list has sha256={sha(self.w / 'tables.sha256')}\n{first}\n", r.stdout)
         self.assertIn("STEPA rc=0 DONE\n", r.stdout)
         self.assertIn("\ncounts/old-1L.jsonl\nevlogs/old-1L.log\ntables.sha256\n", r.stdout)
-        for no in (SECRET, str(SIZE), str(SIZE + 1921), "bytes", "\ntables/A/"):           # no count, no size of a table, and each table's name once
+        for no in (SECRET, f" {SIZE}", f"={SIZE}", "bytes", "\ntables/A/"):           # no count, no size of a table, and each table's name once
             self.assertNotIn(no, r.stdout)
         self.assertEqual(before, sorted((p, p.stat().st_mtime_ns) for p in self.ps.rglob("*") if p.is_file() and ".git" not in p.parts))
         r = self.fetch(SQ="777\n", **ok)
         self.assertEqual((r.returncode, "has not ended" in r.stdout, "log line" in r.stdout), (2, True, False))
         r = self.fetch(SA="777|stepa_tables|m5425|regular_1|FAILED|2:0|x\n")
         self.assertEqual((r.returncode, "JOB NOT GOOD: Slurm says [FAILED 2:0]" in r.stdout, "log line" in r.stdout), (3, True, True))
-        (self.w / "tables.sha256").write_text("".join(rows[1:]))
+        own = ["host=nid1 job=777 cpus=256 start=x M=ab", "-- 4 period 1L done, and the same as version 2 12:34:56Z", "RUN old-1L rc=124", "CODE number-of-rows in old-1L-make", "STOP period 1L; the others weren't started", "slurmstepd: error: x",
+               "STEPA rc=2 STOP end=2027-01-20T01:02:03Z"]                                      # the job's own lines come whole; numbers of events don't, in whatever line they stand
+        (self.stage / "slurm-777.out").write_text("\n".join(own + ["STOP ref: 4711 rows, the files have 4712", "SLIM new_mc_1L_0, try 2, failed: STOP Truth: 4711 rows, not 4712", "RUN old-1L rc=0 events=4711", "ValueError: shape (4711,)",
+                                                                   "selected 4711 events", "TABLES: 4711 KiB", "CODE rows 4711", " STOP 4711"]) + "\n")
+        for env in (ok, {"SA": "777|stepa_tables|m5425|regular_1|FAILED|2:0|x\n"}):
+            r = self.fetch(**env)
+            self.assertNotRegex(r.stdout, r"\b471[12]\b")
+            self.assertIn("\n" + "\n".join(own) + "\nSTOP ref: # rows, the files have #\n", r.stdout)
+            self.assertEqual(r.stdout.count("stays on scratch)"), 3)
+        (self.stage / "slurm-777.out").write_text("-- 1 log line\nSTEPA rc=0 DONE\n")
+        def bad(want, **kw):
+            r = self.fetch(**{**ok, **kw})
+            self.assertEqual((r.returncode, want in r.stdout, "== TABLES" in r.stdout, f" {SIZE}" in r.stdout), (3, True, False, False), want + r.stdout[-1500:])
+        pinned, one = self.w / "tables.sha256", self.w / "tables" / names[5]
+        whole = one.read_bytes()
+        for change, want in ((rows[1:], "exactly the pinned"), (rows + rows[:1], "exactly the pinned"), ([*rows[1:], rows[1]], "exactly the pinned"), ([rows[0].replace("A/", "A/x"), *rows[1:]], "exactly the pinned"),
+                             ([rows[0][:60] + rows[0][64:], *rows[1:]], "another form"), (["g" + rows[0][1:], *rows[1:]], "another form"), ([rows[0].replace(f" {SIZE} ", " 0 "), *rows[1:]], "another form"),
+                             ([rows[0].replace(f" {SIZE} ", f" {SIZE + 1} "), *rows[1:]], f"{names[0]} has another size"), (["0" * 64 + rows[0][64:], *rows[1:]], f"{names[0]}: FAILED")):
+            pinned.write_text("".join(change))
+            bad(want)
+        pinned.write_text("".join(rows))
+        one.write_bytes(b"x" + whole[1:])
+        bad(f"{names[5]}: FAILED")
+        one.write_bytes(whole[:-1])
+        bad(f"{names[5]} has another size")
+        one.unlink()
+        bad(f"missing {names[5]}")
+        one.symlink_to(self.w / "tables" / names[6])
+        bad(f"{names[5]} has another size, or isn't a plain file")
+        one.unlink()
+        one.write_bytes(whole)
+        (self.w / "tables/A/more.npz").write_bytes(b"1")
+        bad("too many A/more.npz")
+        (self.w / "tables/A/more.npz").unlink()
+        listed = job.parent / "files.tsv"
+        text = listed.read_text()
+        listed.write_text(text.replace("new_data_1A_0\t", "new_data_1A_9\t"))
+        bad("the pinned list of the tables isn't there")
+        listed.write_text(text)
+        pinned.unlink()
+        bad("MISSING")
+        pinned.symlink_to("/etc/hosts")
+        bad("MISSING")
+        pinned.unlink()
+        pinned.write_text("".join(rows))
+        self.assertEqual(self.fetch(**ok).returncode, 0)
+        (self.stage / "slurm-777.out").write_text("x" * 99 + "\n" + "STOP 4711\n" * 300000)
         r = self.fetch(**ok)
-        self.assertEqual((r.returncode, "NOT ALL TABLES: 1921 of 1922" in r.stdout), (3, True))
-        (self.w / "tables.sha256").unlink()
-        r = self.fetch(**ok)
-        self.assertEqual((r.returncode, "MISSING" in r.stdout, "log line" in r.stdout), (3, True, True))
-        (self.w / "tables.sha256").symlink_to("/etc/hosts")
-        r = self.fetch(**ok)
-        self.assertEqual((r.returncode, "MISSING" in r.stdout, "== TABLES" in r.stdout), (3, True, False))
-        (self.w / "tables.sha256").unlink()
-        (self.w / "tables.sha256").write_text("".join(rows))
-        (self.stage / "slurm-777.out").write_text("x" * 99 + "\n" + "y\n" * 1000001)
-        r = self.fetch(**ok)
-        self.assertEqual((r.returncode, "TOO LONG" in r.stdout, len(r.stdout) < 400000), (3, True, True))
+        self.assertEqual((r.returncode, "TOO LONG" in r.stdout, len(r.stdout) < 400000, re.search(r"\b4711\b", r.stdout)), (3, True, True, None))
         (self.stage / "slurm-777.out").unlink()
         r = self.fetch(**ok)
         self.assertEqual((r.returncode, "MISSING" in r.stdout), (3, True))
 
     def test_what_stops_the_submit(self):
         for why, env in (("is queued or running", {"SQ": "5 stepa_tables PENDING\n"}), ("already started", {"SA": "5|stepa_tables|FAILED|12\n"}), ("cov2d job is unended", {"SA": "5|cov2d_x|RUNNING|12\n"}),
-                         ("half the m5425", {"USED": "10099.5"}), ("scratch room", {"FILES": "9999000"}), ("Slurm input variable", {"SBATCH_QOS": "debug"})):
+                         ("half the m5425", {"USED": "10099.5"}), *(("half the m5425", {"USED": x}) for x in (".", "", "3.", ".5", "1.2.3", "-1")), *(("half the m5425", {"ALL": x}) for x in (".", "10100.0.1")),
+                         ("a cov2d job is queued", {"SQ": "5 cov2d_x RUNNING\n"}), ("a cov2d job is queued", {"SQ": "5 other RUNNING\n6 cov2d_y PENDING\n"}), *(("scratch room", {"LIMIT": x}) for x in ("0", "-", "3e9", "9e10", "21474836480.5")),
+                         ("scratch room", {"FMAX": "1.0e7"}), ("scratch room", {"FILES": "9999000"}), ("Slurm input variable", {"SBATCH_QOS": "debug"})):
             with self.subTest(why, env=env):
                 r = self.submit(**env)
                 self.assertEqual((r.returncode, why in r.stdout, self.calls(), list(self.ps.iterdir())), (2, True, [], []), r.stdout[-600:])
