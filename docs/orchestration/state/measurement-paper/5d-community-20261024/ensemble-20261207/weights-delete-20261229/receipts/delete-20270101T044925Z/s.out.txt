@@ -1,0 +1,4 @@
+host=login20 start=2027-01-01T04:49:28Z folder=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227
+PRECHECK OK /global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227
+REMOVED /global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227 (118 files)
+end=2027-01-01T04:49:33Z rc=0

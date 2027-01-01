@@ -1,0 +1,1 @@
+d64d45acce64af2128a25551783c1d6bc1a4dd106271d25231e601c797f4f2bc  /tmp/claude-1000/s/213295055587/scratchpad/wdl/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-delete-20261229/connect_wdelete.sh
