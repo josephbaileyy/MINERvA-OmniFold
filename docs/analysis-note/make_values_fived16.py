@@ -2546,10 +2546,10 @@ def self_test():
              lambda t: t.replace("For the GiBUU hybrid, we rescale", "For the NuWro hybrid, not the GiBUU hybrid, we rescale", 1)),
             ("moves the tilt into the test that exceeds the criteria with the reported covariance", "sec4_closure.tex",
              "For the GiBUU hybrid, we rescale the Tune~v1 events",
-             lambda t: t.replace("ends at a neutrino energy of \\SI{20}{GeV}.", "ends at a neutrino energy of \\SI{20}{GeV}. The $q_3$ tilt is flagged in the same way.", 1)),
+             lambda t: t.replace("grouping fine bins that have too few events.", "grouping fine bins that have too few events. The $q_3$ tilt is flagged in the same way.", 1)),
             ("names the GiBUU hybrid in the test with the tilt", "sec4_closure.tex",
              "The $q_3$ distortion, which moves weight from low to high",
-             lambda t: t.replace("which moves weight from low to high $q_3$, does", "which moves weight from low to high $q_3$ in the GiBUU hybrid, does", 1)),
+             lambda t: t.replace("which moves weight from low to high $q_3$, stands", "which moves weight from low to high $q_3$ in the GiBUU hybrid, stands", 1)),
             ("says that two truths stand out", "sec4_closure.tex",
              "Only one truth, the GiBUU hybrid, stands out",
              lambda t: t.replace("Only one truth, the GiBUU hybrid, stands out", "Only one truth, the GiBUU hybrid, stands out, and so does the $q_3$ distortion,", 1)),):
