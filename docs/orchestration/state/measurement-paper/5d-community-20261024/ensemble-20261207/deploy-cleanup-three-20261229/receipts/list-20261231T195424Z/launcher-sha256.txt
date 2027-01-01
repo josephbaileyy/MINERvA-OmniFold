@@ -1,0 +1,1 @@
+92c3f53c418832b2350694068d3c82b5424dfd6432311235b37d4403ae368eef  /tmp/claude-1000/s/213295055587/scratchpad/cl3/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229/connect_cleanup.sh

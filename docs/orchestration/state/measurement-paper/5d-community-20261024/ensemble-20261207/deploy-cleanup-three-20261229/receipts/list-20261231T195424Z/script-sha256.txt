@@ -1,0 +1,1 @@
+4806aff33164969bacbfba72dd8626ccfc9d5c5f5ce18fcd08ed81230cba3db4  /tmp/claude-1000/s/213295055587/scratchpad/cl3/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229/list_deploy.sh (sent as its verified snapshot)
