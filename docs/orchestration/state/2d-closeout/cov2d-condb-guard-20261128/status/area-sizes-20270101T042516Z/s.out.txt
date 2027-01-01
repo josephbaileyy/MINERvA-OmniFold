@@ -1,0 +1,55 @@
+NAMES	8	-	josephrb/ensemble-copy-20261209	OK
+FILE	4096	2026-12-26T13:04Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/clusterfile-20261226	FOLDER
+FILE	4096	2026-12-11T14:24Z	2027-01-01T04:08Z	josephrb/ensemble-copy-20261209/ensemble-arraysa-universes-20261211T033148Z	FOLDER
+FILE	4096	2026-12-26T01:23Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/inputs139-20261227	FOLDER
+FILE	4096	2026-12-28T15:24Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/permanent-mp2-s1-20261228	FOLDER
+FILE	4096	2026-12-26T03:34Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/permanent139-1-20261226	FOLDER
+FILE	4096	2026-12-27T04:06Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/permanent139-2to5-20261226	FOLDER
+FILE	4096	2026-12-27T04:49Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/permanent139-events2d-20261226	FOLDER
+FILE	4096	2026-12-27T21:53Z	2027-01-01T04:09Z	josephrb/ensemble-copy-20261209/permanent139-newruns-20261227	FOLDER
+DIR	8321	3	josephrb/keep-list-copy-20261229T132602Z	OK
+DIR	4673	3	josephrb/genie-splines-copy-20261229T084428Z	OK
+DIR	199361457	126	josephrb/unbinned-weights-20261228	OK
+DIR	144408830	15390	josephrb/ensemble-copy-20261209	OK
+DIR	62275380	2498	josephrb/minerva-shutdown-stage	OK
+DIR	284291782	4495	josephrb/unfold2d-20261226	OK
+DIR	23278356	371	josephrb/missed-weights-20261226	OK
+DIR	2378051	10686	josephrb/s5p-archive-20261006	OK
+DIR	69907214	1405	josephrb/bank-sweep-5d-bkgaware-20261207	OK
+DIR	1041069189	19070	josephrb/prd-release-preservation-20261008	OK
+DIR	690360740	45	josephrb/mc-1A-preservation-20261014	OK
+DIR	1181782	21	josephrb/f1-genie-v3-copy-20261215	OK
+DIR	197	19	josephrb/gen5d-validation-refs-20261215	OK
+DIR	167125523	17	josephrb/eventloop-5d-bkgaware-preservation-20261101	OK
+DIR	15559679	45	josephrb/fd-ct-5b-20261030-inputs-20261207	OK
+DIR	167106546	5	josephrb/universes-2d-merge-20261207	OK
+DIR	167125687	27	josephrb/universes-2d-per-playlist-20261207	OK
+DIR	12579	209	josephrb/s5e-boot-20261220	OK
+DIR	-	-	josephrb/evw2d-20261126	ABSENT
+DIR	31328	69	josephrb/2d-closeout-c04repair-20261012	OK
+DIR	1089	6	josephrb/2d-closeout-playlist-combination-20261017	OK
+DIR	1409	4	josephrb/2d-closeout-playlist-term-20261016	OK
+DIR	525866153	27	josephrb/2d-closeout-stageC-inputs-20261012	OK
+DIR	264400	357	josephrb/2d-closeout-stageC-pilot-20261013	OK
+DIR	91894	2900	josephrb/2d-closeout-stageC-production-20261015	OK
+DIR	22448	139	josephrb/2d-closeout-stageF-rebuild-20261018	OK
+DIR	2093762	4	josephrb/two-d-followup-20261010	OK
+DIR	412966916	718078	josephrb/pet-studies-20261006	OK
+DIR	128857	6780	josephrb/pet-routing-comparison	OK
+DIR	384289	16930	josephrb/pet-source-audits	OK
+DIR	31579	33	josephrb/fullevent-nominal-checkpoints-20260807	OK
+DIR	8300395	575	josephrb/slab-protect-20260806	OK
+DIR	-	-	josephrb/anatuple-data-20261009	ABSENT
+DIR	-	-	josephrb/article-release-rc4	ABSENT
+DIR	332	17	josephrb/xr-linux-20261011	OK
+DIR	55336412	207	josephrb/single-copies-20261230T205153Z	OK
+DIR	128241	4	josephrb/packed-copy-two-20261230T205736Z	OK
+DIR	197879841	122	josephrb/unbinned-weights-20261227	OK
+DIR	1563997	111	josephrb/ensemble-copy-20261209/permanent139-1-20261226	OK
+DIR	4977643	12668	josephrb/ensemble-copy-20261209/permanent139-2to5-20261226	OK
+DIR	56733864	23	josephrb/ensemble-copy-20261209/permanent139-events2d-20261226	OK
+DIR	136840	45	josephrb/ensemble-copy-20261209/permanent139-newruns-20261227	OK
+DIR	13381717	18	josephrb/ensemble-copy-20261209/permanent-mp2-s1-20261228	OK
+DIR	36011202	145	josephrb/ensemble-copy-20261209/inputs139-20261227	OK
+DIR	6405235	5	josephrb/ensemble-copy-20261209/clusterfile-20261226	OK
+END
