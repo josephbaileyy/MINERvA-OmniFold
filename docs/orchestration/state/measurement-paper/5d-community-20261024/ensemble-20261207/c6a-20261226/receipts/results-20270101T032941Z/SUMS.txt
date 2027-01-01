@@ -1,0 +1,11 @@
+C6a, step 3 (event file home), GO-C6A-EVENTS-0106, token ACK-COV2D-C6AEVENTS-20270101T032920Z
+exit code 0; connection closed 2027-01-01T03:30:26Z
+launcher 211c20b8ca54133b4115d01747e97bcd49441c96195a232fa01eadbd9d71626f, script c43cbf9db76e7ad6d9f65d9f4b156593b537ddd7bea3ec9a04db21e955d58195
+
+sha256                                                            bytes       file (all stay in the closed folder, not in git)
+26ad44af1b9b8a0188573576f28fd4b540d0f4caaba98b651e4427b6ff27cd67  3364147200  s.out (the tar; deleted 2027-01-01 after unpacking, with science's yes: it held only the next two files)
+54ffbdcf317485ca76fa32e3b8e18ebf7fbdd76bf3ebcf0de872342b5af80264  311         s.err
+90b8b6bfb77a89df206b402560047cad18c2b3b08ea20324c62280f90865f6d2  3364142854  c6a-columns.npz (unpacked, at the job's recorded sum)
+73566c870d2f6005d44aea7656d707d12e8ce73f93ac8f5f4c33e625fb7bc408  2024        c6a-receipt.json (unpacked, at the job's recorded sum)
+
+unpack_c6a.py ab3ce118408af7d7c229564ee1fdb25bd08170dfd6624cc68cc01c50628ee3d6: PASS
