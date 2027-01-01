@@ -489,7 +489,113 @@ must() {      # the lines that must be among a place's facts, as patterns
   echo 'UNREAD 0'
 }
 # the committed list's facts, for TARGETS
-FACTS='PENDING'
+FACTS='TARGET resmoke2
+FOLDER /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy
+PARENT LOCKED 0
+KEPT 105 44589ba0c0e93bfa24b40afc7c2fd0c18606c97328cae091aa9898a810da6e87
+KIND wrapper 54098 LOCKED 0
+KIND producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c 48976 LOCKED 0
+KIND producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 2947 LOCKED 0
+KIND top 1 LOCKED 0
+KIND all 106022 LOCKED 0
+OUTSIDE 0
+HEAD wrapper e52c0a888c64bb3e2446d03701aeaddfe8a599f5
+DIRTY wrapper 0
+OTHER wrapper 0
+UNPUSHED wrapper 0
+HEAD producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c a08982dab5109e8f8037c9dd3319235bf46a6f1c
+DIRTY producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c 0
+OTHER producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c 0
+UNPUSHED producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c 0
+HEAD producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+DIRTY producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+OTHER producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+UNPUSHED producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+WORKTREE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/.git
+LINKS-IN 0
+BORROWERS 0
+UNREAD 0
+TARGET smoke-r
+FOLDER /pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220
+PARENT LOCKED 0
+KIND deploy 1784 LOCKED 0
+KIND job 2 LOCKED 0
+KIND logs 6 LOCKED 0
+KIND main 44 LOCKED 0
+KIND refs 24 LOCKED 0
+KIND refs-tar 2 LOCKED 0
+KIND repeat 40 LOCKED 0
+KIND top 12 LOCKED 0
+KIND all 1914 LOCKED 0
+OUTSIDE 0
+HEAD wrapper b5ee4f7fde9f60e590c2e6565de74afd3232e956
+DIRTY wrapper 0
+OTHER wrapper 0
+UNPUSHED wrapper 0
+HEAD producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 4f5a613f383d3776db0be64eccc05e2d89af4a86
+DIRTY producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 0
+OTHER producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 0
+UNPUSHED producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 0
+HEAD producer-66cf3129a10742c633842ca5c5ef0840a3039562 66cf3129a10742c633842ca5c5ef0840a3039562
+DIRTY producer-66cf3129a10742c633842ca5c5ef0840a3039562 0
+OTHER producer-66cf3129a10742c633842ca5c5ef0840a3039562 0
+UNPUSHED producer-66cf3129a10742c633842ca5c5ef0840a3039562 0
+HEAD producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+DIRTY producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+OTHER producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+UNPUSHED producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+HEAD producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+DIRTY producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 0
+OTHER producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 0
+UNPUSHED producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 0
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220/deploy/producer-66cf3129a10742c633842ca5c5ef0840a3039562/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/.git
+LINKS-IN 0
+BORROWERS 0
+UNREAD 0
+TARGET submit-r
+FOLDER /pscratch/sd/j/josephrb/ensemble-final-reval-20261220
+PARENT LOCKED 0
+KIND deploy 1784 LOCKED 0
+KIND job 2 LOCKED 0
+KIND logs 6 LOCKED 0
+KIND main 44 LOCKED 0
+KIND refs 24 LOCKED 0
+KIND refs-tar 2 LOCKED 0
+KIND repeat 40 LOCKED 0
+KIND top 12 LOCKED 0
+KIND all 1914 LOCKED 0
+OUTSIDE 0
+HEAD wrapper b5ee4f7fde9f60e590c2e6565de74afd3232e956
+DIRTY wrapper 0
+OTHER wrapper 0
+UNPUSHED wrapper 0
+HEAD producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 4f5a613f383d3776db0be64eccc05e2d89af4a86
+DIRTY producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 0
+OTHER producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 0
+UNPUSHED producer-4f5a613f383d3776db0be64eccc05e2d89af4a86 0
+HEAD producer-66cf3129a10742c633842ca5c5ef0840a3039562 66cf3129a10742c633842ca5c5ef0840a3039562
+DIRTY producer-66cf3129a10742c633842ca5c5ef0840a3039562 0
+OTHER producer-66cf3129a10742c633842ca5c5ef0840a3039562 0
+UNPUSHED producer-66cf3129a10742c633842ca5c5ef0840a3039562 0
+HEAD producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+DIRTY producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+OTHER producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+UNPUSHED producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7 0
+HEAD producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+DIRTY producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 0
+OTHER producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 0
+UNPUSHED producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677 0
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-reval-20261220/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-reval-20261220/deploy/producer-66cf3129a10742c633842ca5c5ef0840a3039562/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-reval-20261220/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/.git
+WORKTREE /pscratch/sd/j/josephrb/ensemble-final-reval-20261220/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/.git
+LINKS-IN 0
+BORROWERS 0
+UNREAD 0'
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 [ -n "$TARGETS" ] || stop "no target"
 for t in $TARGETS; do target "$t" || stop "unknown target"; keep_guard "$PW"; done

@@ -29,9 +29,9 @@ NEAR = "ensemble-final-smoke-20261211"            # KEEP; nearly the name of smo
 FETCH = {"smoke-r": ENS / "final-members-20261210/smoke-r-run/fetch-20261226T175635Z/s.out.txt",
          "submit-r": ENS / "final-members-20261210/submit-r-run/fetch-20261227T085234Z/s.out.txt"}
 LISTING12 = ENS.parents[2] / "pscratch-listing-20261212/listing-20261212T111213Z/listing.txt"
-#: the committed list whose facts the delete pins; None until it has run and been read
-LISTING = None
-LISTING_SHA256 = None
+#: the committed list whose facts the delete pins
+LISTING = HERE / "receipts/list-20261231T195424Z/s.out.txt"
+LISTING_SHA256 = "72152ece95a5d1ed29dda565aa0bc58405d9e1ed8be0020573fa168805714038"
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -136,6 +136,8 @@ class Remote(unittest.TestCase):
             s = re.sub("(?<!refs)" + re.escape(k), v, s)
         s, n = re.subn(r"^TARGETS='[^']*'$", f"TARGETS='{self.targets}'", s, flags=re.M)
         self.assertEqual(n, 1)
+        if name == "delete_deploy.sh" and not pinned:        # as before the list
+            s = re.sub(r"^FACTS='[^']*'$", "FACTS='PENDING'", s, count=1, flags=re.M)
         if name == "delete_deploy.sh" and pinned:
             if self.facts is None:
                 self.facts = facts_of(self.listing())

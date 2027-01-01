@@ -1,6 +1,6 @@
 # deploy-cleanup-three-20261229: remove three finished places on scratch
 
-The director's order of 28 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** Nothing has run yet. **Neither step runs while a job named `ll5d139*` runs:** both read links' targets. Reading a link's target moves the link's access time, and those jobs stop if that of an input moves. No script checks this, so both signed lines must say it. The delete refuses until the list's facts are in it (`FACTS='PENDING'`).
+The director's order of 28 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** The list ran on 31 December 2026 and ended well (`receipts/list-20261231T195424Z`, 77 s); its facts are in `delete_deploy.sh`. Nothing has been deleted. **Neither step runs while a job named `ll5d139*` runs:** both read links' targets. Reading a link's target moves the link's access time, and those jobs stop if that of an input moves. No script checks this, so both signed lines must say it. The delete makes the list's facts again and stops at any difference.
 
 All three lie below `/pscratch/sd/j/josephrb`.
 
@@ -18,7 +18,19 @@ All three lie below `/pscratch/sd/j/josephrb`.
 - **Of the other two:** the arrays. Main keeps their sums, sizes, logs, run records and verdicts (`../final-members-20261210/smoke-r-run`, `submit-r-run`), not the arrays themselves. To have them again, someone would have to run the job again.
 - **A side effect:** the launcher of these runs stops if the folder exists. Once it's gone, only the missing GO prevents a second run.
 
-**Nobody reads them:** `references.tsv` gives a reason for each of the 21 files on main (f50d35fd530a6938883eccfc2679641677a647bf) that name one of the places. None is a program that opens them for later work. The 16 open pull requests add no file. Limit: the search tool leaves out some folders with closed results. ens-build's and cov2d's words come with the list's facts, in `confirm-*.txt`.
+**Nobody reads them:** `references.tsv` gives a reason for each of the 21 files on main (f50d35fd530a6938883eccfc2679641677a647bf) that name one of the places. None is a program that opens them for later work. The 16 open pull requests add no file. Limit: the search tool leaves out some folders with closed results. ens-build's and cov2d's words: `confirm-20270101.txt`.
+
+## What the list found
+
+| place | entries | not ours or not writable | other paths, own commits, links or borrowed objects from outside |
+|---|---|---|---|
+| `resmoke2` | 106,022, and 105 that stay | 0 | 0 |
+| `smoke-r` | 1,914 | 0 | 0 |
+| `submit-r` | 1,914 | 0 | 0 |
+
+It looked into 201 run folders and counted 469 others by name only. By their names, none of these is newer than 10 December 2026, so they are older than the three places (cov2d, `confirm-20270101.txt`).
+
+**Still open before the removal:** cov2d's word on links from the NERSC home and on queued jobs, and the two places' lines on ops' keep list.
 
 ## What the two programs check
 
