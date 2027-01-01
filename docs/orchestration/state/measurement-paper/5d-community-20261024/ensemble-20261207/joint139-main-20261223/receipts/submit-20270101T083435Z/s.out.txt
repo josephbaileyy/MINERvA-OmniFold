@@ -1,0 +1,640 @@
+host=login37 start=2027-01-01T08:34:40Z PW=/pscratch/sd/j/josephrb/joint139main-20270101T083440Z
+squeue: [64300770_4 ll5d139_why_c RUNNING;]
+m5425                242.5            10100.0       833.5      10100.0
+scratch room: [2055134304 1040706] KiB and files
+clone head=68eacbfc838e2e2d9c60e92f00f4af1ecf52b42e porcelain=[] cone=[2d-unfolding/universe_smoke docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d docs/orchestration/state/s5c/tier_s docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out docs/orchestration/state/v2-20261130/joint139-20261223/frozen docs/orchestration/state/v2-20261130/joint139-20261223/inputs nd-unfolding/joint139 ]
+clone files=2207 cap=3500
+inputs copied: 37
+pinned inputs: 761 listed, 0 missing 0 of another owner
+start after nothing (on hold)
+power-P1-mnvtune_v1-1 after start
+power-P1-mnvtune_v1-2 after start
+power-P1-mnvtune_v1-3 after start
+power-P1-mnvtune_v1-4 after start
+power-P1-mnvtune_v1-5 after start
+power-P2-mnvtune_v1-1 after start
+power-P2-mnvtune_v1-2 after start
+power-P2-mnvtune_v1-3 after start
+power-P2-mnvtune_v1-4 after start
+power-P2-mnvtune_v1-5 after start
+power-P3-mnvtune_v1-1 after start
+power-P3-mnvtune_v1-2 after start
+power-P3-mnvtune_v1-3 after start
+power-P3-mnvtune_v1-4 after start
+power-P3-mnvtune_v1-5 after start
+power-P1-genie_cv-1 after start
+power-P1-genie_cv-2 after start
+power-P1-genie_cv-3 after start
+power-P1-genie_cv-4 after start
+power-P1-genie_cv-5 after start
+power-P2-genie_cv-1 after start
+power-P2-genie_cv-2 after start
+power-P2-genie_cv-3 after start
+power-P2-genie_cv-4 after start
+power-P2-genie_cv-5 after start
+power-P3-genie_cv-1 after start
+power-P3-genie_cv-2 after start
+power-P3-genie_cv-3 after start
+power-P3-genie_cv-4 after start
+power-P3-genie_cv-5 after start
+power-finish-1 after power-P1-mnvtune_v1-1,power-P1-mnvtune_v1-2,power-P1-mnvtune_v1-3,power-P1-mnvtune_v1-4,power-P1-mnvtune_v1-5,power-P2-mnvtune_v1-1,power-P2-mnvtune_v1-2,power-P2-mnvtune_v1-3,power-P2-mnvtune_v1-4,power-P2-mnvtune_v1-5,power-P3-mnvtune_v1-1,power-P3-mnvtune_v1-2,power-P3-mnvtune_v1-3,power-P3-mnvtune_v1-4,power-P3-mnvtune_v1-5,power-P1-genie_cv-1,power-P1-genie_cv-2,power-P1-genie_cv-3,power-P1-genie_cv-4,power-P1-genie_cv-5,power-P2-genie_cv-1,power-P2-genie_cv-2,power-P2-genie_cv-3,power-P2-genie_cv-4,power-P2-genie_cv-5,power-P3-genie_cv-1,power-P3-genie_cv-2,power-P3-genie_cv-3,power-P3-genie_cv-4,power-P3-genie_cv-5
+power-finish-2 after power-finish-1
+power-finish-3 after power-finish-2
+round1-mnvtune_v1-1 after power-finish-3
+round1-mnvtune_v1-2 after power-finish-3
+round1-mnvtune_v1-3 after power-finish-3
+round1-mnvtune_v1-4 after power-finish-3
+round1-mnvtune_v1-5 after power-finish-3
+round1-genie_cv-1 after power-finish-3
+round1-genie_cv-2 after power-finish-3
+round1-genie_cv-3 after power-finish-3
+round1-genie_cv-4 after power-finish-3
+round1-genie_cv-5 after power-finish-3
+round1-genie_mec-1 after power-finish-3
+round1-genie_mec-2 after power-finish-3
+round1-genie_mec-3 after power-finish-3
+round1-genie_mec-4 after power-finish-3
+round1-genie_mec-5 after power-finish-3
+round1-nuwro_cv-1 after power-finish-3
+round1-nuwro_cv-2 after power-finish-3
+round1-nuwro_cv-3 after power-finish-3
+round1-nuwro_cv-4 after power-finish-3
+round1-nuwro_cv-5 after power-finish-3
+round1-gibuu_cv-1 after power-finish-3
+round1-gibuu_cv-2 after power-finish-3
+round1-gibuu_cv-3 after power-finish-3
+round1-gibuu_cv-4 after power-finish-3
+round1-gibuu_cv-5 after power-finish-3
+round1-finish-1 after round1-mnvtune_v1-1,round1-mnvtune_v1-2,round1-mnvtune_v1-3,round1-mnvtune_v1-4,round1-mnvtune_v1-5,round1-genie_cv-1,round1-genie_cv-2,round1-genie_cv-3,round1-genie_cv-4,round1-genie_cv-5,round1-genie_mec-1,round1-genie_mec-2,round1-genie_mec-3,round1-genie_mec-4,round1-genie_mec-5,round1-nuwro_cv-1,round1-nuwro_cv-2,round1-nuwro_cv-3,round1-nuwro_cv-4,round1-nuwro_cv-5,round1-gibuu_cv-1,round1-gibuu_cv-2,round1-gibuu_cv-3,round1-gibuu_cv-4,round1-gibuu_cv-5
+round1-finish-2 after round1-finish-1
+round1-finish-3 after round1-finish-2
+round2-mnvtune_v1-1 after round1-finish-3
+round2-mnvtune_v1-2 after round1-finish-3
+round2-mnvtune_v1-3 after round1-finish-3
+round2-mnvtune_v1-4 after round1-finish-3
+round2-mnvtune_v1-5 after round1-finish-3
+round2-genie_cv-1 after round1-finish-3
+round2-genie_cv-2 after round1-finish-3
+round2-genie_cv-3 after round1-finish-3
+round2-genie_cv-4 after round1-finish-3
+round2-genie_cv-5 after round1-finish-3
+round2-genie_mec-1 after round1-finish-3
+round2-genie_mec-2 after round1-finish-3
+round2-genie_mec-3 after round1-finish-3
+round2-genie_mec-4 after round1-finish-3
+round2-genie_mec-5 after round1-finish-3
+round2-nuwro_cv-1 after round1-finish-3
+round2-nuwro_cv-2 after round1-finish-3
+round2-nuwro_cv-3 after round1-finish-3
+round2-nuwro_cv-4 after round1-finish-3
+round2-nuwro_cv-5 after round1-finish-3
+round2-gibuu_cv-1 after round1-finish-3
+round2-gibuu_cv-2 after round1-finish-3
+round2-gibuu_cv-3 after round1-finish-3
+round2-gibuu_cv-4 after round1-finish-3
+round2-gibuu_cv-5 after round1-finish-3
+round2-finish-1 after round2-mnvtune_v1-1,round2-mnvtune_v1-2,round2-mnvtune_v1-3,round2-mnvtune_v1-4,round2-mnvtune_v1-5,round2-genie_cv-1,round2-genie_cv-2,round2-genie_cv-3,round2-genie_cv-4,round2-genie_cv-5,round2-genie_mec-1,round2-genie_mec-2,round2-genie_mec-3,round2-genie_mec-4,round2-genie_mec-5,round2-nuwro_cv-1,round2-nuwro_cv-2,round2-nuwro_cv-3,round2-nuwro_cv-4,round2-nuwro_cv-5,round2-gibuu_cv-1,round2-gibuu_cv-2,round2-gibuu_cv-3,round2-gibuu_cv-4,round2-gibuu_cv-5
+round2-finish-2 after round2-finish-1
+round2-finish-3 after round2-finish-2
+round3-mnvtune_v1-1 after round2-finish-3
+round3-mnvtune_v1-2 after round2-finish-3
+round3-mnvtune_v1-3 after round2-finish-3
+round3-mnvtune_v1-4 after round2-finish-3
+round3-mnvtune_v1-5 after round2-finish-3
+round3-genie_cv-1 after round2-finish-3
+round3-genie_cv-2 after round2-finish-3
+round3-genie_cv-3 after round2-finish-3
+round3-genie_cv-4 after round2-finish-3
+round3-genie_cv-5 after round2-finish-3
+round3-genie_mec-1 after round2-finish-3
+round3-genie_mec-2 after round2-finish-3
+round3-genie_mec-3 after round2-finish-3
+round3-genie_mec-4 after round2-finish-3
+round3-genie_mec-5 after round2-finish-3
+round3-nuwro_cv-1 after round2-finish-3
+round3-nuwro_cv-2 after round2-finish-3
+round3-nuwro_cv-3 after round2-finish-3
+round3-nuwro_cv-4 after round2-finish-3
+round3-nuwro_cv-5 after round2-finish-3
+round3-gibuu_cv-1 after round2-finish-3
+round3-gibuu_cv-2 after round2-finish-3
+round3-gibuu_cv-3 after round2-finish-3
+round3-gibuu_cv-4 after round2-finish-3
+round3-gibuu_cv-5 after round2-finish-3
+round3-finish-1 after round3-mnvtune_v1-1,round3-mnvtune_v1-2,round3-mnvtune_v1-3,round3-mnvtune_v1-4,round3-mnvtune_v1-5,round3-genie_cv-1,round3-genie_cv-2,round3-genie_cv-3,round3-genie_cv-4,round3-genie_cv-5,round3-genie_mec-1,round3-genie_mec-2,round3-genie_mec-3,round3-genie_mec-4,round3-genie_mec-5,round3-nuwro_cv-1,round3-nuwro_cv-2,round3-nuwro_cv-3,round3-nuwro_cv-4,round3-nuwro_cv-5,round3-gibuu_cv-1,round3-gibuu_cv-2,round3-gibuu_cv-3,round3-gibuu_cv-4,round3-gibuu_cv-5
+round3-finish-2 after round3-finish-1
+round3-finish-3 after round3-finish-2
+round4-mnvtune_v1-1 after round3-finish-3
+round4-mnvtune_v1-2 after round3-finish-3
+round4-mnvtune_v1-3 after round3-finish-3
+round4-mnvtune_v1-4 after round3-finish-3
+round4-mnvtune_v1-5 after round3-finish-3
+round4-genie_cv-1 after round3-finish-3
+round4-genie_cv-2 after round3-finish-3
+round4-genie_cv-3 after round3-finish-3
+round4-genie_cv-4 after round3-finish-3
+round4-genie_cv-5 after round3-finish-3
+round4-genie_mec-1 after round3-finish-3
+round4-genie_mec-2 after round3-finish-3
+round4-genie_mec-3 after round3-finish-3
+round4-genie_mec-4 after round3-finish-3
+round4-genie_mec-5 after round3-finish-3
+round4-nuwro_cv-1 after round3-finish-3
+round4-nuwro_cv-2 after round3-finish-3
+round4-nuwro_cv-3 after round3-finish-3
+round4-nuwro_cv-4 after round3-finish-3
+round4-nuwro_cv-5 after round3-finish-3
+round4-gibuu_cv-1 after round3-finish-3
+round4-gibuu_cv-2 after round3-finish-3
+round4-gibuu_cv-3 after round3-finish-3
+round4-gibuu_cv-4 after round3-finish-3
+round4-gibuu_cv-5 after round3-finish-3
+round4-finish-1 after round4-mnvtune_v1-1,round4-mnvtune_v1-2,round4-mnvtune_v1-3,round4-mnvtune_v1-4,round4-mnvtune_v1-5,round4-genie_cv-1,round4-genie_cv-2,round4-genie_cv-3,round4-genie_cv-4,round4-genie_cv-5,round4-genie_mec-1,round4-genie_mec-2,round4-genie_mec-3,round4-genie_mec-4,round4-genie_mec-5,round4-nuwro_cv-1,round4-nuwro_cv-2,round4-nuwro_cv-3,round4-nuwro_cv-4,round4-nuwro_cv-5,round4-gibuu_cv-1,round4-gibuu_cv-2,round4-gibuu_cv-3,round4-gibuu_cv-4,round4-gibuu_cv-5
+round4-finish-2 after round4-finish-1
+round4-finish-3 after round4-finish-2
+round5-mnvtune_v1-1 after round4-finish-3
+round5-mnvtune_v1-2 after round4-finish-3
+round5-mnvtune_v1-3 after round4-finish-3
+round5-mnvtune_v1-4 after round4-finish-3
+round5-mnvtune_v1-5 after round4-finish-3
+round5-genie_cv-1 after round4-finish-3
+round5-genie_cv-2 after round4-finish-3
+round5-genie_cv-3 after round4-finish-3
+round5-genie_cv-4 after round4-finish-3
+round5-genie_cv-5 after round4-finish-3
+round5-genie_mec-1 after round4-finish-3
+round5-genie_mec-2 after round4-finish-3
+round5-genie_mec-3 after round4-finish-3
+round5-genie_mec-4 after round4-finish-3
+round5-genie_mec-5 after round4-finish-3
+round5-nuwro_cv-1 after round4-finish-3
+round5-nuwro_cv-2 after round4-finish-3
+round5-nuwro_cv-3 after round4-finish-3
+round5-nuwro_cv-4 after round4-finish-3
+round5-nuwro_cv-5 after round4-finish-3
+round5-gibuu_cv-1 after round4-finish-3
+round5-gibuu_cv-2 after round4-finish-3
+round5-gibuu_cv-3 after round4-finish-3
+round5-gibuu_cv-4 after round4-finish-3
+round5-gibuu_cv-5 after round4-finish-3
+round5-finish-1 after round5-mnvtune_v1-1,round5-mnvtune_v1-2,round5-mnvtune_v1-3,round5-mnvtune_v1-4,round5-mnvtune_v1-5,round5-genie_cv-1,round5-genie_cv-2,round5-genie_cv-3,round5-genie_cv-4,round5-genie_cv-5,round5-genie_mec-1,round5-genie_mec-2,round5-genie_mec-3,round5-genie_mec-4,round5-genie_mec-5,round5-nuwro_cv-1,round5-nuwro_cv-2,round5-nuwro_cv-3,round5-nuwro_cv-4,round5-nuwro_cv-5,round5-gibuu_cv-1,round5-gibuu_cv-2,round5-gibuu_cv-3,round5-gibuu_cv-4,round5-gibuu_cv-5
+round5-finish-2 after round5-finish-1
+round5-finish-3 after round5-finish-2
+round6-mnvtune_v1-1 after round5-finish-3
+round6-mnvtune_v1-2 after round5-finish-3
+round6-mnvtune_v1-3 after round5-finish-3
+round6-mnvtune_v1-4 after round5-finish-3
+round6-mnvtune_v1-5 after round5-finish-3
+round6-genie_cv-1 after round5-finish-3
+round6-genie_cv-2 after round5-finish-3
+round6-genie_cv-3 after round5-finish-3
+round6-genie_cv-4 after round5-finish-3
+round6-genie_cv-5 after round5-finish-3
+round6-genie_mec-1 after round5-finish-3
+round6-genie_mec-2 after round5-finish-3
+round6-genie_mec-3 after round5-finish-3
+round6-genie_mec-4 after round5-finish-3
+round6-genie_mec-5 after round5-finish-3
+round6-nuwro_cv-1 after round5-finish-3
+round6-nuwro_cv-2 after round5-finish-3
+round6-nuwro_cv-3 after round5-finish-3
+round6-nuwro_cv-4 after round5-finish-3
+round6-nuwro_cv-5 after round5-finish-3
+round6-gibuu_cv-1 after round5-finish-3
+round6-gibuu_cv-2 after round5-finish-3
+round6-gibuu_cv-3 after round5-finish-3
+round6-gibuu_cv-4 after round5-finish-3
+round6-gibuu_cv-5 after round5-finish-3
+round6-finish-1 after round6-mnvtune_v1-1,round6-mnvtune_v1-2,round6-mnvtune_v1-3,round6-mnvtune_v1-4,round6-mnvtune_v1-5,round6-genie_cv-1,round6-genie_cv-2,round6-genie_cv-3,round6-genie_cv-4,round6-genie_cv-5,round6-genie_mec-1,round6-genie_mec-2,round6-genie_mec-3,round6-genie_mec-4,round6-genie_mec-5,round6-nuwro_cv-1,round6-nuwro_cv-2,round6-nuwro_cv-3,round6-nuwro_cv-4,round6-nuwro_cv-5,round6-gibuu_cv-1,round6-gibuu_cv-2,round6-gibuu_cv-3,round6-gibuu_cv-4,round6-gibuu_cv-5
+round6-finish-2 after round6-finish-1
+round6-finish-3 after round6-finish-2
+round7-mnvtune_v1-1 after round6-finish-3
+round7-mnvtune_v1-2 after round6-finish-3
+round7-mnvtune_v1-3 after round6-finish-3
+round7-mnvtune_v1-4 after round6-finish-3
+round7-mnvtune_v1-5 after round6-finish-3
+round7-genie_cv-1 after round6-finish-3
+round7-genie_cv-2 after round6-finish-3
+round7-genie_cv-3 after round6-finish-3
+round7-genie_cv-4 after round6-finish-3
+round7-genie_cv-5 after round6-finish-3
+round7-genie_mec-1 after round6-finish-3
+round7-genie_mec-2 after round6-finish-3
+round7-genie_mec-3 after round6-finish-3
+round7-genie_mec-4 after round6-finish-3
+round7-genie_mec-5 after round6-finish-3
+round7-nuwro_cv-1 after round6-finish-3
+round7-nuwro_cv-2 after round6-finish-3
+round7-nuwro_cv-3 after round6-finish-3
+round7-nuwro_cv-4 after round6-finish-3
+round7-nuwro_cv-5 after round6-finish-3
+round7-gibuu_cv-1 after round6-finish-3
+round7-gibuu_cv-2 after round6-finish-3
+round7-gibuu_cv-3 after round6-finish-3
+round7-gibuu_cv-4 after round6-finish-3
+round7-gibuu_cv-5 after round6-finish-3
+round7-finish-1 after round7-mnvtune_v1-1,round7-mnvtune_v1-2,round7-mnvtune_v1-3,round7-mnvtune_v1-4,round7-mnvtune_v1-5,round7-genie_cv-1,round7-genie_cv-2,round7-genie_cv-3,round7-genie_cv-4,round7-genie_cv-5,round7-genie_mec-1,round7-genie_mec-2,round7-genie_mec-3,round7-genie_mec-4,round7-genie_mec-5,round7-nuwro_cv-1,round7-nuwro_cv-2,round7-nuwro_cv-3,round7-nuwro_cv-4,round7-nuwro_cv-5,round7-gibuu_cv-1,round7-gibuu_cv-2,round7-gibuu_cv-3,round7-gibuu_cv-4,round7-gibuu_cv-5
+round7-finish-2 after round7-finish-1
+round7-finish-3 after round7-finish-2
+round8-mnvtune_v1-1 after round7-finish-3
+round8-mnvtune_v1-2 after round7-finish-3
+round8-mnvtune_v1-3 after round7-finish-3
+round8-mnvtune_v1-4 after round7-finish-3
+round8-mnvtune_v1-5 after round7-finish-3
+round8-genie_cv-1 after round7-finish-3
+round8-genie_cv-2 after round7-finish-3
+round8-genie_cv-3 after round7-finish-3
+round8-genie_cv-4 after round7-finish-3
+round8-genie_cv-5 after round7-finish-3
+round8-genie_mec-1 after round7-finish-3
+round8-genie_mec-2 after round7-finish-3
+round8-genie_mec-3 after round7-finish-3
+round8-genie_mec-4 after round7-finish-3
+round8-genie_mec-5 after round7-finish-3
+round8-nuwro_cv-1 after round7-finish-3
+round8-nuwro_cv-2 after round7-finish-3
+round8-nuwro_cv-3 after round7-finish-3
+round8-nuwro_cv-4 after round7-finish-3
+round8-nuwro_cv-5 after round7-finish-3
+round8-gibuu_cv-1 after round7-finish-3
+round8-gibuu_cv-2 after round7-finish-3
+round8-gibuu_cv-3 after round7-finish-3
+round8-gibuu_cv-4 after round7-finish-3
+round8-gibuu_cv-5 after round7-finish-3
+round8-finish-1 after round8-mnvtune_v1-1,round8-mnvtune_v1-2,round8-mnvtune_v1-3,round8-mnvtune_v1-4,round8-mnvtune_v1-5,round8-genie_cv-1,round8-genie_cv-2,round8-genie_cv-3,round8-genie_cv-4,round8-genie_cv-5,round8-genie_mec-1,round8-genie_mec-2,round8-genie_mec-3,round8-genie_mec-4,round8-genie_mec-5,round8-nuwro_cv-1,round8-nuwro_cv-2,round8-nuwro_cv-3,round8-nuwro_cv-4,round8-nuwro_cv-5,round8-gibuu_cv-1,round8-gibuu_cv-2,round8-gibuu_cv-3,round8-gibuu_cv-4,round8-gibuu_cv-5
+round8-finish-2 after round8-finish-1
+round8-finish-3 after round8-finish-2
+round9-mnvtune_v1-1 after round8-finish-3
+round9-mnvtune_v1-2 after round8-finish-3
+round9-mnvtune_v1-3 after round8-finish-3
+round9-mnvtune_v1-4 after round8-finish-3
+round9-mnvtune_v1-5 after round8-finish-3
+round9-genie_cv-1 after round8-finish-3
+round9-genie_cv-2 after round8-finish-3
+round9-genie_cv-3 after round8-finish-3
+round9-genie_cv-4 after round8-finish-3
+round9-genie_cv-5 after round8-finish-3
+round9-genie_mec-1 after round8-finish-3
+round9-genie_mec-2 after round8-finish-3
+round9-genie_mec-3 after round8-finish-3
+round9-genie_mec-4 after round8-finish-3
+round9-genie_mec-5 after round8-finish-3
+round9-nuwro_cv-1 after round8-finish-3
+round9-nuwro_cv-2 after round8-finish-3
+round9-nuwro_cv-3 after round8-finish-3
+round9-nuwro_cv-4 after round8-finish-3
+round9-nuwro_cv-5 after round8-finish-3
+round9-gibuu_cv-1 after round8-finish-3
+round9-gibuu_cv-2 after round8-finish-3
+round9-gibuu_cv-3 after round8-finish-3
+round9-gibuu_cv-4 after round8-finish-3
+round9-gibuu_cv-5 after round8-finish-3
+round9-finish-1 after round9-mnvtune_v1-1,round9-mnvtune_v1-2,round9-mnvtune_v1-3,round9-mnvtune_v1-4,round9-mnvtune_v1-5,round9-genie_cv-1,round9-genie_cv-2,round9-genie_cv-3,round9-genie_cv-4,round9-genie_cv-5,round9-genie_mec-1,round9-genie_mec-2,round9-genie_mec-3,round9-genie_mec-4,round9-genie_mec-5,round9-nuwro_cv-1,round9-nuwro_cv-2,round9-nuwro_cv-3,round9-nuwro_cv-4,round9-nuwro_cv-5,round9-gibuu_cv-1,round9-gibuu_cv-2,round9-gibuu_cv-3,round9-gibuu_cv-4,round9-gibuu_cv-5
+round9-finish-2 after round9-finish-1
+round9-finish-3 after round9-finish-2
+round10-mnvtune_v1-1 after round9-finish-3
+round10-mnvtune_v1-2 after round9-finish-3
+round10-mnvtune_v1-3 after round9-finish-3
+round10-mnvtune_v1-4 after round9-finish-3
+round10-mnvtune_v1-5 after round9-finish-3
+round10-genie_cv-1 after round9-finish-3
+round10-genie_cv-2 after round9-finish-3
+round10-genie_cv-3 after round9-finish-3
+round10-genie_cv-4 after round9-finish-3
+round10-genie_cv-5 after round9-finish-3
+round10-genie_mec-1 after round9-finish-3
+round10-genie_mec-2 after round9-finish-3
+round10-genie_mec-3 after round9-finish-3
+round10-genie_mec-4 after round9-finish-3
+round10-genie_mec-5 after round9-finish-3
+round10-nuwro_cv-1 after round9-finish-3
+round10-nuwro_cv-2 after round9-finish-3
+round10-nuwro_cv-3 after round9-finish-3
+round10-nuwro_cv-4 after round9-finish-3
+round10-nuwro_cv-5 after round9-finish-3
+round10-gibuu_cv-1 after round9-finish-3
+round10-gibuu_cv-2 after round9-finish-3
+round10-gibuu_cv-3 after round9-finish-3
+round10-gibuu_cv-4 after round9-finish-3
+round10-gibuu_cv-5 after round9-finish-3
+round10-finish-1 after round10-mnvtune_v1-1,round10-mnvtune_v1-2,round10-mnvtune_v1-3,round10-mnvtune_v1-4,round10-mnvtune_v1-5,round10-genie_cv-1,round10-genie_cv-2,round10-genie_cv-3,round10-genie_cv-4,round10-genie_cv-5,round10-genie_mec-1,round10-genie_mec-2,round10-genie_mec-3,round10-genie_mec-4,round10-genie_mec-5,round10-nuwro_cv-1,round10-nuwro_cv-2,round10-nuwro_cv-3,round10-nuwro_cv-4,round10-nuwro_cv-5,round10-gibuu_cv-1,round10-gibuu_cv-2,round10-gibuu_cv-3,round10-gibuu_cv-4,round10-gibuu_cv-5
+round10-finish-2 after round10-finish-1
+round10-finish-3 after round10-finish-2
+all 314 jobs are listed as they were meant
+SUBMITTED 314 jobs, 64308246 to 64308607
+64308246|j139_start|PENDING
+64308247|j139_power_p1_mnvtune_v1_1|PENDING
+64308248|j139_power_p1_mnvtune_v1_2|PENDING
+64308249|j139_power_p1_mnvtune_v1_3|PENDING
+64308250|j139_power_p1_mnvtune_v1_4|PENDING
+64308251|j139_power_p1_mnvtune_v1_5|PENDING
+64308252|j139_power_p2_mnvtune_v1_1|PENDING
+64308253|j139_power_p2_mnvtune_v1_2|PENDING
+64308254|j139_power_p2_mnvtune_v1_3|PENDING
+64308255|j139_power_p2_mnvtune_v1_4|PENDING
+64308256|j139_power_p2_mnvtune_v1_5|PENDING
+64308257|j139_power_p3_mnvtune_v1_1|PENDING
+64308258|j139_power_p3_mnvtune_v1_2|PENDING
+64308259|j139_power_p3_mnvtune_v1_3|PENDING
+64308260|j139_power_p3_mnvtune_v1_4|PENDING
+64308261|j139_power_p3_mnvtune_v1_5|PENDING
+64308262|j139_power_p1_genie_cv_1|PENDING
+64308263|j139_power_p1_genie_cv_2|PENDING
+64308264|j139_power_p1_genie_cv_3|PENDING
+64308265|j139_power_p1_genie_cv_4|PENDING
+64308266|j139_power_p1_genie_cv_5|PENDING
+64308267|j139_power_p2_genie_cv_1|PENDING
+64308268|j139_power_p2_genie_cv_2|PENDING
+64308269|j139_power_p2_genie_cv_3|PENDING
+64308270|j139_power_p2_genie_cv_4|PENDING
+64308271|j139_power_p2_genie_cv_5|PENDING
+64308273|j139_power_p3_genie_cv_1|PENDING
+64308274|j139_power_p3_genie_cv_2|PENDING
+64308275|j139_power_p3_genie_cv_3|PENDING
+64308276|j139_power_p3_genie_cv_4|PENDING
+64308278|j139_power_p3_genie_cv_5|PENDING
+64308280|j139_power_finish_1|PENDING
+64308281|j139_power_finish_2|PENDING
+64308283|j139_power_finish_3|PENDING
+64308287|j139_round1_mnvtune_v1_1|PENDING
+64308288|j139_round1_mnvtune_v1_2|PENDING
+64308289|j139_round1_mnvtune_v1_3|PENDING
+64308290|j139_round1_mnvtune_v1_4|PENDING
+64308291|j139_round1_mnvtune_v1_5|PENDING
+64308294|j139_round1_genie_cv_1|PENDING
+64308295|j139_round1_genie_cv_2|PENDING
+64308296|j139_round1_genie_cv_3|PENDING
+64308297|j139_round1_genie_cv_4|PENDING
+64308298|j139_round1_genie_cv_5|PENDING
+64308299|j139_round1_genie_mec_1|PENDING
+64308300|j139_round1_genie_mec_2|PENDING
+64308302|j139_round1_genie_mec_3|PENDING
+64308303|j139_round1_genie_mec_4|PENDING
+64308304|j139_round1_genie_mec_5|PENDING
+64308305|j139_round1_nuwro_cv_1|PENDING
+64308306|j139_round1_nuwro_cv_2|PENDING
+64308307|j139_round1_nuwro_cv_3|PENDING
+64308308|j139_round1_nuwro_cv_4|PENDING
+64308309|j139_round1_nuwro_cv_5|PENDING
+64308310|j139_round1_gibuu_cv_1|PENDING
+64308311|j139_round1_gibuu_cv_2|PENDING
+64308313|j139_round1_gibuu_cv_3|PENDING
+64308314|j139_round1_gibuu_cv_4|PENDING
+64308315|j139_round1_gibuu_cv_5|PENDING
+64308316|j139_round1_finish_1|PENDING
+64308317|j139_round1_finish_2|PENDING
+64308318|j139_round1_finish_3|PENDING
+64308319|j139_round2_mnvtune_v1_1|PENDING
+64308320|j139_round2_mnvtune_v1_2|PENDING
+64308321|j139_round2_mnvtune_v1_3|PENDING
+64308322|j139_round2_mnvtune_v1_4|PENDING
+64308323|j139_round2_mnvtune_v1_5|PENDING
+64308324|j139_round2_genie_cv_1|PENDING
+64308325|j139_round2_genie_cv_2|PENDING
+64308326|j139_round2_genie_cv_3|PENDING
+64308327|j139_round2_genie_cv_4|PENDING
+64308328|j139_round2_genie_cv_5|PENDING
+64308329|j139_round2_genie_mec_1|PENDING
+64308330|j139_round2_genie_mec_2|PENDING
+64308331|j139_round2_genie_mec_3|PENDING
+64308332|j139_round2_genie_mec_4|PENDING
+64308333|j139_round2_genie_mec_5|PENDING
+64308334|j139_round2_nuwro_cv_1|PENDING
+64308335|j139_round2_nuwro_cv_2|PENDING
+64308336|j139_round2_nuwro_cv_3|PENDING
+64308337|j139_round2_nuwro_cv_4|PENDING
+64308338|j139_round2_nuwro_cv_5|PENDING
+64308339|j139_round2_gibuu_cv_1|PENDING
+64308340|j139_round2_gibuu_cv_2|PENDING
+64308341|j139_round2_gibuu_cv_3|PENDING
+64308342|j139_round2_gibuu_cv_4|PENDING
+64308343|j139_round2_gibuu_cv_5|PENDING
+64308344|j139_round2_finish_1|PENDING
+64308345|j139_round2_finish_2|PENDING
+64308346|j139_round2_finish_3|PENDING
+64308347|j139_round3_mnvtune_v1_1|PENDING
+64308348|j139_round3_mnvtune_v1_2|PENDING
+64308349|j139_round3_mnvtune_v1_3|PENDING
+64308350|j139_round3_mnvtune_v1_4|PENDING
+64308351|j139_round3_mnvtune_v1_5|PENDING
+64308352|j139_round3_genie_cv_1|PENDING
+64308353|j139_round3_genie_cv_2|PENDING
+64308354|j139_round3_genie_cv_3|PENDING
+64308355|j139_round3_genie_cv_4|PENDING
+64308356|j139_round3_genie_cv_5|PENDING
+64308357|j139_round3_genie_mec_1|PENDING
+64308358|j139_round3_genie_mec_2|PENDING
+64308359|j139_round3_genie_mec_3|PENDING
+64308360|j139_round3_genie_mec_4|PENDING
+64308361|j139_round3_genie_mec_5|PENDING
+64308362|j139_round3_nuwro_cv_1|PENDING
+64308363|j139_round3_nuwro_cv_2|PENDING
+64308364|j139_round3_nuwro_cv_3|PENDING
+64308365|j139_round3_nuwro_cv_4|PENDING
+64308366|j139_round3_nuwro_cv_5|PENDING
+64308367|j139_round3_gibuu_cv_1|PENDING
+64308368|j139_round3_gibuu_cv_2|PENDING
+64308369|j139_round3_gibuu_cv_3|PENDING
+64308370|j139_round3_gibuu_cv_4|PENDING
+64308371|j139_round3_gibuu_cv_5|PENDING
+64308372|j139_round3_finish_1|PENDING
+64308373|j139_round3_finish_2|PENDING
+64308374|j139_round3_finish_3|PENDING
+64308375|j139_round4_mnvtune_v1_1|PENDING
+64308376|j139_round4_mnvtune_v1_2|PENDING
+64308377|j139_round4_mnvtune_v1_3|PENDING
+64308378|j139_round4_mnvtune_v1_4|PENDING
+64308379|j139_round4_mnvtune_v1_5|PENDING
+64308380|j139_round4_genie_cv_1|PENDING
+64308381|j139_round4_genie_cv_2|PENDING
+64308382|j139_round4_genie_cv_3|PENDING
+64308383|j139_round4_genie_cv_4|PENDING
+64308384|j139_round4_genie_cv_5|PENDING
+64308385|j139_round4_genie_mec_1|PENDING
+64308386|j139_round4_genie_mec_2|PENDING
+64308387|j139_round4_genie_mec_3|PENDING
+64308388|j139_round4_genie_mec_4|PENDING
+64308389|j139_round4_genie_mec_5|PENDING
+64308390|j139_round4_nuwro_cv_1|PENDING
+64308391|j139_round4_nuwro_cv_2|PENDING
+64308392|j139_round4_nuwro_cv_3|PENDING
+64308393|j139_round4_nuwro_cv_4|PENDING
+64308394|j139_round4_nuwro_cv_5|PENDING
+64308395|j139_round4_gibuu_cv_1|PENDING
+64308396|j139_round4_gibuu_cv_2|PENDING
+64308397|j139_round4_gibuu_cv_3|PENDING
+64308398|j139_round4_gibuu_cv_4|PENDING
+64308399|j139_round4_gibuu_cv_5|PENDING
+64308400|j139_round4_finish_1|PENDING
+64308401|j139_round4_finish_2|PENDING
+64308402|j139_round4_finish_3|PENDING
+64308403|j139_round5_mnvtune_v1_1|PENDING
+64308404|j139_round5_mnvtune_v1_2|PENDING
+64308405|j139_round5_mnvtune_v1_3|PENDING
+64308406|j139_round5_mnvtune_v1_4|PENDING
+64308407|j139_round5_mnvtune_v1_5|PENDING
+64308408|j139_round5_genie_cv_1|PENDING
+64308410|j139_round5_genie_cv_2|PENDING
+64308411|j139_round5_genie_cv_3|PENDING
+64308412|j139_round5_genie_cv_4|PENDING
+64308414|j139_round5_genie_cv_5|PENDING
+64308415|j139_round5_genie_mec_1|PENDING
+64308416|j139_round5_genie_mec_2|PENDING
+64308417|j139_round5_genie_mec_3|PENDING
+64308418|j139_round5_genie_mec_4|PENDING
+64308419|j139_round5_genie_mec_5|PENDING
+64308420|j139_round5_nuwro_cv_1|PENDING
+64308421|j139_round5_nuwro_cv_2|PENDING
+64308422|j139_round5_nuwro_cv_3|PENDING
+64308423|j139_round5_nuwro_cv_4|PENDING
+64308424|j139_round5_nuwro_cv_5|PENDING
+64308425|j139_round5_gibuu_cv_1|PENDING
+64308426|j139_round5_gibuu_cv_2|PENDING
+64308427|j139_round5_gibuu_cv_3|PENDING
+64308428|j139_round5_gibuu_cv_4|PENDING
+64308429|j139_round5_gibuu_cv_5|PENDING
+64308430|j139_round5_finish_1|PENDING
+64308431|j139_round5_finish_2|PENDING
+64308432|j139_round5_finish_3|PENDING
+64308433|j139_round6_mnvtune_v1_1|PENDING
+64308434|j139_round6_mnvtune_v1_2|PENDING
+64308435|j139_round6_mnvtune_v1_3|PENDING
+64308436|j139_round6_mnvtune_v1_4|PENDING
+64308437|j139_round6_mnvtune_v1_5|PENDING
+64308439|j139_round6_genie_cv_1|PENDING
+64308440|j139_round6_genie_cv_2|PENDING
+64308441|j139_round6_genie_cv_3|PENDING
+64308442|j139_round6_genie_cv_4|PENDING
+64308443|j139_round6_genie_cv_5|PENDING
+64308444|j139_round6_genie_mec_1|PENDING
+64308445|j139_round6_genie_mec_2|PENDING
+64308446|j139_round6_genie_mec_3|PENDING
+64308447|j139_round6_genie_mec_4|PENDING
+64308448|j139_round6_genie_mec_5|PENDING
+64308449|j139_round6_nuwro_cv_1|PENDING
+64308450|j139_round6_nuwro_cv_2|PENDING
+64308451|j139_round6_nuwro_cv_3|PENDING
+64308452|j139_round6_nuwro_cv_4|PENDING
+64308453|j139_round6_nuwro_cv_5|PENDING
+64308454|j139_round6_gibuu_cv_1|PENDING
+64308455|j139_round6_gibuu_cv_2|PENDING
+64308456|j139_round6_gibuu_cv_3|PENDING
+64308457|j139_round6_gibuu_cv_4|PENDING
+64308458|j139_round6_gibuu_cv_5|PENDING
+64308459|j139_round6_finish_1|PENDING
+64308460|j139_round6_finish_2|PENDING
+64308461|j139_round6_finish_3|PENDING
+64308462|j139_round7_mnvtune_v1_1|PENDING
+64308463|j139_round7_mnvtune_v1_2|PENDING
+64308464|j139_round7_mnvtune_v1_3|PENDING
+64308465|j139_round7_mnvtune_v1_4|PENDING
+64308466|j139_round7_mnvtune_v1_5|PENDING
+64308467|j139_round7_genie_cv_1|PENDING
+64308469|j139_round7_genie_cv_2|PENDING
+64308470|j139_round7_genie_cv_3|PENDING
+64308471|j139_round7_genie_cv_4|PENDING
+64308477|j139_round7_genie_cv_5|PENDING
+64308478|j139_round7_genie_mec_1|PENDING
+64308480|j139_round7_genie_mec_2|PENDING
+64308484|j139_round7_genie_mec_3|PENDING
+64308486|j139_round7_genie_mec_4|PENDING
+64308490|j139_round7_genie_mec_5|PENDING
+64308494|j139_round7_nuwro_cv_1|PENDING
+64308498|j139_round7_nuwro_cv_2|PENDING
+64308501|j139_round7_nuwro_cv_3|PENDING
+64308502|j139_round7_nuwro_cv_4|PENDING
+64308503|j139_round7_nuwro_cv_5|PENDING
+64308504|j139_round7_gibuu_cv_1|PENDING
+64308505|j139_round7_gibuu_cv_2|PENDING
+64308506|j139_round7_gibuu_cv_3|PENDING
+64308508|j139_round7_gibuu_cv_4|PENDING
+64308509|j139_round7_gibuu_cv_5|PENDING
+64308510|j139_round7_finish_1|PENDING
+64308511|j139_round7_finish_2|PENDING
+64308512|j139_round7_finish_3|PENDING
+64308513|j139_round8_mnvtune_v1_1|PENDING
+64308514|j139_round8_mnvtune_v1_2|PENDING
+64308515|j139_round8_mnvtune_v1_3|PENDING
+64308516|j139_round8_mnvtune_v1_4|PENDING
+64308517|j139_round8_mnvtune_v1_5|PENDING
+64308518|j139_round8_genie_cv_1|PENDING
+64308519|j139_round8_genie_cv_2|PENDING
+64308520|j139_round8_genie_cv_3|PENDING
+64308521|j139_round8_genie_cv_4|PENDING
+64308522|j139_round8_genie_cv_5|PENDING
+64308523|j139_round8_genie_mec_1|PENDING
+64308524|j139_round8_genie_mec_2|PENDING
+64308525|j139_round8_genie_mec_3|PENDING
+64308526|j139_round8_genie_mec_4|PENDING
+64308527|j139_round8_genie_mec_5|PENDING
+64308528|j139_round8_nuwro_cv_1|PENDING
+64308529|j139_round8_nuwro_cv_2|PENDING
+64308530|j139_round8_nuwro_cv_3|PENDING
+64308531|j139_round8_nuwro_cv_4|PENDING
+64308533|j139_round8_nuwro_cv_5|PENDING
+64308534|j139_round8_gibuu_cv_1|PENDING
+64308535|j139_round8_gibuu_cv_2|PENDING
+64308536|j139_round8_gibuu_cv_3|PENDING
+64308537|j139_round8_gibuu_cv_4|PENDING
+64308538|j139_round8_gibuu_cv_5|PENDING
+64308539|j139_round8_finish_1|PENDING
+64308540|j139_round8_finish_2|PENDING
+64308542|j139_round8_finish_3|PENDING
+64308543|j139_round9_mnvtune_v1_1|PENDING
+64308544|j139_round9_mnvtune_v1_2|PENDING
+64308545|j139_round9_mnvtune_v1_3|PENDING
+64308546|j139_round9_mnvtune_v1_4|PENDING
+64308547|j139_round9_mnvtune_v1_5|PENDING
+64308548|j139_round9_genie_cv_1|PENDING
+64308549|j139_round9_genie_cv_2|PENDING
+64308550|j139_round9_genie_cv_3|PENDING
+64308551|j139_round9_genie_cv_4|PENDING
+64308552|j139_round9_genie_cv_5|PENDING
+64308554|j139_round9_genie_mec_1|PENDING
+64308555|j139_round9_genie_mec_2|PENDING
+64308556|j139_round9_genie_mec_3|PENDING
+64308557|j139_round9_genie_mec_4|PENDING
+64308558|j139_round9_genie_mec_5|PENDING
+64308559|j139_round9_nuwro_cv_1|PENDING
+64308560|j139_round9_nuwro_cv_2|PENDING
+64308561|j139_round9_nuwro_cv_3|PENDING
+64308562|j139_round9_nuwro_cv_4|PENDING
+64308563|j139_round9_nuwro_cv_5|PENDING
+64308564|j139_round9_gibuu_cv_1|PENDING
+64308566|j139_round9_gibuu_cv_2|PENDING
+64308567|j139_round9_gibuu_cv_3|PENDING
+64308569|j139_round9_gibuu_cv_4|PENDING
+64308570|j139_round9_gibuu_cv_5|PENDING
+64308571|j139_round9_finish_1|PENDING
+64308572|j139_round9_finish_2|PENDING
+64308573|j139_round9_finish_3|PENDING
+64308577|j139_round10_mnvtune_v1_1|PENDING
+64308578|j139_round10_mnvtune_v1_2|PENDING
+64308579|j139_round10_mnvtune_v1_3|PENDING
+64308580|j139_round10_mnvtune_v1_4|PENDING
+64308581|j139_round10_mnvtune_v1_5|PENDING
+64308582|j139_round10_genie_cv_1|PENDING
+64308583|j139_round10_genie_cv_2|PENDING
+64308584|j139_round10_genie_cv_3|PENDING
+64308586|j139_round10_genie_cv_4|PENDING
+64308587|j139_round10_genie_cv_5|PENDING
+64308588|j139_round10_genie_mec_1|PENDING
+64308589|j139_round10_genie_mec_2|PENDING
+64308590|j139_round10_genie_mec_3|PENDING
+64308591|j139_round10_genie_mec_4|PENDING
+64308592|j139_round10_genie_mec_5|PENDING
+64308594|j139_round10_nuwro_cv_1|PENDING
+64308595|j139_round10_nuwro_cv_2|PENDING
+64308596|j139_round10_nuwro_cv_3|PENDING
+64308597|j139_round10_nuwro_cv_4|PENDING
+64308598|j139_round10_nuwro_cv_5|PENDING
+64308599|j139_round10_gibuu_cv_1|PENDING
+64308600|j139_round10_gibuu_cv_2|PENDING
+64308602|j139_round10_gibuu_cv_3|PENDING
+64308603|j139_round10_gibuu_cv_4|PENDING
+64308604|j139_round10_gibuu_cv_5|PENDING
+64308605|j139_round10_finish_1|PENDING
+64308606|j139_round10_finish_2|PENDING
+64308607|j139_round10_finish_3|PENDING
+SUBMITTED jobs=314 PW=/pscratch/sd/j/josephrb/joint139main-20270101T083440Z
+end=2027-01-01T08:38:44Z rc=0
