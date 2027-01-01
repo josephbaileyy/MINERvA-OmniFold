@@ -22,3 +22,13 @@ If Joseph changes one of them, the pin moves with it. The pull request stays a d
 **The guard.** BEN-FREEZE now pins the title, the abstract, all of Secs. 1 to 3, and Sec. 4 through the marker line.
 
 **On main, the marker is a source comment** (the director, 1 January 2027): no remark of a coauthor and no reply to one stays in `docs/analysis-note`, because the repository is public. Overleaf keeps the coauthor's own marker. RELEASE-COMMENTS refuses any such remark in the whole folder.
+
+## Later on 1 January 2027: wording of the abstract to Sec. 3
+
+Joseph edited these places with the lane note-editor and said yes to the push in director-note's session (07:13Z). Overleaf: b119a916. No number changes.
+
+- **Abstract:** "the" before "medium-energy".
+- **Sec. 1:** "widely used" without the hyphen, and "unbinned measurement of the cross section" instead of naming the cross section twice.
+- **Sec. 2.1:** GiBUU is compared only in the eight regions that it covers.
+- **Sec. 2.3:** one sentence split in two.
+- **Sec. 3:** "a regressor", and "which can be represented".

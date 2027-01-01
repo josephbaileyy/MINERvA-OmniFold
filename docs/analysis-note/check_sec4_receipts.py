@@ -4310,7 +4310,8 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-24 (Joseph's yes, DECISION-20261224-joseph-comments-hidden-in-release.md, second part): the last paragraph points to
     # Secs. 5.1 to 5.3 by label instead of "5a" to "5c", and says MINERvA. Was d3ee14dc....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): Joseph's work on Ben's comments. Was 8b356ed4....
-    "sec_intro.tex": "ed3d062a4a05a409094b13e953570196636f9466b49d44e61b71b2e0f48d919d",
+    # Re-pinned 2027-01-01, later (the same record, last part): Joseph's wording of 1 January, no number. Was ed3d062a....
+    "sec_intro.tex": "e10993cf0ea5ccd035bc7f81119e0a5ee37a07c8f1e6a7b84cff925bc03600d8",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
     # Re-pinned 2026-12-22 (Ben's edits, Overleaf 3f39f14): was 734442ef..., the span through the old marker.
@@ -4329,10 +4330,12 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-27 (Joseph, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the closure truths, shorter. Was e22b4f86....
     # Re-pinned 2026-12-28 (Joseph, DECISION-20261228-joseph-sec2-mec-factor-regions-w.md): MEC at low recoil, 1.67 tested, coarse regions, W as an input. Was 303ba02d....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): the same, and Fig. 1's caption (not yet answered by Joseph). Was 24695d64....
-    "sec2_datasets.tex": "d876b0029a26ca6dd0f51704ecf5bda555e97360c09101f9b54b5d46fcb4a5c4",
+    # Re-pinned 2027-01-01, later (the same record, last part): Joseph's wording of 1 January, no number. Was d876b002....
+    "sec2_datasets.tex": "d4d8dfb8a500c27af5149351c00514994a8a63b49d7105677eab3c8bda9d0c5c",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): now the whole section; the same, and the sentence on the starting normalization (not yet answered by Joseph). Was 69ad0395....
-    "sec3_strategy.tex": "94b868f42a2a5ad8d06e73f683866da75a3ae97dd21912608f412ba4a5d66d32",
+    # Re-pinned 2027-01-01, later (the same record, last part): Joseph's wording of 1 January, no number. Was 94b868f4....
+    "sec3_strategy.tex": "37b46022af946107ee5359f9d7105e84de35cc1c12e1bcb0c18b5736b16688c7",
     # new: from the heading through the marker line, 2027-01-01 (the same record)
     # Re-pinned the same day: the marker line is now a source comment; nothing else. Was 90065822....
     "sec4_closure.tex": "1bdc298671080c64226977d47917a0bb563fa108c4dd84100542809db30cc267",
@@ -4343,7 +4346,8 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was cf7ae2f6....
     # Re-pinned 2026-12-24 again (the same record, second part): the title page says "Version 1" and the day of the release. Was d199cbda....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): the abstract after Ben's comments. Was 0deeaf29....
-    "main_note.tex": "0b949007c9ad195e80045ebb6a74e28fdc9b3d5c54c82f5834c32f526cdff8bf",
+    # Re-pinned 2027-01-01, later (the same record, last part): "the" in the abstract. Was 0b949007....
+    "main_note.tex": "8d10bb07c1e7868e20ef20570cb84e07731357b043aefe6b51a00a9ffffc6e04",
 }
 
 
@@ -5361,6 +5365,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 17efcbfd, 2650.
 # 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 1190bdce, 2705.
 # 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 1190bdce, 2705.
+# 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 330bdce2, 2701.
 CPUB_SHA = "330bdce265b7a83c922641fe05d77649a327f3924644ddf43003c9befc2fa61f"
 CPUB_NSITES = 2701
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
@@ -6424,6 +6429,8 @@ V2_PINS = {
     "fold-others": (V2_FOLD + "table205-others.tsv", "58bdbad2a6931f4c5b52a93bd2a2a376ee5f9596b37407d8cc587188c33c351f"),
     "new2d": (V2_MUON + "pass-back.json.txt", "54b2df2a70fcd451548b139630637fe533deb568b37a874e3ba97ce7ea030b40"),
     "new2d-bins": (V2_MUON + "pass-back-bins.tsv", "5fa295462d84868cc5589a8ff05953e7d2b6f0239ebd93ea7c0fc2df9275334f"),
+    "muon205": ("v2-20261130/muon205-comparison-20270101/readout.json", "bfa07fa3d342234e049a643fddbc460146970ed1fae316d9a8c4ec5d08326461"),
+    "prior-norm": ("measurement-paper/5d-community-20261024/prior-norm-20261223/record-20270101/result.json.txt", "4b9175a7cc2ed77ce7c3567c86d3241f32404df2dececaa41b0ef8f0d25a353f"),
     "new2d-pairs": (V2_MUON + "pairs-new.json.txt", "505a80f5416f797f4d47074c982a082aa22c2e8f8b2eaf49edc1c0891f1a98a7"),
     "fold-log": (V2_FOLD + "table205.log", "f9ec6dc363591ff9f7c3ccdb340485e9ceb37547e4d025416a86afa9909767b3"),
     "fold-rules": (V2_FOLD + "T1-RULES.md", "3a20bd5f513e43cb8d794bac2604376b288eadbe6057f3cb555378b9d0e740fe"),
@@ -7248,7 +7255,52 @@ def _muon_pairs_new(s: dict[str, str]) -> bool:
     return len(rec) == 6 and _pairs_recounted(v2rec("four"), rec, "of") and all(o == sorted(set(o)) for o in order)
 
 
+def _muon205() -> dict:
+    """The comparison of our result with muon-only OmniFold in the 205 bins, if it is the real run of the bound rule (RULE-draft-4.md)."""
+    d = v2rec("muon205")
+    if not (d["status"] == d["prepared"]["status"] == "REAL" and d["use"] == d["prepared"]["use"] == "main"
+            and d["rule_sha256"] == d["prepared"]["rule_sha256"] == "72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6"):
+        raise ValueError("muon205: not the real run of the bound rule")
+    return d
+
+
+def _muon205_found(t: dict) -> bool:
+    """Found in the 205 bins together and not in the total, each at 2.5%."""
+    return t["joint"]["p"] < 0.025 <= t["total"]["p"] and t["joint"]["found"] is True and t["total"]["found"] is False
+
+
+def _norm_rows(key: str, arms: tuple) -> list:
+    d = v2rec("prior-norm")
+    if not (d["controls"]["central_bitwise"] is True and [d["arms"][k]["scale"] for k in ("Norm_1", "Norm_2", "Norm_3")] == [0.8, 1.25, 1.0]
+            and d["names"] == [f"R{i:02d}" for i in range(16)] + ["sum"]):
+        raise ValueError("prior-norm: other arms or regions")
+    return [[abs(x) for x in d["arms"][k][key]] for k in arms]
+
+
 S5R_CLAIMS = (
+    ("S5R-85 Sec. 5.1: our result and muon-only OmniFold disagree in the 205 bins together (muon205-comparison-20270101/readout.json)",
+     "Our result and muon-only OmniFold disagree in the 205 bins together. For this test, we used the covariance of their difference, so what the two results share cancels. It leaves out the uncertainty scaling, which was measured only for our result. The $p$-value is far below our limit of $2.5\\%$.",
+     lambda s: _muon205_found(_muon205()["tests"]) and _muon205()["tests"]["joint"]["p"] < 1e-6),
+    ("S5R-86 Sec. 5.1: the total shows no difference, no single bin stands out, and the typical difference (the same record)",
+     "The total cross sections show no such difference, and no single bin stands out. The typical difference in a bin (root mean square) is 0.45 of our uncertainty without the scaling, less than the 0.70 that this covariance predicts for two results that agree.",
+     lambda s: (_muon205_found(_muon205()["tests"]) and _muon205()["single_bins_beyond_3.67_sigma"] == []
+                and f'{_muon205()["size"]["bins"]:.2f}' == "0.45" and f'{_muon205()["prepared"]["size_expected_by_chance"]["without"]["bins"]:.2f}' == "0.70")),
+    ("S5R-87 Sec. 5.1: the limit for a small difference, 0.32, lies below what chance gives (the same record; its README names the limit)",
+     "We had called a difference small up to 0.32 of our uncertainty, but even results that agree would typically differ by more than that here.",
+     lambda s: (_muon205()["outcome"]["small"]["joint"] is False and _muon205()["size"]["bins"] > 0.32
+                and _muon205()["prepared"]["size_expected_by_chance"]["without"]["bins"] > 0.32 and _muon205()["prepared"]["small_can_hardly_be_reached"] == ["bins"])),
+    ("S5R-88 App. A.5: the starting-shape term above 10 GeV/c, and the same outcome with the run periods (the same record)",
+     "Its starting-shape term is too small in the 56 bins above $p_\\parallel=10~\\mathrm{GeV}/c$, where our GiBUU sample changes nothing. We do not know in which direction this moves the test. With the run periods included, the outcome is the same.",
+     lambda s: (_muon205()["prepared"]["starting_shape_too_small"]["bins"] == 56 and _muon205_found(_muon205()["with_the_run_period_term"]["tests"])
+                and _muon205()["with_the_run_period_term"]["outcome"] == _muon205()["outcome"])),
+    ("S5R-89 Sec. 3.3: the starting total times 0.8 or 1.25 moves no region by more than 0.06 of its uncertainty (prior-norm-20261223/record-20270101)",
+     "If we instead change the total, multiplying the simulated signal by 0.8 or 1.25, none of our sixteen regions changes by more than 0.06 of its uncertainty",
+     lambda s: max(max(x[:16]) for x in _norm_rows("change_over_sigma", ("Norm_1", "Norm_2"))) <= 0.06),
+    ("S5R-90 App. A.3: the sizes of these changes, and the run with random weights (the same record)",
+     "changes the cross section by at most $0.48\\%$ in any of the sixteen regions and by at most $0.023\\%$ in their sum. As one example of the noise of the fits, we also changed the weight of each simulated signal event at random by at most one part in $10^4$. This moved no region by more than $4\\times10^{-6}$ of its uncertainty.",
+     lambda s: (0.47 < max(max(x[:16]) for x in _norm_rows("change_percent", ("Norm_1", "Norm_2"))) <= 0.48
+                and 0.022 < max(x[16] for x in _norm_rows("change_percent", ("Norm_1", "Norm_2"))) <= 0.023
+                and max(_norm_rows("change_over_sigma", ("Norm_3",))[0][:16]) <= 4e-6)),
     # Retired 2026-12-23 (version 2), because the sentence is gone or is now generated (make_values_note.py --check):
     # S5R-1, 2, 8, 12-17, 27, 30, 32-39, P1-P9 and P11.
     ("S5R-3 Sec. 5.1: our flux 1.2% below Ref. [7]'s, within its 3.9% (N2's record)", 
@@ -7406,8 +7458,8 @@ S5R_PRINTED = (
 
 
 # 2026-12-23 (Joseph: "yes all of the cuts look good"): these sentences moved from Sec. 5.1 to App. A.4, Details of the muon comparison
-S5R_APPD = ("S5R-6", "S5R-61", "S5R-7", "S5R-47", "S5R-29", "S5R-49")
-S5R_ELSEWHERE = {"S5R-51": "records_r19_sec2to6_20261231.tex", "S5R-52": "records_r19_sec2to6_20261231.tex", "S5R-53": "records_r19_sec2to6_20261231.tex", "S5R-54": "records_r19_sec2to6_20261231.tex", "S5R-55": "records_r19_sec2to6_20261231.tex", "S5R-56": "records_r19_sec2to6_20261231.tex", "S5R-57": "records_r19_sec2to6_20261231.tex", "S5R-58": "records_r19_sec2to6_20261231.tex", "S5R-59": "records_r19_sec2to6_20261231.tex", "S5R-64": "records_r19_sec2to6_20261231.tex", "S5R-60": "sec3_strategy.tex", "S5R-4": "records_r20_sec1to6_202701.tex", "S5R-5": "records_r20_sec1to6_202701.tex", "S5R-74": "sec5_xsec.tex", "S5R-6": "appD_reproducibility.tex", "S5R-61": "records_r20_sec1to6_202701.tex", "S5R-7": "records_r20_sec1to6_202701.tex", "S5R-47": "appD_reproducibility.tex", "S5R-29": "appD_reproducibility.tex", "S5R-66": "sec5_xsec.tex", "S5R-80": "sec5_xsec.tex", "S5R-82": "sec5_xsec.tex", "S5R-79": "records_r20_sec1to6_202701.tex", "S5R-49": "appD_reproducibility.tex"}
+S5R_APPD = ("S5R-6", "S5R-61", "S5R-7", "S5R-47", "S5R-29", "S5R-49", "S5R-88", "S5R-90")
+S5R_ELSEWHERE = {"S5R-89": "sec3_strategy.tex", "S5R-51": "records_r19_sec2to6_20261231.tex", "S5R-52": "records_r19_sec2to6_20261231.tex", "S5R-53": "records_r19_sec2to6_20261231.tex", "S5R-54": "records_r19_sec2to6_20261231.tex", "S5R-55": "records_r19_sec2to6_20261231.tex", "S5R-56": "records_r19_sec2to6_20261231.tex", "S5R-57": "records_r19_sec2to6_20261231.tex", "S5R-58": "records_r19_sec2to6_20261231.tex", "S5R-59": "records_r19_sec2to6_20261231.tex", "S5R-64": "records_r19_sec2to6_20261231.tex", "S5R-60": "sec3_strategy.tex", "S5R-4": "records_r20_sec1to6_202701.tex", "S5R-5": "records_r20_sec1to6_202701.tex", "S5R-74": "sec5_xsec.tex", "S5R-6": "appD_reproducibility.tex", "S5R-61": "records_r20_sec1to6_202701.tex", "S5R-7": "records_r20_sec1to6_202701.tex", "S5R-47": "appD_reproducibility.tex", "S5R-29": "appD_reproducibility.tex", "S5R-66": "sec5_xsec.tex", "S5R-80": "sec5_xsec.tex", "S5R-82": "sec5_xsec.tex", "S5R-79": "records_r20_sec1to6_202701.tex", "S5R-49": "appD_reproducibility.tex"}
 
 
 def sec5r_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -8528,7 +8580,7 @@ FOLD_CLAIMS = (
     ("S5R-9 records r19 (until December 2026 in the note): about 70% of the deficit at 0.55 <= pT < 1.25 GeV/c; the prior above the data below 0.15 GeV/c (B3-2b's pt_profile record)", "records_r19_sec2to6_20261231.tex",
      "About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, while below $p_T=\\SI{0.15}{GeV/c}$ the prediction exceeds the data.", lambda: _ptp_deficit(cite_records()["ptp"])),
     ("K167-1 Sec. 2: the factor that would make the sums equal, and 1.67 tested in place of 1.17 (k-check-v2.json.txt; factor167's RESULT.json, recomputed)", "sec2_datasets.tex",
-     "Without the $q_3$ cut, making the reconstructed total equal the true total would take a factor of about 1.67 instead of 1.17. We tested 1.67 in place of 1.17 in both data and simulation, and none of our sixteen regions changed by more than 0.05 of its uncertainty, and none of the 205 muon bins by more than 0.2.", _k167),
+     "Without the $q_3$ cut, making the reconstructed total equal the true total would take a factor of about 1.67 instead of 1.17. We tested 1.67 in place of 1.17 in both data and simulation. None of our sixteen regions changed by more than 0.05 of its uncertainty, and none of the 205 muon bins by more than 0.2.", _k167),
     ("W-IN-1 Sec. 2: what W as an input adds in a simulated test (w-readout-20261226/report.json.txt)", "sec2_datasets.tex",
      "In a simulated test with an injected feature in the true $W$, made with \\SI{135}{MeV} subtracted for each charged pion, this helps: the unfolded $W$ spectrum stays about $4\\%$ below the truth at the peak of the feature, compared with about $7\\%$ without $W$ as an input.", lambda: [f"{_w_input()[k][0]:.0f}" for k in ("5D", "4D+W-reported")] == ["4", "7"]),
     ("W-IN-2 records r19: the same test with more digits, and what is left of the feature (the same file)", "records_r19_sec2to6_20261231.tex",
@@ -10581,6 +10633,12 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-26", VN, "NuWro, and Tune~v1) lie below our result in every", "NuWro, and Tune~v1) lie below our result in most"),
               ("S5R-83", S5, "our result is closest to muon-only OmniFold and furthest from", "our result is closest to muon-only IBU and furthest from"),
               ("S5R-83", VN, "{fv@pair-ours-of-n1}{11}", "{fv@pair-ours-of-n1}{10}"), ("S5R-84", S5, "by more than our uncertainty in 12 bins, and", "by more than our uncertainty in 11 bins, and"),
+              ("S5R-85", S5, "disagree in the 205 bins together. For", "agree in the 205 bins together. For"), ("S5R-85", S5, "far below our limit of $2.5\\%$", "far below our limit of $5\\%$"),
+              ("S5R-86", S5, "is 0.45 of our uncertainty without", "is 0.44 of our uncertainty without"), ("S5R-86", S5, "less than the 0.70 that", "less than the 0.68 that"),
+              ("S5R-86", S5, "no single bin stands out. The typical", "one bin stands out. The typical"), ("S5R-87", S5, "small up to 0.32 of", "small up to 0.5 of"),
+              ("S5R-88", SD, "in the 56 bins above", "in the 46 bins above"), ("S5R-88", SD, "the outcome is the same. The systematic", "the outcome changes. The systematic"),
+              ("S5R-89", "sec3_strategy.tex", "by more than 0.06 of its uncertainty", "by more than 0.05 of its uncertainty"), ("S5R-90", SD, "at most $0.48\\%$ in any", "at most $0.47\\%$ in any"),
+              ("S5R-90", SD, "at most $0.023\\%$ in their sum", "at most $0.02\\%$ in their sum"), ("S5R-90", SD, "more than $4\\times10^{-6}$ of", "more than $3\\times10^{-6}$ of"),
               ("S5R-47", SD, "from 0 to 1 in two models", "from 0 to 1 in three models"),
               ("S5R-29", SD, "more than the $95\\%$ limit at every correlation", "more than the $68\\%$ limit at every correlation"),
               ("S5R-29", SD, "at its own result, as we had planned", "at its own result, as we chose afterwards"),
@@ -10730,6 +10788,20 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5R-83", "the median difference in another order", "new2d-pairs", _put("with the scaling", "ours-of", "median_pct", 2.7)),
             ("S5R-83", "one more bin between IBU and Ref. [7]", "new2d-pairs", _put("with the scaling", "ibu-ref", "beyond_ref", [17, 5])),
             ("S5R-84", "the count with the scaling", "new2d-pairs", _put("without the scaling", "ours-of", "beyond_ours", [11, 0])),
+            ("S5R-85", "the 205 bins above the limit", "muon205", _put("tests", "joint", "p", 0.03)),
+            ("S5R-85", "a trial run of the comparison", "muon205", _put("status", "TRIAL")),
+            ("S5R-86", "a difference in the total", "muon205", _put("tests", "total", "p", 0.02)),
+            ("S5R-86", "one bin beyond the limit", "muon205", _put("single_bins_beyond_3.67_sigma", [17])),
+            ("S5R-86", "the size with the scaling", "muon205", _put("size", "bins", 0.4393)),
+            ("S5R-86", "the expected size with the scaling", "muon205", _put("prepared", "size_expected_by_chance", "without", "bins", 0.6838)),
+            ("S5R-87", "a small difference", "muon205", _put("outcome", "small", "joint", True)),
+            ("S5R-88", "another number of bins", "muon205", _put("prepared", "starting_shape_too_small", "bins", 55)),
+            ("S5R-88", "another outcome with the run periods", "muon205", _put("with_the_run_period_term", "tests", "joint", "p", 0.03)),
+            ("S5R-89", "a region moved by 0.07", "prior-norm", lambda d: d["arms"]["Norm_2"]["change_over_sigma"].__setitem__(3, -0.07)),
+            ("S5R-89", "another factor", "prior-norm", _put("arms", "Norm_1", "scale", 0.9)),
+            ("S5R-90", "a region moved by 0.5%", "prior-norm", lambda d: d["arms"]["Norm_1"]["change_percent"].__setitem__(7, -0.5)),
+            ("S5R-90", "a sum moved by 0.03%", "prior-norm", lambda d: d["arms"]["Norm_2"]["change_percent"].__setitem__(16, 0.03)),
+            ("S5R-90", "more noise", "prior-norm", lambda d: d["arms"]["Norm_3"]["change_over_sigma"].__setitem__(0, 5e-6)),
             ("S5R-79", "the limit met", "agree", _put("holds", "b", True)),
             ("S5R-82", "a W spectrum with the prior's last bin", "projection", lambda d: d["views"]["P-W"]["f_B"].__setitem__(5, 1.1329 * d["views"]["P-W"]["prior_tune_v1"][5])),
             ("S5R-82", "a region at two standard uncertainties", "shares", _put("regions", "b", "z", 2.0)),
