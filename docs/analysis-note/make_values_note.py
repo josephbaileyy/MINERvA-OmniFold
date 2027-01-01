@@ -29,6 +29,7 @@ import make_values_projection as mvp  # noqa: E402
 
 OUT = NOTE / "values_note.tex"
 V2 = "docs/orchestration/state/v2-5d-own-weights-20261227/"
+MUON = "docs/orchestration/state/v2-20261130/muon-only-20261231/"
 PINS = {
     "dp": (V2 + "fd/with-vf/data-product/fd_data_product_vf.json", "a72401959aec3d5e81586671235e4acb650c6cc29ab48d624895a2cadd4b690e"),
     "g": (V2 + "fd/with-vf/readout/vf-with-E/fd_g_readout.json", "1a112f8ce61816ad95de113c9d62fe2afcceb41a5fa5723396db978b8c69f6e6"),
@@ -42,7 +43,9 @@ PINS = {
     "tilt": ("docs/orchestration/state/v2-20261130/model-bias-cover-20261224/new-covariance-20261228/tilt.json.txt",
              "b77c12af943c2eacca29f9c7bf260b0a821d856410a3a21571a7ecb2452aeaf9"),
     # the four muon results compared two at a time (Table tab:muon-pairs)
-    "pairs": (V2 + "pairs/pairs.json.txt", "79745f4aa3639677c9964dffb11e980be6d7b111b0519bb6dadf698970c5047b"),
+    "pairs": (MUON + "pairs-new.json.txt", "505a80f5416f797f4d47074c982a082aa22c2e8f8b2eaf49edc1c0891f1a98a7"),
+    # muon-only OmniFold at 139.57 MeV: its uncertainty by source, its two covariances, and its distance from Ref. [7]
+    "muon": (MUON + "numbers.json.txt", "00f292fddfe6c346fb62f98383ce913428753c96454ec140a978ba73f31961c7"),
 }
 CELLS = [f"R{k:02d}" for k in range(16)]
 TOTAL = mvp.REPORTED[0]
@@ -117,12 +120,24 @@ def pairs(d: dict) -> dict:
     return v
 
 
+def muon(d: dict) -> dict:
+    """Sec. 5.1 and App. A.5: the values mo-* of muon-only OmniFold, as its record prints them. Those of the table by source are rounded here again."""
+    assert d["schema"].startswith("muon-only") and len(d["budget"]) == 11, "not the record of the muon-only result"
+    v = d["macros"]
+    assert all(re.fullmatch(r"mo-[a-z0-9-]+", k) and re.fullmatch(r"[0-9]+\.[0-9]+", x) for k, x in v.items()), "not only numbers under the names mo-*"
+    again = {f"mo-med-{k}": f"{x['median_percent']:.2f}" for k, x in d["budget"].items()}
+    again.update({f"mo-tr-{k}": f"{x['square_root_trace_1e-39']:.3f}" for k, x in d["budget"].items()})
+    again["mo-dist-pub"] = f"{d['comparisons']['to_minerva']['new']['distance_per_bin']:.2f}"
+    assert len(again) == 23 and all(v.get(k) == x for k, x in again.items()), "a printed value is not the record's"
+    return dict(v)
+
+
 def note_values(root: Path = ROOT, pins: dict | None = None, projection: dict | None = None) -> dict:
     d = load(root, PINS if pins is None else pins)
     v = cells(d["dp"], d["dp135"])
     more = mvp.from_committed(root, d["dp"], d["g"], d["s1"], v, projection)
     assert more, "no projected readout is pinned"
-    return {**v, **more, **closure(d["tilt"]), **pairs(d["pairs"])}
+    return {**v, **more, **closure(d["tilt"]), **pairs(d["pairs"]), **muon(d["muon"])}
 
 
 def render(v: dict) -> str:
@@ -217,13 +232,26 @@ def self_test() -> int:
     say([pairs(six)[f"pair-a-b-{k}"] for k in ("med", "int", "n1", "n2")] == ["1.3", "0.1", "11", "2"], "a pair: rounded, the integral difference without its sign")
     refused("five pairs", lambda: pairs({**six, "with the scaling": dict(list(six["with the scaling"].items())[1:])}))
 
+    def made_up_muon() -> dict:
+        by = {k: {"median_percent": 1.234 + i, "square_root_trace_1e-39": 0.5678 + i} for i, k in enumerate("abcdefghijk")}
+        return {"schema": "muon-only-made-up/1", "budget": by, "comparisons": {"to_minerva": {"new": {"distance_per_bin": 2.126}}},
+                "macros": {**{f"mo-med-{k}": f"{x['median_percent']:.2f}" for k, x in by.items()}, **{f"mo-tr-{k}": f"{x['square_root_trace_1e-39']:.3f}" for k, x in by.items()},
+                           "mo-dist-pub": "2.13"}}
+
+    say(muon(made_up_muon())["mo-med-b"] == "2.23" and len(muon(made_up_muon())) == 23, "the muon-only values: as the record prints them")
+    for what, plant in (("another median than the record's", lambda x: x["macros"].update({"mo-med-c": "3.24"})), ("another distance", lambda x: x["macros"].update({"mo-dist-pub": "2.12"})),
+                        ("a source left out", lambda x: x["budget"].pop("k")), ("another name among the values", lambda x: x["macros"].update({"pair-a": "1.0"}))):
+        bad = made_up_muon()
+        plant(bad)
+        refused(what, lambda: muon(bad))
+
     with tempfile.TemporaryDirectory() as folder:
         def put(name: str, doc: dict) -> tuple[str, str]:
             raw = json.dumps(doc).encode()
             (Path(folder) / name).write_bytes(raw)
             return name, hashlib.sha256(raw).hexdigest()
         dp, g, s1 = made_up()
-        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure()), "pairs": put("pairs.json", six)}
+        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure()), "pairs": put("pairs.json", six), "muon": put("muon.json", made_up_muon())}
         g["inputs_sha256"] = {"s1_json": pins["s1"][1]}
         carbon = json.loads(json.dumps(g))                                # NuWro is a carbon prediction there, and lies above the data
         carbon["predictions"][3].update(label="NuWro 21.09; C12 target; no correction to CH applied; analysis definitions", g=[1.5 * x for x in dp["f"]])

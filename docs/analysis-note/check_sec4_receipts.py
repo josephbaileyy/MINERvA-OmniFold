@@ -5339,8 +5339,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "17efcbfd35d41f8166f4962c0c83fda9e9a6b88fc67b7eae5af43b67f74db7c2"
-CPUB_NSITES = 2650
+# 2027-01-01 (the names pull request): the new muon-only result and the replaced paragraphs. Was 17efcbfd, 2650.
+CPUB_SHA = "1190bdceb94e83e36ddb1377b1c379b2131bfa005076c2b6328556e6378691a3"
+CPUB_NSITES = 2705
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6359,6 +6360,7 @@ V2_PROJ = "v2-5d-own-weights-20261227/projection/"
 V2_RHO = "v2-5d-own-weights-scan-20261227/rho-scan/"  # RHO-SCAN-139-1223, repeated with the missed events' own weights: the comparison with Ref. [7] under an assumed correlation
 V2_WORDS = "v2-20261130/v2-note-words-20261222/"
 V2_FOLD = "muon-fold-20261223/"  # science T1: each muon result passed back through the simulated detector, against the measured counts
+V2_MUON = "v2-20261130/muon-only-20261231/"  # muon-only OmniFold at 139.57 MeV (the earlier one is the "separate 2D" of the other records)
 V2_PINS = {
     "projection": (V2_PROJ + "projection/projection.json", "704122b1cdc9e5e9e5f0912e92eeceee9290e419ff6bf1b3cfda8b848a4e85f7"),
     "comparison": (V2_PROJ + "comparison/comparison.json", "2c077d6355b54d2e65094e2918f2373e3b3e6d53bc9370a26e19543c007bdc5a"),
@@ -6397,6 +6399,9 @@ V2_PINS = {
     "fold": (V2_FOLD + "fold-2.json", "a6c8860e6b159160b9422777a225c6e2b08cce6eab42a88267f39f0c022fa1e0"),
     "fold-table": (V2_FOLD + "table205.tsv", "4387b1954dda81dc13f89803910018d008dcd96e9f63a736d423d26f4efc6d93"),
     "fold-others": (V2_FOLD + "table205-others.tsv", "58bdbad2a6931f4c5b52a93bd2a2a376ee5f9596b37407d8cc587188c33c351f"),
+    "new2d": (V2_MUON + "pass-back.json.txt", "54b2df2a70fcd451548b139630637fe533deb568b37a874e3ba97ce7ea030b40"),
+    "new2d-bins": (V2_MUON + "pass-back-bins.tsv", "5fa295462d84868cc5589a8ff05953e7d2b6f0239ebd93ea7c0fc2df9275334f"),
+    "new2d-pairs": (V2_MUON + "pairs-new.json.txt", "505a80f5416f797f4d47074c982a082aa22c2e8f8b2eaf49edc1c0891f1a98a7"),
     "fold-log": (V2_FOLD + "table205.log", "f9ec6dc363591ff9f7c3ccdb340485e9ceb37547e4d025416a86afa9909767b3"),
     "fold-rules": (V2_FOLD + "T1-RULES.md", "3a20bd5f513e43cb8d794bac2604376b288eadbe6057f3cb555378b9d0e740fe"),
     "fold-clean": ("fold-cleaning-20261224/read-f-1.json", "522d36bc4dc62ce312b6636e743ed198a7128c12274caab1d9c5930314335198"),
@@ -7186,23 +7191,38 @@ def _in_passage(s: dict[str, str], name: str, *parts: str) -> bool:
     return len(line) == 1 and all(line[0].count(p) == 1 for p in parts)
 
 
-def _muon_pairs(s: dict[str, str]) -> bool:
-    """Table tab:muon-pairs: its counts beyond our uncertainty recounted from the ratios, every value as the macros print it, each macro once in the
-    table, and the order the text gives: with our uncertainties and with Ref. [7]'s, our result is closest to muon-only OmniFold and furthest from IBU."""
-    d, rec, a, t = v2rec("four"), v2rec("pairs")["with the scaling"], v2rec("agree"), text("sec5_xsec.tex", s)
+def _pairs_recounted(d: dict, rec: dict, skip: str = "") -> bool:
+    """The counts beyond once and twice the uncertainty, recounted from the ratios to Ref. [7] of the four muon results; pairs with ``skip`` are left out."""
     x = {"ours": d["projection"], "of": d["separate_2d"], "ibu": d["ibu_2d"], "ref": [1.0] * 205}
     for pair, v in rec.items():
-        p, q = (x[k] for k in pair.split("-"))
+        p, q = pair.split("-")
+        if skip in (p, q):
+            continue
         for key, unit in (("beyond_ours", d["projection_sigma"]), ("beyond_ref", d["minerva_sigma"])):
-            if [sum(abs(i - j) > k * u for i, j, u in zip(p, q, unit, strict=True)) for k in (1, 2)] != v[key]:
+            if [sum(abs(i - j) > k * u for i, j, u in zip(x[p], x[q], unit, strict=True)) for k in (1, 2)] != v[key]:
                 return False
+    return True
+
+
+def _muon_pairs(s: dict[str, str]) -> bool:
+    """Records r20: the limit of 10 bins and the 11 found, with the earlier muon-only OmniFold result."""
+    rec, a = v2rec("pairs")["with the scaling"], v2rec("agree")
+    return (_pairs_recounted(v2rec("four"), rec) and len(rec) == 6 and rec["ours-of"]["beyond_ours"][0] == a["n_over_1_sigma"] == 11
+            and a["holds"]["b"] is False and a["agree"] is False)
+
+
+def _muon_pairs_new(s: dict[str, str]) -> bool:
+    """Table tab:muon-pairs: every value as the macros print it, each macro once in the table; the three pairs without muon-only OmniFold recounted
+    (its bins are in the data package, not in this record); and the order the text gives: by the median difference and by the number of bins, with our
+    uncertainties and with Ref. [7]'s, our result is closest to muon-only OmniFold and furthest from IBU. Not by the integral."""
+    rec, t = v2rec("new2d-pairs")["with the scaling"], text("sec5_xsec.tex", s)
+    for pair, v in rec.items():
         want = (f"{v['median_pct']:.1f}", f"{abs(v['integral_pct']):.1f}", *map(str, v["beyond_ours"]))
         names = [f"pair-{pair}-{k}" for k in ("med", "int", "n1", "n2")]
         if tuple(_note_macro(s, k) for k in names) != want or any(t.count("\\fvval{" + k + "}") != 1 for k in names):
             return False
-    order = [[rec["ours-" + k][key][0] for k in ("of", "ref", "ibu")] for key in ("beyond_ours", "beyond_ref")]
-    return (len(rec) == 6 and all(o == sorted(set(o)) for o in order) and rec["ours-of"]["beyond_ours"][0] == a["n_over_1_sigma"] == 11
-            and a["holds"]["b"] is False and a["agree"] is False)
+    order = [[rec["ours-" + k][key] if key == "median_pct" else rec["ours-" + k][key][0] for k in ("of", "ref", "ibu")] for key in ("median_pct", "beyond_ours", "beyond_ref")]
+    return len(rec) == 6 and _pairs_recounted(v2rec("four"), rec, "of") and all(o == sorted(set(o)) for o in order)
 
 
 S5R_CLAIMS = (
@@ -7316,8 +7336,13 @@ S5R_CLAIMS = (
      "As a share of the total, our result has up to $20\\%$ less than the prior at low $p_T$, and up to $31\\%$ more at high $p_T$ and high $p_\\parallel$. The largest differences are more than twice our uncertainty. Ref.~\\cite{MINERvA:2021owq} differs from the prior in the same directions.", lambda s: _muon_shares("shares")),
     ("S5R-82 Sec. 5.2: the shares against the prior, regions and single bins; the paragraph on coverage and the two bins beyond our uncertainty stay (projection.json, shares.json; director, 2026-12-29)",
      "Our total cross section is $13\\%$ above the prior's (Sec.~\\ref{sec:results-xsec}). To see whether the shape differs as well, we divide each part of a spectrum by that spectrum's total. At low recoil ($E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$) and at high $E_{\\mathrm{avail}}$ and $W$ ($E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$, $W\\geq1.8~\\mathrm{GeV}$), our share is within two standard uncertainties of the prior's. In four of the 20 single bins of $E_{\\mathrm{avail}}$, $q_3$, and $W$, it is not: it is about $10\\%$ lower at $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, $0.8\\leq q_3<1.2~\\mathrm{GeV}/c$, and $1.4\\leq W<1.8~\\mathrm{GeV}$, and about $13\\%$ higher at $W>3~\\mathrm{GeV}$.", _hadron_shares),
-    ("S5R-79 records r20 (until 31 December 2026 in Sec. 5.1): the limit of 10 bins set before the result, and 11 found (agreement.json; the table's 24 values from pairs.json.txt)",
+    ("S5R-79 records r20 (until 31 December 2026 in Sec. 5.1): the limit of 10 bins set before the result, and 11 found (agreement.json, pairs.json.txt)",
      "Before calculating our result, we had decided to call it and muon-only OmniFold in agreement only if at most 10 of the 205 bins differed by more than our uncertainty. We find 11, so the two do not agree.", _muon_pairs),
+    ("S5R-83 Sec. 5.1: the order of the pairs, and the table's 24 values (muon-only-20261231/pairs-new.json.txt, four-results.json)",
+     "Bin by bin, our result is closest to muon-only OmniFold and furthest from muon-only IBU, which differs from it in both method and observables.", _muon_pairs_new),
+    ("S5R-84 Table tab:muon-pairs, caption: the counts of our result and muon-only OmniFold without the scaling (muon-only-20261231/pairs-new.json.txt)",
+     "Without the uncertainty scaling, our result and muon-only OmniFold differ by more than our uncertainty in 12 bins, and by more than twice in none.",
+     lambda s: v2rec("new2d-pairs")["without the scaling"]["ours-of"]["beyond_ours"] == [12, 0]),
     ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (draw.py; installed figure 1db762f3)",
      "Open triangles mark where our result is less accurate than an earlier version of muon-only OmniFold in \\SI{135}{MeV} pseudo-experiments.", _four_way),
     ("S5R-43 Sec. 5.3: each joint test compares the data with pseudo-experiments made with the prediction as the truth "
@@ -7444,11 +7469,25 @@ def _fold_4060(result: str) -> float:
     return v2rec("fold")["folds"][result]["regions, counts over fold - 1 in %"]["p|| 40-60"]
 
 
-def _fold_half() -> bool:
+def _new2d() -> tuple[int, float, float]:
+    """The present muon-only OmniFold passed back: its bins beyond twice the statistical uncertainty and its G, both recounted from the 205 bins (G to 0.2%), and the
+    counts over it at 40-60 GeV/c in percent."""
+    d = v2rec("new2d")["new"]
+    head, *body = v2rec("new2d-bins").splitlines()
+    b = [dict(zip(head.split("\t"), map(float, x.split("\t")))) for x in body]
+    if len({(x["pT_lo"], x["ppar_lo"]) for x in b}) != 205 or len(b) != 205:
+        raise ValueError("new2d-bins: not 205 different bins")
+    n = sum(abs(x["misfit_pct"]) > 2 * x["stat_error_pct"] for x in b)
+    g, again = d["G, with the data's statistics alone"][0], sum((x["misfit_pct"] / x["stat_error_pct"]) ** 2 for x in b) / 205
+    ok = n == d["bins over 2 and 3 statistical errors [bins, share of the counts in %]"][0][0] and abs(again / g - 1) < 0.002
+    return (n if ok else -1), (g if ok else math.nan), d["regions, counts over fold - 1 in %"]["p|| 40-60"]
+
+
+def _new2d_half() -> bool:
     """At least half of the smooth difference: named only if it holds two errors below (T1e-RULES.md 0d051c77, change 3)."""
-    d = v2rec("fold")["T1e, smooth patterns"]
-    a, e = d["alpha_s, its error"][FOLD_OWN]
-    return a - 2 * e >= 0.5 and "at least half of the smooth difference from the 2D result goes with it" in d["reading"]["summed"]
+    d = v2rec("new2d")["new"]
+    a, e = d["alpha_s of the summed result (0 = at the summed, 1 = at the separate 2D), its error"][FOLD_OWN]
+    return a - 2 * e >= 0.5 and "at least half of the smooth difference from the 2D result goes with it" in d["smooth reading"]["summed"]
 
 
 def _fold_median(k: str) -> float:
@@ -8405,6 +8444,9 @@ FOLD_CLAIMS = (
     ("FOLD-3 records r20 (until 31 December 2026 in Sec. 5.1): bin by bin, 87, 36 and 2 bins for our three results (table205-others.tsv recounted), 9 expected by chance (205 x P(|z| > 2) = 9.3)", "records_r20_sec1to6_202701.tex",
      "It differs from them by more than twice the statistical uncertainty of the counts in 87 of the 205 bins (Appendix~\\ref{app:muon-comparison-details}), where chance alone would give about 9, compared with 36 for muon-only OmniFold and 2 for muon-only IBU.", lambda: ([_fold_over2("fold-others", k) for k in ("summed2Dresponse_", "separate2D_", "IBU_")] == [87, 36, 2]
               and round(205 * math.erfc(2 / math.sqrt(2))) == 9)),
+    ("FOLD-50 Sec. 5.1: bin by bin, 87, 39 and 2 bins for our three results (table205-others.tsv and muon-only-20261231/pass-back-bins.tsv recounted), 9 expected by chance", "sec5_xsec.tex",
+     "It differs from them by more than twice the statistical uncertainty of the counts in 87 of the 205 bins (Appendix~\\ref{app:muon-comparison-details}), where chance alone would give about 9, compared with 39 for muon-only OmniFold and 2 for muon-only IBU.",
+     lambda: ([_fold_over2("fold-others", "summed2Dresponse_"), _new2d()[0], _fold_over2("fold-others", "IBU_")] == [87, 39, 2] and round(205 * math.erfc(2 / math.sqrt(2))) == 9)),
     ("FOLD-5 Sec. 5.1: the cause is not known, and no term was made for it (fold-2.json names three possible places)", "sec5_xsec.tex",
      "We do not know the cause, or whether our reported uncertainties cover it.", lambda: _fold_misfit() and v2rec("fold")["reading"]["summed"] == "method: learner, background removal or missed-event correction"),
     ("S5R-40 records r19 (until December 2026 in the note): both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)", "records_r19_sec2to6_20261231.tex",
@@ -8429,15 +8471,20 @@ FOLD_CLAIMS = (
     ("FOLD-6 records r20 (until 31 December 2026 in App. A.4): how the comparison is made, and its uncertainties (table205.log and T1-RULES.md)", "records_r20_sec1to6_202701.tex",
      "For this we gave the selected simulated events the weights of our result and compared their sum with the counts after background subtraction, in the 205 reconstructed bins with the same edges as the reported ones. The uncertainties are the statistical ones of the data and the simulation.",
      lambda: v2rec("fold")["controls"]["8 event weights give the summed result, scale included"][0] is True and len(_fold_bins("fold-table")) == 205),
-    ("FOLD-7 App. A.4: the table of the three muon results: 9.0, 9.4, 3.4 and 0.5, and 97, 87, 36 and 2 bins (fold-2.json, recomputed from the tables)",
-     "appD_reproducibility.tex", "Our result & event by event & $9.0$ & $97$ \\\\ Our result & bin by bin & $9.4$ & $87$ \\\\ Muon-only OmniFold & bin by bin & $3.4$ & $36$ \\\\ Muon-only IBU & bin by bin & $0.5$ & $2$ \\\\",
-     lambda: ([f"{_fold_g(k):.1f}" for k in (FOLD_OWN, "summed", "separate 2D", "IBU")] == ["9.0", "9.4", "3.4", "0.5"]
-              and [_fold_over2("fold-table")] + [_fold_over2("fold-others", k) for k in ("summed2Dresponse_", "separate2D_", "IBU_")] == [97, 87, 36, 2])),
+    ("FOLD-7 App. A.4: the table of the three muon results: 9.0, 9.4, 3.4 and 0.5, and 97, 87, 39 and 2 bins (fold-2.json and muon-only-20261231/pass-back.json.txt, recomputed from the tables)",
+     "appD_reproducibility.tex", "Our result & event by event & $9.0$ & $97$ \\\\ Our result & bin by bin & $9.4$ & $87$ \\\\ Muon-only OmniFold & bin by bin & $3.4$ & $39$ \\\\ Muon-only IBU & bin by bin & $0.5$ & $2$ \\\\",
+     lambda: ([f"{g:.1f}" for g in (_fold_g(FOLD_OWN), _fold_g("summed"), _new2d()[1], _fold_g("IBU"))] == ["9.0", "9.4", "3.4", "0.5"]
+              and [_fold_over2("fold-table"), _fold_over2("fold-others", "summed2Dresponse_"), _new2d()[0], _fold_over2("fold-others", "IBU_")] == [97, 87, 39, 2])),
     ("FOLD-8 App. A.4: the limit of 2, fixed in advance (T1-RULES.md, the rules the run names)", "appD_reproducibility.tex",
-     "We had set 2 in advance as the value from which a result does not fit.", lambda: _fold_limit() == 2 and _fold_g("separate 2D") > 2 > _fold_g("IBU")),
-    ("FOLD-9 App. A.4: the smooth part (fold-2.json T1e: Q 106 doesn't fit, separate 2D 13.2; alpha_s 0.894 +- 0.092)", "appD_reproducibility.tex",
+     "We had set 2 in advance as the value from which a result does not fit.", lambda: _fold_limit() == 2 and _new2d()[1] > 2 > _fold_g("IBU")),
+    ("FOLD-9 App. A.4: the smooth part (fold-2.json T1e: Q 106 doesn't fit; muon-only-20261231/pass-back.json.txt: Q 11.9 fits, alpha_s 0.897 +- 0.092)", "appD_reproducibility.tex",
      "Part of our result's mismatch changes smoothly across the bins, and for muon-only OmniFold we see no clear mismatch of this kind. At least half of the smooth part of the difference between these two results goes with our result's mismatch.",
-     lambda: ([v2rec("fold")["T1e, smooth patterns"]["Q"][k]["reads"] for k in (FOLD_OWN, "separate 2D")] == ["doesn't fit", "fits"] and _fold_half())),
+     lambda: ([v2rec("fold")["T1e, smooth patterns"]["Q"][FOLD_OWN]["reads"], v2rec("new2d")["new"]["smooth part Q"]["reads"]] == ["doesn't fit", "fits"] and _new2d_half())),
+    ("FOLD-51 App. A.5: 27 bins with 2% of the counts beyond the reported uncertainty, 13 of them at 40-60 GeV/c (table205.tsv recounted; fold-2.json, muon-only-20261231/pass-back.json.txt)",
+     "appD_reproducibility.tex", "In 27 bins, with $2\\%$ of the counts, our result's mismatch is larger than the total uncertainty that we report for the true bin with the same edges. Of these, 13 lie at $40\\le p_\\parallel<\\SI{60}{GeV/c}$, where the counts are $15.6\\%$ above those from our result and $14.5\\%$ above those from muon-only OmniFold.",
+     lambda: (len(_fold_large()) == 27 and sum((b["lo"], b["hi"]) == (40, 60) for b in _fold_large()) == 13
+              and f"{100 * sum(b['n'] for b in _fold_large()) / sum(b['n'] for b in _fold_bins('fold-table')):.0f}" == "2"
+              and (f"{_fold_4060(FOLD_OWN):.1f}", f"{_new2d()[2]:.1f}") == ("15.6", "14.5"))),
     ("FOLD-10 records r20 (until 31 December 2026 in App. A.4): 27 bins with 2% of the counts beyond the reported uncertainty, 13 of them at 40-60 GeV/c (table205.tsv recounted; fold-2.json)",
      "records_r20_sec1to6_202701.tex", "In 27 bins, with $2\\%$ of the counts, our result's mismatch is larger than the total uncertainty that we report for the true bin with the same edges. Of these, 13 lie at $40\\le p_\\parallel<\\SI{60}{GeV/c}$, where the counts are $15.6\\%$ above those from our result and $14.8\\%$ above those from muon-only OmniFold.",
      lambda: (len(_fold_large()) == 27 and sum((b["lo"], b["hi"]) == (40, 60) for b in _fold_large()) == 13
@@ -10135,7 +10182,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-5", S5, "We do not know the cause, or whether our", "We do not know whether our"),
             ("FOLD-5", S5, "or whether our reported uncertainties cover it", "but our reported uncertainties cover it"),
             ("FOLD-6", "records_r20_sec1to6_202701.tex", "are the statistical ones of the data and the simulation.", "are the statistical ones of the data."),
-            ("FOLD-7", SD, "bin by bin & $3.4$ & $36$", "bin by bin & $0.5$ & $36$"),
+            ("FOLD-7", SD, "bin by bin & $3.4$ & $39$", "bin by bin & $3.4$ & $36$"), ("FOLD-50", S5, "compared with 39 for muon-only OmniFold", "compared with 36 for muon-only OmniFold"),
+            ("FOLD-51", SD, "and $14.5\\%$ above those", "and $14.8\\%$ above those"), ("FOLD-51", SD, "In 27 bins, with $2\\%$ of the counts", "In 27 bins, with $1\\%$ of the counts"),
             ("FOLD-7", SD, "$9.4$ & $87$", "$9.4$ & $78$"),
             ("FOLD-8", SD, "We had set 2 in advance", "We had set 3 in advance"),
             ("FOLD-35", SD, "so a good fit does not show that a result is right", "so a good fit shows that a result is right"),
@@ -10289,12 +10337,16 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("MIG-1", "migration", js("grids", "fine", "in_regions", "stability", "overall", 0.23), "23% in the fine bins"), ("PAIRS-R", "pairs", js("without the scaling", "ours-of", "beyond_ours", [11, 0]), "11 without the scaling"),
             ("FOLD-5", "fold", js("reading", "summed", "method: background removal"), "the cause is known"),
             ("FOLD-6", "fold", js("controls", "8 event weights give the summed result, scale included", [False, 0.1]), "the event weights give another result"),
-            ("FOLD-7", "fold", js("folds", "separate 2D", "G", 3.5), "G of the separate 2D unfolding is not its table's"),
+            ("FOLD-7", "new2d", js("new", "G, with the data's statistics alone", [3.5, 4.4]), "G of muon-only OmniFold is not its table's"),
+            ("FOLD-50", "new2d-bins", lambda t: big(t, "misfit_pct", "stat_error_pct"), "a 40th bin for muon-only OmniFold"),
+            ("FOLD-8", "new2d", js("new", "G, with the data's statistics alone", [1.9, 2.4]), "muon-only OmniFold below the limit"),
+            ("FOLD-51", "new2d", js("new", "regions, counts over fold - 1 in %", "p|| 40-60", 14.76), "the earlier result's 14.8%"),
             ("FOLD-7", "fold-others", lambda t: big(t, "summed2Dresponse_misfit_pct", "summed2Dresponse_stat_error_pct"), "an 88th bin with the 2D response"),
             ("FOLD-8", "fold-rules", lambda t: t.replace("| **doesn't fit** | 2.00 or more |", "| **doesn't fit** | 4.00 or more |"), "a limit of 4"),
             ("FOLD-8", "fold", js("rules_sha256", ["0" * 64]), "the run names other rules"),
-            ("FOLD-9", "fold", js("T1e, smooth patterns", "alpha_s, its error", FOLD_OWN, [0.6, 0.092]), "half is not reached two errors below"),
-            ("FOLD-9", "fold", js("T1e, smooth patterns", "Q", "separate 2D", "reads", "doesn't fit"), "the separate 2D unfolding misfits smoothly too"),
+            ("FOLD-9", "new2d", js("new", "alpha_s of the summed result (0 = at the summed, 1 = at the separate 2D), its error", FOLD_OWN, [0.6, 0.092]), "half is not reached two errors below"),
+            ("FOLD-9", "new2d", js("new", "smooth part Q", "reads", "doesn't fit"), "muon-only OmniFold misfits smoothly too"),
+            ("FOLD-9", "fold", js("T1e, smooth patterns", "Q", FOLD_OWN, "reads", "fits"), "our result has no smooth part"),
             ("FOLD-10", "fold", js("folds", "separate 2D", "regions, counts over fold - 1 in %", "p|| 40-60", 12.0), "12.0% for the separate 2D unfolding"),
             ("FOLD-10", "fold-table", lambda t: "\n".join([t.split("\n")[0]] + ["\t".join(x if i != 7 else str(1.2 * float(x)) for i, x in enumerate(b.split("\t")))
                                                                                   for b in t.rstrip("\n").split("\n")[1:]]), "reported uncertainties 20% larger"),
@@ -10424,7 +10476,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-82", S5, "our share is within two standard uncertainties", "our share is within one standard uncertainty"), ("S5R-82", S5, "it is more than the reported uncertainty, and in 12", "it is close to the reported uncertainty, and in 12"),
               ("S5R-80", S5, "by $13.3\\pm5.5\\%$ compared", "by $13.3\\pm5.3\\%$ compared"), ("S5R-81", S5, "has up to $20\\%$ less", "has up to $10\\%$ less"),
               ("S5R-81", S5, "in the same directions", "in the opposite directions"), ("S5R-81", S5, "The largest differences are more", "All differences are more"),
-              ("S5R-48", S5, "Our result is also closer to", "Our result is no closer to"), ("S5R-76", S5, "by $17.5\\pm7.5\\%$", "by $15.7\\pm7.5\\%$"), ("S5R-76", S5, "but only by about our uncertainty", "but by more than our uncertainty"), ("S5R-76", VN, "The gap is $17.5\\pm7.5\\%$", "The gap is $17.9\\pm7.5\\%$"), ("S5R-77", S5, "by $18\\pm8\\%$ in the lowest", "by $18\\pm6\\%$ in the lowest"), ("S5R-77", VN, "{fv@vp-eav-r-mid-hi}{1.09}", "{fv@vp-eav-r-mid-hi}{1.19}"), ("S5R-78", S5, "the excess is $13\\pm7\\%$", "the excess is $17\\pm3\\%$"), ("S5R-78", VN, "$12.7\\pm7.2\\%$", "$14.7\\pm7.2\\%$"), ("S5R-79", "records_r20_sec1to6_202701.tex", "We find 11, so the two do not agree.", "We find 11, so the two agree."), ("S5R-79", VN, "{fv@pair-ours-of-n1}{11}", "{fv@pair-ours-of-n1}{10}"), ("S5R-79", S5, "\\fvval{pair-ours-ibu-med}", "\\fvval{pair-ours-ref-med}"),
+              ("S5R-48", S5, "Our result is also closer to", "Our result is no closer to"), ("S5R-76", S5, "by $17.5\\pm7.5\\%$", "by $15.7\\pm7.5\\%$"), ("S5R-76", S5, "but only by about our uncertainty", "but by more than our uncertainty"), ("S5R-76", VN, "The gap is $17.5\\pm7.5\\%$", "The gap is $17.9\\pm7.5\\%$"), ("S5R-77", S5, "by $18\\pm8\\%$ in the lowest", "by $18\\pm6\\%$ in the lowest"), ("S5R-77", VN, "{fv@vp-eav-r-mid-hi}{1.09}", "{fv@vp-eav-r-mid-hi}{1.19}"), ("S5R-78", S5, "the excess is $13\\pm7\\%$", "the excess is $17\\pm3\\%$"), ("S5R-78", VN, "$12.7\\pm7.2\\%$", "$14.7\\pm7.2\\%$"), ("S5R-79", "records_r20_sec1to6_202701.tex", "We find 11, so the two do not agree.", "We find 11, so the two agree."), ("S5R-83", S5, "\\fvval{pair-ours-ibu-med}", "\\fvval{pair-ours-ref-med}"),
               ("S5R-52", "records_r19_sec2to6_20261231.tex", "This also removes the common part", "This also keeps the common part"),
               ("S5R-53", "records_r19_sec2to6_20261231.tex", "within two standard uncertainties of the prior's", "within one standard uncertainty of the prior's"),
               ("S5R-54", "records_r19_sec2to6_20261231.tex", "against 0.360 ($z=1.37$)", "against 0.361 ($z=1.95$)"),
@@ -10443,7 +10495,9 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-63", S5, "We made this check after seeing the comparison.", "We planned this check before seeing the comparison."),
               ("S5R-64", "records_r19_sec2to6_20261231.tex", "our result, whose unfolding we did not repeat, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region", "our result, whose unfolding we repeated, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region"), ("S5R-63", S5, "(without repeating our unfolding)", "(repeating our unfolding)"),
               ("S5R-26", S5, "\\fvval{vp-PASSAGE-r16-below}", "\\fvval{vp-PASSAGE-r16-far}"),
-              ("S5R-26", VN, "NuWro, and the prior) lie below our result in every", "NuWro, and the prior) lie below our result in most"),
+              ("S5R-26", VN, "NuWro, and Tune~v1) lie below our result in every", "NuWro, and Tune~v1) lie below our result in most"),
+              ("S5R-83", S5, "our result is closest to muon-only OmniFold and furthest from", "our result is closest to muon-only IBU and furthest from"),
+              ("S5R-83", VN, "{fv@pair-ours-of-n1}{11}", "{fv@pair-ours-of-n1}{10}"), ("S5R-84", S5, "by more than our uncertainty in 12 bins, and", "by more than our uncertainty in 11 bins, and"),
               ("S5R-47", SD, "from 0 to 1 in two models", "from 0 to 1 in three models"),
               ("S5R-29", SD, "more than the $95\\%$ limit at every correlation", "more than the $68\\%$ limit at every correlation"),
               ("S5R-29", SD, "at its own result, as we had planned", "at its own result, as we chose afterwards"),
@@ -10589,6 +10643,10 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5R-46", "R05's band 10% wider", "cells16",
              lambda d: d["relative_sigma_reported_pct"].__setitem__("R05", 1.1 * d["relative_sigma_reported_pct"]["R05"])),
             ("S5R-79", "our result closer to IBU by one bin", "pairs", _put("with the scaling", "ours-ibu", "beyond_ours", [39, 12])),
+            ("S5R-83", "our result closer to IBU than to muon-only OmniFold", "new2d-pairs", _put("with the scaling", "ours-of", "beyond_ours", [41, 0])),
+            ("S5R-83", "the median difference in another order", "new2d-pairs", _put("with the scaling", "ours-of", "median_pct", 2.7)),
+            ("S5R-83", "one more bin between IBU and Ref. [7]", "new2d-pairs", _put("with the scaling", "ibu-ref", "beyond_ref", [17, 5])),
+            ("S5R-84", "the count with the scaling", "new2d-pairs", _put("without the scaling", "ours-of", "beyond_ours", [11, 0])),
             ("S5R-79", "the limit met", "agree", _put("holds", "b", True)),
             ("S5R-82", "a W spectrum with the prior's last bin", "projection", lambda d: d["views"]["P-W"]["f_B"].__setitem__(5, 1.1329 * d["views"]["P-W"]["prior_tune_v1"][5])),
             ("S5R-82", "a region at two standard uncertainties", "shares", _put("regions", "b", "z", 2.0)),
