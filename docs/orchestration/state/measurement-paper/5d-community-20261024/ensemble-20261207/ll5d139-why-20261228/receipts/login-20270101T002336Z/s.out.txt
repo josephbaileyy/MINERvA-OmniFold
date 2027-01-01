@@ -1,0 +1,22 @@
+host=login33 start=2027-01-01T00:23:39Z M=3aaad9e6af5238c28a7853c1ebd0788562f2645e mode=D PW=/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z node_h_at_most=2.5
+squeue: [pn139 mt2_main ]
+node-hours used by earlier steps 0.00, this step at most 2.5, limit 45
+m5425                227.7            10100.0       807.1      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.90K |       1.00M |          27.3% |
+|    pscratch |   18.07TiB |    20.00TiB |          90.3% |      8.96M |      10.00M |          89.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.085 of 18.500 TiB, inodes 9003500 of 9200000: ok
+M=3aaad9e6af5238c28a7853c1ebd0788562f2645e mode=D PW=/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z
+/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z/deploy/wrapper head=3aaad9e6af5238c28a7853c1ebd0788562f2645e changed=0
+/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+{"table139": "PASS", "table_sha256": "0a4f41762a11d5e14485d5b866e47c87fc5d24e922c41f4d73fdcd70bc009f20", "roster_sha256": "dec477d15464afa643c3690c51822584bfdb13a8874b6fd78f60190531b48fd8", "members": 1060, "tasks": 265, "repeat_jobs": 68, "pilot_tasks": 3}
+{"why139": "PASS", "list_sha256": "19fffeb305ab645c3a47365396da3672d13127a47ca0ada6df44b7a30cbbc0ff", "roster_sha256": "2515430fb13317787e485e708c0a6a16331d63110de341f185c11b6dc372f930", "nodes": {"D": 1, "A": 5, "A-g18-more": 3, "A-ar23-more": 3, "C": 5, "C-g18-more": 3, "C-ar23-more": 3}, "products": {"D": 10, "A": 200, "A-g18-more": 100, "A-ar23-more": 100, "C": 200, "C-g18-more": 100, "C-ar23-more": 100}}
+files of /pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z: 2349 (files and folders, before the job)
+squeue: [pn139 mt2_main ]
+job 64290874 ll5d139_why_d regular 02:30:00 array=0-0 last_start=7000
+files of /pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z: 2351 (files and folders, at the end of this call)
+SUBMITTED mode=D jobs=64290874 PW=/pscratch/sd/j/josephrb/ll5d139-why-20270101T002339Z
+end=2027-01-01T00:24:09Z rc=0
