@@ -1,0 +1,44 @@
+{
+ "inputs_sha256": {
+  "first_hadronic": "ef1a259efa862039fe8b4f994f50d6391e76d2f5ff9d795341482a3d8e98060f",
+  "first_hadronic_bins": "b90c4af1fb870b4ae53b2f431af8826088e529a2b4d1f7e4deb2aef2afa6814d",
+  "first_regions": "9a883a4a1ccf9763279e373993dc4b5e30cdc0580df0c7c816a7d45b7eed7134",
+  "hadronic": "0b82435610f7bb002f0d398432767e3e89428027664237101c6f44b51bbaa18c",
+  "hadronic_bins": "2da29cb6a95597a810835b37441907ced1426c62d36bff2db117ef557b313432",
+  "named_bins": "feab6d8aa712198d212b53577280a6b976afbea33888d14cb6ad972b3c2a0809",
+  "offset": "119f9fda54b811a5d5085a749f56ad32b1ff1e7dbf7c7ad8b8022437c438a519",
+  "other_signs": "cf61c0fbcdd14a52ef6d2012adee9a046bf1984d91ba6805cfaf274051030cde",
+  "pairs": "da4dfae8e0b268b6250da1f17b18107528155a0ded2aeeb4e3b67d6618c5c113",
+  "regions": "d4b7be53c70fb35f37d8725f338d1e663a04ecec1430b16fd584f08b5b472bd2",
+  "regions_null_ar23": "8bd6d9248be36418323dbda6dff02813a63e943290c455197f1e64e4e38b58fe",
+  "regions_null_g18": "40ee96756bc07e0b0b803bd06d4337b31d8450ddcfc887365490d1d351c5b6e2",
+  "reported": "f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b",
+  "reported_bins": "8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa",
+  "sums": "43e23decbd7a1a78f29866c681fc43a839a09c5c2de0e04defd840ea034b3cc6"
+ },
+ "list_sha256": "3862dc5ef4a8f64427f2f2b4bea61a21b5109281607f82166f5cfb48bef73c0b",
+ "outputs_sha256": {
+  "hadronic/first-grading.tsv": "e5382d84a183af970c7d2edf2fcc33a8d0e7a79467a4cd5d0a841d7da7e2930b",
+  "hadronic/joint-tests.tsv": "e6f84216a2852bac62962cd6be1df94ddf07a76c64ba235f6a86564c8290292d",
+  "hadronic/questions.tsv": "a2d9d3141261db2a5b37dad97413eb92e7953686cefe65aca8b756b353e2c560",
+  "hadronic/single-bins.tsv": "b686fea561772d188419596996a94d700a831c2c30c44f4b1f3ac7ef3a6650d3",
+  "hadronic/sixteen-regions.tsv": "3af35f7165108d8322b424ea627df15215c5a40d377461c44248d13291925035",
+  "hadronic/sums-and-shares.tsv": "a24e4f34b5f875a7b21960782b8ac7ca5edaf983723f89d8ba1f5b34a8c33be5",
+  "hadronic/text-numbers.tsv": "4bb1f48ecbd2e741234dee893d6d7e9a0aa8b491b629d7e45d8c42f50ef41b4f",
+  "hadronic/three-uncertainties.tsv": "805969a5e817a34a2ddc46c34dd6aab50ddfc3e5d0acabd606fec0d2aae5cebb"
+ },
+ "program_sha256": "1bc2ac1913cf8396509fee3060ab9f1e8f08881d013aaf8bf7d7c8d1f505b123",
+ "rows": {
+  "hadronic/first-grading.tsv": 154,
+  "hadronic/joint-tests.tsv": 100,
+  "hadronic/questions.tsv": 200,
+  "hadronic/single-bins.tsv": 206,
+  "hadronic/sixteen-regions.tsv": 202,
+  "hadronic/sums-and-shares.tsv": 306,
+  "hadronic/text-numbers.tsv": 143,
+  "hadronic/three-uncertainties.tsv": 420
+ },
+ "schema": "ll5d139-record/1",
+ "sources_sha256": "8ae196017691a337d37450215d3ab544a1fe160a50a21416a717104a9db60c99",
+ "status": "PRELIMINARY"
+}
