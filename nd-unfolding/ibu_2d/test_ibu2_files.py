@@ -134,6 +134,10 @@ class Files(tc.Case):
         np.testing.assert_array_equal(A["V_with"], np.load(cov_o[0])["V_with"])
         np.testing.assert_array_equal(B["V_without"], np.load(cov_i[0])["V_without"])
         self.assertGreater(np.abs(A["V_with"] - A["V_without"]).max(), 0)
+        for x, name in ((A, "cov-o"), (B, "cov-i")):                           # the units: cov_2d.py stores absolute covariances, and diff205.py divides them by the central values once
+            want = json.loads((self.d / name / "readout.json").read_text())["percent_of_the_cross_section"]
+            for k in ("without", "with"):
+                self.assertAlmostEqual(100 * np.median(diff205.relative(x, x[f"V_{k}"])[:-1]) / want[f"total {k} the scale factors"]["median"], 1, delta=1e-9)
         self.assertEqual([json.loads(str(x["meta"]))["result"] for x in (A, B)], ["muon only", "binned IBU"])
         self.assertEqual({json.loads(str(x["meta"]))["status"] for x in (A, B)}, {"MADE UP"})
         self.go("prepare", "--first", self.d / "v/A.npz", "--second", self.d / "v/B.npz", "--use", "second", "--out", self.d / "prepared", main=diff205.main)      # the bound program takes them
@@ -162,6 +166,19 @@ class Files(tc.Case):
         z = dict(np.load(cov_i[0]))
         off = self.file("off.npz", tc.npz(**(z | {"V_without": z["V_without"] * (1 + 1e-7), "V_with": z["V_with"] * (1 + 1e-7)})))
         self.stops("doesn't come out again", self.vectors, ibu, cov_o, off)
+        for by, passes in ((1 + 3e-16, True), (1 - 9e-13, True), (1 + 2e-12, False), (1 - 2e-12, False)):      # rounding is allowed, in both directions, and nothing more
+            f = z["f"].copy()
+            f[7] *= by
+            near = self.file(f"near{by!r}.npz", tc.npz(**(z | {"f": f})))
+            if passes:
+                self.vectors(ibu, cov_o, near, name=f"near{by!r}")
+            else:
+                self.stops(r"another central value, off by 2\.0e-12", self.vectors, ibu, cov_o, near)
+        far = self.file("far.npz", tc.npz(**(z | {"f": z["f"] * 1.03})))
+        self.stops("another central value, off by more than 1e-6$", self.vectors, ibu, cov_o, far)
+        self.stops("another central value", self.vectors, ibu, cov_o, self.file("nan.npz", tc.npz(**(z | {"f": z["f"] * np.nan}))))
+        self.stops("other bins", self.vectors, ibu, cov_o, self.file("bins.npz", tc.npz(**(z | {"bins": z["bins"][::-1]}))))
+        self.stops("other bins", self.vectors, ibu, cov_o, self.file("short.npz", tc.npz(**(z | {"f": z["f"][:1]}))))
         bare = self.file("bare.json", json.dumps(d | {"periods": None}).encode())
         self.stops("no run periods", self.vectors, bare, cov_o, self.cov(bare, "cov-bare"))
         real = self.file("real.json", json.dumps(d | {"status": "REAL"}).encode())

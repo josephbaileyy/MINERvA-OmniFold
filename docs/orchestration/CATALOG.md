@@ -11,7 +11,8 @@ Required reading via `AGENTS.md`; recommendations do not replace the governing a
 
 **Behind the two front pages (2026-12-28):** [RESULTS-STATE.md](RESULTS-STATE.md) (what is valid and what must not be quoted),
 [EVIDENCE-ROUTES.md](EVIDENCE-ROUTES.md) (where to look, by task), [READING-RULES.md](READING-RULES.md) and
-[the repository map](../REPOSITORY_MAP.md), which was `README.md`.
+[the repository map](../REPOSITORY_MAP.md) and
+[its details](../REPOSITORY_DETAILS.md), which was `README.md`.
 
 > ## ⚠ READ THIS FIRST — what is where
 >
