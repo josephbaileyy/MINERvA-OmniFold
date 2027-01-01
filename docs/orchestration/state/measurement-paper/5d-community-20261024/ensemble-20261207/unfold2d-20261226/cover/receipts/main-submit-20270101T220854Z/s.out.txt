@@ -1,0 +1,226 @@
+login env: PYTHONPATH unset here
+host=login07 start=2027-01-01T22:08:57Z PW=/pscratch/sd/j/josephrb/fv2d-covermain-20270101T220857Z
+squeue: [j139_round10_finish_3 j139_round10_finish_2 j139_round10_finish_1 j139_round10_gibuu_cv_5 j139_round10_gibuu_cv_4 j139_round10_gibuu_cv_3 j139_round10_gibuu_cv_2 j139_round10_gibuu_cv_1 j139_round10_nuwro_cv_5 j139_round10_nuwro_cv_4 j139_round10_nuwro_cv_3 j139_round10_nuwro_cv_2 j139_round10_nuwro_cv_1 j139_round10_genie_mec_5 j139_round10_genie_mec_4 j139_round10_genie_mec_3 j139_round10_genie_mec_2 j139_round10_genie_mec_1 j139_round10_genie_cv_5 j139_round10_genie_cv_4 j139_round10_genie_cv_3 j139_round10_genie_cv_2 j139_round10_genie_cv_1 j139_round10_mnvtune_v1_5 j139_round10_mnvtune_v1_4 j139_round10_mnvtune_v1_3 j139_round10_mnvtune_v1_2 j139_round10_mnvtune_v1_1 j139_round9_finish_3 j139_round9_finish_2 j139_round9_finish_1 j139_round9_gibuu_cv_5 j139_round9_gibuu_cv_4 j139_round9_gibuu_cv_3 j139_round9_gibuu_cv_2 j139_round9_gibuu_cv_1 j139_round9_nuwro_cv_5 j139_round9_nuwro_cv_4 j139_round9_nuwro_cv_3 j139_round9_nuwro_cv_2 j139_round9_nuwro_cv_1 j139_round9_genie_mec_5 j139_round9_genie_mec_4 j139_round9_genie_mec_3 j139_round9_genie_mec_2 j139_round9_genie_mec_1 j139_round9_genie_cv_5 j139_round9_genie_cv_4 j139_round9_genie_cv_3 j139_round9_genie_cv_2 j139_round9_genie_cv_1 j139_round9_mnvtune_v1_5 j139_round9_mnvtune_v1_4 j139_round9_mnvtune_v1_3 j139_round9_mnvtune_v1_2 j139_round9_mnvtune_v1_1 j139_round8_finish_3 j139_round8_finish_2 j139_round8_finish_1 j139_round8_gibuu_cv_5 j139_round8_gibuu_cv_4 j139_round8_gibuu_cv_3 j139_round8_gibuu_cv_2 j139_round8_gibuu_cv_1 j139_round8_nuwro_cv_5 j139_round8_nuwro_cv_4 j139_round8_nuwro_cv_3 j139_round8_nuwro_cv_2 j139_round8_nuwro_cv_1 j139_round8_genie_mec_5 j139_round8_genie_mec_4 j139_round8_genie_mec_3 j139_round8_genie_mec_2 j139_round8_genie_mec_1 j139_round8_genie_cv_5 j139_round8_genie_cv_4 j139_round8_genie_cv_3 j139_round8_genie_cv_2 j139_round8_genie_cv_1 j139_round8_mnvtune_v1_5 j139_round8_mnvtune_v1_4 j139_round8_mnvtune_v1_3 j139_round8_mnvtune_v1_2 j139_round8_mnvtune_v1_1 j139_round7_finish_3 j139_round7_finish_2 j139_round7_finish_1 j139_round7_gibuu_cv_5 j139_round7_gibuu_cv_4 j139_round7_gibuu_cv_3 j139_round7_gibuu_cv_2 j139_round7_gibuu_cv_1 j139_round7_nuwro_cv_5 j139_round7_nuwro_cv_4 j139_round7_nuwro_cv_3 j139_round7_nuwro_cv_2 j139_round7_nuwro_cv_1 j139_round7_genie_mec_5 j139_round7_genie_mec_4 j139_round7_genie_mec_3 j139_round7_genie_mec_2 j139_round7_genie_mec_1 j139_round7_genie_cv_5 j139_round7_genie_cv_4 j139_round7_genie_cv_3 j139_round7_genie_cv_2 j139_round7_genie_cv_1 j139_round7_mnvtune_v1_5 j139_round7_mnvtune_v1_4 j139_round7_mnvtune_v1_3 j139_round7_mnvtune_v1_2 j139_round7_mnvtune_v1_1 j139_round6_finish_3 j139_round6_finish_2 j139_round6_finish_1 j139_round6_gibuu_cv_5 j139_round6_gibuu_cv_4 j139_round6_gibuu_cv_3 j139_round6_gibuu_cv_2 j139_round6_gibuu_cv_1 j139_round6_nuwro_cv_5 j139_round6_nuwro_cv_4 j139_round6_nuwro_cv_3 j139_round6_nuwro_cv_2 j139_round6_nuwro_cv_1 j139_round6_genie_mec_5 j139_round6_genie_mec_4 j139_round6_genie_mec_3 j139_round6_genie_mec_2 j139_round6_genie_mec_1 j139_round6_genie_cv_5 j139_round6_genie_cv_4 j139_round6_genie_cv_3 j139_round6_genie_cv_2 j139_round6_genie_cv_1 j139_round6_mnvtune_v1_5 j139_round6_mnvtune_v1_4 j139_round6_mnvtune_v1_3 j139_round6_mnvtune_v1_2 j139_round6_mnvtune_v1_1 j139_round5_finish_3 j139_round5_finish_2 j139_round5_finish_1 j139_round5_mnvtune_v1_1 j139_round5_mnvtune_v1_2 j139_round5_mnvtune_v1_3 j139_round5_mnvtune_v1_4 j139_round5_mnvtune_v1_5 j139_round5_genie_cv_1 j139_round5_genie_cv_2 j139_round5_genie_cv_3 j139_round5_genie_cv_4 j139_round5_genie_cv_5 j139_round5_genie_mec_1 j139_round5_genie_mec_2 j139_round5_genie_mec_3 j139_round5_genie_mec_4 j139_round5_genie_mec_5 j139_round5_nuwro_cv_1 j139_round5_nuwro_cv_2 j139_round5_nuwro_cv_3 j139_round5_nuwro_cv_4 j139_round5_nuwro_cv_5 j139_round5_gibuu_cv_1 j139_round5_gibuu_cv_2 j139_round5_gibuu_cv_3 j139_round5_gibuu_cv_4 j139_round5_gibuu_cv_5 ]
+m5425                320.8            10100.0       927.3      10100.0
+scratch: [19429644880 8976933 2045191600 1023067] KiB used, files used, KiB free, files free
+clone head=e1db2dcd34d8d8a1a13daa005ae87ce4657f337f clean, files and folders=145
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=25403 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt
+input bytes=12996 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz
+input bytes=164246031 /global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz
+input bytes=267843400 /pscratch/sd/j/josephrb/ll5d139-gate-g18-20261223T160519Z/step/gate-g18/gate-g18.clipprep.npz
+input bytes=267843400 /pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z/step/gate-ar23/gate-ar23.clipprep.npz
+== flux_universe.py is there
+== few_vars/test_pseudo_2d.py rc=0
+..{"variations in the sum": 1, "cells that miss the truth denominator by more than that many times 1e-6": 0, "largest difference": 0.0}
+..{"variations in the sum": 1, "cells that miss the truth denominator by more than that many times 1e-6": 0, "largest difference": 0.0}
+./global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+{"variations in the sum": 1, "cells that miss the truth denominator by more than that many times 1e-6": 0, "largest difference": 0.0}
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+.....
+----------------------------------------------------------------------
+Ran 23 tests in 42.634s
+
+OK
+== few_vars/test_pseudo_batch.py rc=0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 68.705s
+
+OK
+squeue: [j139_round10_finish_3 j139_round10_finish_2 j139_round10_finish_1 j139_round10_gibuu_cv_5 j139_round10_gibuu_cv_4 j139_round10_gibuu_cv_3 j139_round10_gibuu_cv_2 j139_round10_gibuu_cv_1 j139_round10_nuwro_cv_5 j139_round10_nuwro_cv_4 j139_round10_nuwro_cv_3 j139_round10_nuwro_cv_2 j139_round10_nuwro_cv_1 j139_round10_genie_mec_5 j139_round10_genie_mec_4 j139_round10_genie_mec_3 j139_round10_genie_mec_2 j139_round10_genie_mec_1 j139_round10_genie_cv_5 j139_round10_genie_cv_4 j139_round10_genie_cv_3 j139_round10_genie_cv_2 j139_round10_genie_cv_1 j139_round10_mnvtune_v1_5 j139_round10_mnvtune_v1_4 j139_round10_mnvtune_v1_3 j139_round10_mnvtune_v1_2 j139_round10_mnvtune_v1_1 j139_round9_finish_3 j139_round9_finish_2 j139_round9_finish_1 j139_round9_gibuu_cv_5 j139_round9_gibuu_cv_4 j139_round9_gibuu_cv_3 j139_round9_gibuu_cv_2 j139_round9_gibuu_cv_1 j139_round9_nuwro_cv_5 j139_round9_nuwro_cv_4 j139_round9_nuwro_cv_3 j139_round9_nuwro_cv_2 j139_round9_nuwro_cv_1 j139_round9_genie_mec_5 j139_round9_genie_mec_4 j139_round9_genie_mec_3 j139_round9_genie_mec_2 j139_round9_genie_mec_1 j139_round9_genie_cv_5 j139_round9_genie_cv_4 j139_round9_genie_cv_3 j139_round9_genie_cv_2 j139_round9_genie_cv_1 j139_round9_mnvtune_v1_5 j139_round9_mnvtune_v1_4 j139_round9_mnvtune_v1_3 j139_round9_mnvtune_v1_2 j139_round9_mnvtune_v1_1 j139_round8_finish_3 j139_round8_finish_2 j139_round8_finish_1 j139_round8_gibuu_cv_5 j139_round8_gibuu_cv_4 j139_round8_gibuu_cv_3 j139_round8_gibuu_cv_2 j139_round8_gibuu_cv_1 j139_round8_nuwro_cv_5 j139_round8_nuwro_cv_4 j139_round8_nuwro_cv_3 j139_round8_nuwro_cv_2 j139_round8_nuwro_cv_1 j139_round8_genie_mec_5 j139_round8_genie_mec_4 j139_round8_genie_mec_3 j139_round8_genie_mec_2 j139_round8_genie_mec_1 j139_round8_genie_cv_5 j139_round8_genie_cv_4 j139_round8_genie_cv_3 j139_round8_genie_cv_2 j139_round8_genie_cv_1 j139_round8_mnvtune_v1_5 j139_round8_mnvtune_v1_4 j139_round8_mnvtune_v1_3 j139_round8_mnvtune_v1_2 j139_round8_mnvtune_v1_1 j139_round7_finish_3 j139_round7_finish_2 j139_round7_finish_1 j139_round7_gibuu_cv_5 j139_round7_gibuu_cv_4 j139_round7_gibuu_cv_3 j139_round7_gibuu_cv_2 j139_round7_gibuu_cv_1 j139_round7_nuwro_cv_5 j139_round7_nuwro_cv_4 j139_round7_nuwro_cv_3 j139_round7_nuwro_cv_2 j139_round7_nuwro_cv_1 j139_round7_genie_mec_5 j139_round7_genie_mec_4 j139_round7_genie_mec_3 j139_round7_genie_mec_2 j139_round7_genie_mec_1 j139_round7_genie_cv_5 j139_round7_genie_cv_4 j139_round7_genie_cv_3 j139_round7_genie_cv_2 j139_round7_genie_cv_1 j139_round7_mnvtune_v1_5 j139_round7_mnvtune_v1_4 j139_round7_mnvtune_v1_3 j139_round7_mnvtune_v1_2 j139_round7_mnvtune_v1_1 j139_round6_finish_3 j139_round6_finish_2 j139_round6_finish_1 j139_round6_gibuu_cv_5 j139_round6_gibuu_cv_4 j139_round6_gibuu_cv_3 j139_round6_gibuu_cv_2 j139_round6_gibuu_cv_1 j139_round6_nuwro_cv_5 j139_round6_nuwro_cv_4 j139_round6_nuwro_cv_3 j139_round6_nuwro_cv_2 j139_round6_nuwro_cv_1 j139_round6_genie_mec_5 j139_round6_genie_mec_4 j139_round6_genie_mec_3 j139_round6_genie_mec_2 j139_round6_genie_mec_1 j139_round6_genie_cv_5 j139_round6_genie_cv_4 j139_round6_genie_cv_3 j139_round6_genie_cv_2 j139_round6_genie_cv_1 j139_round6_mnvtune_v1_5 j139_round6_mnvtune_v1_4 j139_round6_mnvtune_v1_3 j139_round6_mnvtune_v1_2 j139_round6_mnvtune_v1_1 j139_round5_finish_3 j139_round5_finish_2 j139_round5_finish_1 j139_round5_mnvtune_v1_1 j139_round5_mnvtune_v1_2 j139_round5_mnvtune_v1_3 j139_round5_mnvtune_v1_4 j139_round5_mnvtune_v1_5 j139_round5_genie_cv_1 j139_round5_genie_cv_2 j139_round5_genie_cv_3 j139_round5_genie_cv_4 j139_round5_genie_cv_5 j139_round5_genie_mec_1 j139_round5_genie_mec_2 j139_round5_genie_mec_3 j139_round5_genie_mec_4 j139_round5_genie_mec_5 j139_round5_nuwro_cv_1 j139_round5_nuwro_cv_2 j139_round5_nuwro_cv_3 j139_round5_nuwro_cv_4 j139_round5_nuwro_cv_5 j139_round5_gibuu_cv_1 j139_round5_gibuu_cv_2 j139_round5_gibuu_cv_3 j139_round5_gibuu_cv_4 j139_round5_gibuu_cv_5 ]
+64336847|fv2d_covermain|PENDING
+job 64336847 fv2d_covermain regular 04:45:00 array=0-9 -
+SUBMITTED job=64336847 PW=/pscratch/sd/j/josephrb/fv2d-covermain-20270101T220857Z
+end=2027-01-01T22:14:33Z rc=0
