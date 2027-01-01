@@ -5,7 +5,8 @@
 # FrAbs_pi at -1, 0 and +1 sigma, and leaves its sums per E_avail bin (pion_sums.py). All events stay in the node's memory and are deleted at the end.
 # Kept: sums.jsonl (one line per process), table.tsv (time and memory of each step), and the last lines of one process's logs.
 D=${1:?clone}; C=${2:?commit}; OUT=${3:?run folder}
-SPLINES=/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz     # the only input from scratch; copied with O_NOATIME
+SPLINES=/global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz     # the only input besides the clone: the permanent copy of the table on scratch; copied with O_NOATIME
+SPLINES_SHA=5a55cc0dc12d1ca5cb933a1843284b79a661c282e3d9c26e5e6292f22a0b6214
 SHM=/dev/shm
 LANES=120; N=40000
 SEED0=7300000      # to 7300119: not used by any other sample
@@ -25,7 +26,8 @@ export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NU
 ( source "$D/setup_salloc_env.sh" > "$L/env.log" 2>&1; unset PYTHONPATH; python3 -B "$ME/pion_sums.py" flux --flux "$D/docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json" --out "$W/flux.root" ) > "$L/flux.txt" 2>&1 \
   || stop "the flux file; see flux.txt"
 mkdir "$W/rows" "$W/g" "$W/sums" "$W/compat" && cp "$GEN/setup_genie.sh" "$W/g/" || stop "the folders in memory"
-dd if="$SPLINES" of="$W/g/gxspl_CH.xml.gz" iflag=noatime bs=16M status=none || stop "the cross-section table on scratch"
+dd if="$SPLINES" of="$W/g/gxspl_CH.xml.gz" iflag=noatime bs=16M status=none || stop "the cross-section table"
+s=$(sha256sum < "$W/g/gxspl_CH.xml.gz") && [ "${s%% *}" = "$SPLINES_SHA" ] || stop "the cross-section table has another sum: ${s%% *}"
 ( cd "$W/g" && sha256sum setup_genie.sh gxspl_CH.xml.gz ) > "$L/used.sha256" || stop "checksums"
 OLD_LIBS=/cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3      # six old system files that GENIE needs and the node lacks
 for f in usr/lib64/libpcreposix.so.0 usr/lib64/libpcreposix.so.0.0.0 lib64/libpcre.so.0 lib64/libpcre.so.0.0.1 usr/lib64/libssl.so.10 usr/lib64/libcrypto.so.10; do

@@ -16,6 +16,6 @@ Each step is one node of m5425 and needs its own signed line. `part1` starts onl
 - **`mk_ibu2d.py`** writes the login, fetch and launcher scripts from those of OmniFold's step `rest`; `--check` compares.
 - **At home:** `unpack_ibu2d.py` checks every file of a fetch against its sha256. The outputs stay unread until all checks of the plan's section 5 have passed.
 - **Tests:** `tests/test_ibu2d.py` (7) and 21 planted faults in `tests/mutants_ibu2d.py`; for the program `test_ibu2.py` (12), `test_ibu2_cov.py` (6, with OmniFold's covariance program) and
-  `test_ibu2_pairs.py` (5), and 50 planted faults in `mutants_ibu2.py`.
+  `test_ibu2_pairs.py` (8), and 56 planted faults in `mutants_ibu2.py`.
 
 A second starting shape, in which moved events keep the ratio 1, and the counting used for the published result (part 2) aren't in these two steps.

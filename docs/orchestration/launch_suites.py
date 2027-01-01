@@ -143,6 +143,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ibu-chi: one pass over the simulation's event files (approved in kind by the director 2026-12-26, plan line 62)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedpass-20261226":
         "One pass over the simulation's event files, first run period (login route, one shared CPU job)",
+    # 2026-12-31, limitation-resolver: the counting pass's comparison again, on the first run's file
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedcmp-20261231":
+        "the counting pass's comparison again (login route)",
     # 2026-12-29, eav139: a code copy and two finished runs' folders on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229":
         "The removal of three finished places (login route, list first, then delete)",
@@ -223,6 +226,9 @@ EXTRA_PACKAGES = {
     # 2026-12-31, fs4-readout: that comparison's 33 products, home (the director, 26 December 2026)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102":
         "The products of the comparison with and without W, home, read-only (login route)",
+    # 2026-12-31, fs4-readout: the 72 closure files of T1 and T0, home (the director, 31 December 2026)
+    "docs/orchestration/state/measurement-scoping/pv-ladder/w-closures-20261231":
+        "The closure files of T1 and T0, home, read-only (login route)",
     # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
         "The small proton run (login route, one debug job)",
@@ -312,6 +318,9 @@ EXTRA_PACKAGES = {
         "The factor 1.67 on the measured available energy (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-launch":
         "Science's energy-constants job (login route, one CPU job)",
+    # 2026-12-31, limitation-resolver: which scintillator planes the simulation has (science's job)
+    "docs/orchestration/state/iterations-20261224/simulated-planes-launch":
+        "Science's planes job (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-2-launch":
         "Science's second reading of the event files' energy fields (login route, one CPU job)",
 }
@@ -341,10 +350,10 @@ EXCLUDED = {
         "(17 tests OK, 2026-12-29)", "limitation-resolver", "2027-01-31"),
     _E + "c6a-20261226/test/test_job.py": (
         "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
-        "(13 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
+        "(21 tests OK, 2026-12-31)", "limitation-resolver", "2027-01-31"),
     _E + "c6a-20261226/test/test_launch.py": (
         "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
-        "(6 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
+        "(6 tests OK, 2026-12-31)", "limitation-resolver", "2027-01-31"),
     "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_read.py": (
         "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
         "(22 tests OK, 2026-12-30), as do 65 planted faults, all caught (NOTES.md beside it)", "tier3-design", "2027-01-31"),

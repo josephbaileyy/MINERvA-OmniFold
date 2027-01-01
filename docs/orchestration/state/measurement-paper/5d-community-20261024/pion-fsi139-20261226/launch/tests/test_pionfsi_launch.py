@@ -22,6 +22,7 @@ sys.path.insert(0, str(PKG))
 import mk_pionfsi as MK  # noqa: E402
 
 PS = "/pscratch/sd/j/josephrb"
+CFS = "/global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z"
 GIT = shutil.which("git")
 STANDINS = {
     "squeue": 'case "$*" in *"%j %l"*) echo "${ME:-pionfsi 30:00}" ;; *) echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then echo "$SQ2"; else echo "${SQ:-other_job}"; fi ;; esac',
@@ -67,15 +68,14 @@ class Launch(unittest.TestCase):
         self.ps, self.shm = self.d / "ps", self.d / "shm"
         for x in (self.ps, self.shm, self.d / "bin"):
             x.mkdir()
-        for f in ("MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz",):
-            (self.ps / f).parent.mkdir(parents=True, exist_ok=True)
-            (self.ps / f).write_text("made up")
+        (self.d / "cfs").mkdir()
+        (self.d / "cfs/gxspl_CH.xml.gz").write_text("made up")
         for n, b in STANDINS.items():
             (self.d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
             (self.d / "bin" / n).chmod(0o755)
 
     def script(self):
-        return re.sub(r"\nC=\S+ ", f"\nC={self.c} ", subst(self.text, (f"\nP={PS}\n", f"\nP={self.ps}\n"), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"),
+        return re.sub(r"\nC=\S+ ", f"\nC={self.c} ", subst(self.text, (f"\nP={PS}\n", f"\nP={self.ps}\n"), (f'\nINPUTS="{CFS}/', f'\nINPUTS="{self.d}/cfs/'), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"),
                                                           ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n", f"\nURL={self.repo}\n")))
 
     def sh(self, src, *argv, **env):
@@ -165,7 +165,7 @@ class Launch(unittest.TestCase):
         self.stops("the tests did not pass", TOUT="OK (skipped=1)")
         self.stops("after the tests: the clone is not clean", LITTER="1")
         self.stops("after the checkout: the clone's files are not the listed ones", src=subst(self.script(), ("3d-unfolding/genie/setup_genie.sh\n", "3d-unfolding/genie/setup_genia.sh\n")))
-        (self.ps / "MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz").unlink()
+        (self.d / "cfs/gxspl_CH.xml.gz").unlink()
         self.stops("no input ")
 
     def test_the_submission(self):

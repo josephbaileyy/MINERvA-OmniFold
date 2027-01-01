@@ -550,11 +550,83 @@ def main(a):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put job.sh 0167af977d89836ff953b6c6f067f14e4913389ceff4d52586c598f37521a1af <<'@@END-OF-SENT-FILE@@'
+put private_params.py 6841577e5d58167f3c3df909a207f66c906a05397d4f9dde3a756038fa30bc42 <<'@@END-OF-SENT-FILE@@'
+#!/usr/bin/env python3
+"""A private stand-in for the library's parameter folder, so that the job never opens the protected flux file in the ordinary way (c6a-20261226).
+
+  private_params.py make  ORIGINAL TO SHA256 RECORD     before the event program: write the original's times into RECORD, then make TO
+  private_params.py check ORIGINAL TO SHA256 RECORD     at the end, also after a failure: the original's times are those in RECORD, and TO's copy is unchanged
+
+That file's access time mustn't move. ``make`` links everything else and copies only this file, with O_NOATIME and without a fallback.
+``private_parameters`` is the function of nd-unfolding/moved_pass/run_moved.py (363c3410). It never deletes anything. Exit 0 or 2."""
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+FLUX = "data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt"
+
+
+def stop(why):
+    print(f"STOP {why}", flush=True)
+    raise SystemExit(2)
+
+
+def times(path):
+    s = os.stat(path)
+    return {"atime_ns": s.st_atime_ns, "mtime_ns": s.st_mtime_ns, "size": s.st_size}
+
+
+def private_parameters(original, to, want):
+    """``to`` stands in for ``original``: folders on the way to the flux file are real, everything beside them is a link."""
+    way = Path(FLUX).parts
+    for depth in range(len(way)):
+        here = Path(*way[:depth])
+        (to / here).mkdir()
+        with os.scandir(original / here) as it:
+            for e in it:
+                if e.name != way[depth]:
+                    (to / here / e.name).symlink_to(original / here / e.name)
+    fd = os.open(original / FLUX, os.O_RDONLY | os.O_NOATIME)      # without a fallback: if this is refused, the run ends
+    with open(fd, "rb") as fh:
+        raw = fh.read()
+    if hashlib.sha256(raw).hexdigest() != want:
+        stop("the flux file isn't the pinned one")
+    with open(to / FLUX, "xb") as fh:
+        fh.write(raw)
+
+
+def main(argv):
+    if len(argv) != 5 or argv[0] not in ("make", "check"):
+        stop("usage: private_params.py make|check ORIGINAL TO SHA256 RECORD")
+    original, to, want, record = Path(argv[1]), Path(argv[2]), argv[3], Path(argv[4])
+    now = times(original / FLUX)
+    print(f"protected flux file {'before' if argv[0] == 'make' else 'after'}: {now} {time.strftime('%FT%TZ', time.gmtime())}", flush=True)
+    if argv[0] == "make":
+        with open(record, "x") as fh:
+            json.dump(now, fh)
+        private_parameters(original, to, want)
+        now = times(original / FLUX)
+    if now != json.loads(record.read_text()):
+        stop("the protected flux file's times moved: tell cov2d")
+    if not (to / FLUX).is_file():
+        stop("there is no private copy")
+    if hashlib.sha256((to / FLUX).read_bytes()).hexdigest() != want:
+        stop("the private copy changed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+@@END-OF-SENT-FILE@@
+put job.sh c3543d9bdc13e677004ec715bc5a86c92fd4bc2762c17307c20ca8faa19cfa6b <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # Test C6a, first look at neutrons and the ECAL (c6a-20261226): job.sh <PW>, one whole CPU node on m5425.
 # In order: the sent files and MINERvA's pinned sources and data; the build, before any event is read; playlist 1L, the smallest, with checks 1 to 3; only
 # then the other 11, side by side, each with its own checks; then one file with all 12 and its receipt. Any failure stops the job; nothing is repeated.
+# The event program gets a private parameter folder, <PW>/MParamFiles: the protected flux file in it is a copy, and the original's times are compared at the end.
 # It writes only under <PW>. The log shows pass or fail, counts, and largest deviations, never an event.
 umask 077
 PW=$1
@@ -562,13 +634,16 @@ PW=$1
 P=/pscratch/sd/j/josephrb
 PY=/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python3
 HOME_N=/global/homes/j/josephrb
+FLUX_SHA=e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2   # the protected flux file
 # --- end of the block
 CANON=$P/MINERvA-OmniFold; SRC=$CANON/MINERvA101/MINERvA-101-Cross-Section; OPT=$CANON/MINERvA101/opt
 LISTS=$CANON/2d-unfolding/playlist_manifests
+PARAMS=$OPT/etc/MParamFiles; OWN=$PW/MParamFiles
 PY_WANT="python 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11"
 FIRST=1L; REST="1A 1B 1C 1D 1E 1F 1G 1M 1N 1O 1P"
 PATCHED=557c120ddeee19d93a895dab9beb09a06f06b4111daa34ec44cbae5cbf4ef59a   # runEventLoopOmniFold.cpp after our patch
-stop() { echo "STOP $*"; echo "C6A rc=2 end=$(date -u +%FT%TZ)"; exit 2; }
+flux() { env -u PYTHONPATH -u PYTHONHOME -u LD_LIBRARY_PATH "$PY" -I -B "$PW/private_params.py" "$1" "$PARAMS" "$OWN" "$FLUX_SHA" "$PW/flux-times.json"; }
+stop() { echo "STOP $*"; [ ! -e "$PW/flux-times.json" ] || flux check; echo "C6A rc=2 end=$(date -u +%FT%TZ)"; exit 2; }
 [[ $PW =~ ^/[a-z0-9/_.-]+/c6a-[0-9]{8}T[0-9]{6}Z$ ]] && [ "${PW%/*}" = "$P" ] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 export HOME=$HOME_N
 cd "$PW" && mkdir tmp out roots runlogs || { echo "STOP mkdir under $PW"; exit 2; }
@@ -587,8 +662,10 @@ for p in $FIRST $REST; do for k in Data MC; do
   while IFS= read -r f; do [ -z "$f" ] || [ -r "$f" ] || stop "a file of ${p}_$k.txt is missing or unreadable"; done < "$l"
 done; done
 echo "playlists: all 24 lists and every file in them are there"
-source "$CANON/setup_salloc_env.sh" > tmp/env.txt 2>&1    # MINERvA's environment; it sets PLOTUTILSROOT
-export TMPDIR=$PW/tmp
+flux make || stop "no private parameter folder"
+source "$CANON/setup_salloc_env.sh" > tmp/env.txt 2>&1    # MINERvA's environment; it sets PLOTUTILSROOT, and the library's two folder variables
+[ "${MPARAMFILESROOT:-$PARAMS}" -ef "$PARAMS" ] && [ "${MPARAMFILES:-$PARAMS/data}" -ef "$PARAMS/data" ] || stop "the environment has another parameter folder"
+export TMPDIR=$PW/tmp MPARAMFILESROOT=$OWN MPARAMFILES=$OWN/data    # from here on the installed folder isn't used
 [ -n "${PLOTUTILSROOT:-}" ] || stop "the environment doesn't set PLOTUTILSROOT"
 [ -n "$(ls -A "$PLOTUTILSROOT/data/mhrwKineRenorm" 2>/dev/null)" ] || stop "no files in data/mhrwKineRenorm: the neutron weights can't be computed"
 [ -s "$PLOTUTILSROOT/data/hadronReweight/new_geant4_xsec.root" ] || stop "no data/hadronReweight/new_geant4_xsec.root: the neutron weights can't be computed"
@@ -611,6 +688,7 @@ echo "build: sha256 $(sha256sum < "$BIN" | cut -c1-64) $(date -u +%FT%TZ)"
 for v in $(compgen -e | grep '^MNV101_'); do unset "$v"; done
 one() {   # one <playlist>: the event program, then the columns and checks 1 to 3
   local p=$1 rc t0=$SECONDS
+  [ "$MPARAMFILESROOT" = "$OWN" ] && [ "$MPARAMFILES" = "$OWN/data" ] || { echo "$p: not the private parameter folder"; return 1; }
   mkdir "$PW/tmp/$p" && cd "$PW/tmp/$p" || return 1
   MNV101_C6A=1 MNV101_DUMP_UNIVERSES=GEANT_Neutron MNV101_DISABLE_TRUTH_MISSES=1 OMP_NUM_THREADS=1 "$BIN" "$LISTS/${p}_Data.txt" "$LISTS/${p}_MC.txt" > "$PW/runlogs/$p.log" 2>&1; rc=$?
   [ $rc = 0 ] && [ -s runEventLoopOmniFold.root ] || { echo "$p: the event program ended with $rc"; return 1; }
@@ -634,6 +712,7 @@ declare -A pid; for p in $REST; do (one "$p") & pid[$p]=$!; done
 bad=; for p in $REST; do wait "${pid[$p]}" || bad="$bad $p"; done
 for p in $REST; do show "$p"; done
 [ -z "$bad" ] || { for p in $bad; do echo "== $p, end of its log"; tail -n 15 "runlogs/$p.log"; done; stop "didn't pass:$bad"; }
+flux check || stop "the protected flux file"    # the event program has ended everywhere
 # 6. one file
 (unset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH; "$PY" -I -B c6a_columns.py merge "$PW/out" "$events" "$background") || stop "the joined file didn't pass"
 (cd out && LC_ALL=C && sha256sum c6a-columns.npz c6a-receipt.json) > products.sha256 || stop "products.sha256"

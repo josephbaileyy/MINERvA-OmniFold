@@ -10,14 +10,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_c6a_columns as M  # noqa: E402
 
+import private_params as PP  # noqa: E402  (test_c6a_columns.py has put py/ on the path)
+
 C, PACK = M.C, os.path.join(HERE, "..")
 PW = "c6a-20270101T000000Z"
+PAR = "MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles"
+FLUX = os.path.basename(PP.FLUX)
 GEANT = "\n".join(f'  ret[std::string("GEANT_{n}")].push_back(new GeantHadronUniverse<T>(chain, {s}, {p} ));'
                   for n, p in (("Proton", 2212), ("Neutron", 2112), ("Pion", 211)) for s in ("1.", "-1."))
 PROGRAM = """#!/bin/bash
 p=$(basename "$2" _MC.txt); [ "$(basename "$1")" = ${p}_Data.txt ] || exit 9
 [ "$(compgen -e | grep ^MNV101_ | sort | tr '\\n' ' ')" = "MNV101_C6A MNV101_DISABLE_TRUTH_MISSES MNV101_DUMP_UNIVERSES " ] || exit 8
 [ "$MNV101_DUMP_UNIVERSES" = GEANT_Neutron ] || exit 8
+f=FluxConstraints/@F@; o=@D@/@PAR@
+for x in "$MPARAMFILES/$f" "$MPARAMFILESROOT/data/$f"; do { [ -s "$x" ] && [ ! "$x" -ef "$o/data/$f" ] && cat "$x" > /dev/null; } || exit 7; done
+[ -s "$MPARAMFILES/FluxConstraints/beside.txt" ] && [ -s "$MPARAMFILESROOT/beside/a.txt" ] || exit 7
+[ ! -e @D@/read-$p ] || cat "$o/data/$f" > /dev/null
 echo $p >> @D@/started; [ ! -e @D@/crash-$p ] || { echo 'made-up crash'; exit 134; }
 cp @D@/$p.root runEventLoopOmniFold.root
 """
@@ -58,26 +66,34 @@ class Job(M.Case):
         self.write("software/data/hadronReweight/new_geant4_xsec.root", "x")
         self.write("bin/cmake", "#!/bin/bash\ngrep -q MNV101_C6A ../src/runEventLoopOmniFold.cpp && [ -f ../src/event/C6aColumns.h ]\n", True)
         self.write("bin/make", f"#!/bin/bash\n[ ! -e {self.d}/no-build ] || {{ echo 'error: made up'; exit 2; }}\ncp {self.d}/program runEventLoopOmniFold\n", True)
-        self.write("program", PROGRAM.replace("@D@", self.d), True)
-        self.write(canon + "setup_salloc_env.sh", f"export PLOTUTILSROOT={self.d}/software PATH={self.d}/bin:$PATH TMPDIR=/nowhere MNV101_SKIP_SYST=1\n")
+        self.write("program", PROGRAM.replace("@D@", self.d).replace("@PAR@", PAR).replace("@F@", FLUX), True)
+        self.write(canon + "setup_salloc_env.sh", f"export PLOTUTILSROOT={self.d}/software PATH={self.d}/bin:$PATH TMPDIR=/nowhere MNV101_SKIP_SYST=1 "
+                                                  f"MPARAMFILESROOT={self.d}/{PAR} MPARAMFILES={self.d}/{PAR}/data\n")
+        for f in ("beside/a.txt", "data/beside.txt", "data/FluxConstraints/beside.txt"):
+            self.write(f"{PAR}/{f}", "x")
+        self.flux = self.write(f"{PAR}/{PP.FLUX}", "made up\n")
         os.makedirs(self.path(canon + "MINERvA101/opt/lib/cmake"))
         v = subprocess.run([sys.executable, "-I", "-c", "import sys, numpy, uproot, awkward; print('python', sys.version.split()[0], 'numpy', numpy.__version__, "
                             "'uproot', uproot.__version__, 'awkward', awkward.__version__)"], capture_output=True, text=True, check=True).stdout.strip()
         job = open(os.path.join(PACK, "launch/job.sh")).read()
         for a, b in (("P=/pscratch/sd/j/josephrb", f"P={self.d}"), ("PY=/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python3", f"PY={sys.executable}"),
-                     ("HOME_N=/global/homes/j/josephrb", f"HOME_N={self.d}"), ('PY_WANT="python 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11"', f'PY_WANT="{v}"')):
+                     ("HOME_N=/global/homes/j/josephrb", f"HOME_N={self.d}"), ('PY_WANT="python 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11"', f'PY_WANT="{v}"'),
+                     ("FLUX_SHA=e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2   # the protected flux file", f"FLUX_SHA={sha(self.flux)}")):
             self.assertEqual(len(re.findall("^" + re.escape(a) + "$", job, re.M)), 1, a)
             job = re.sub("^" + re.escape(a) + "$", lambda _: b, job, flags=re.M)
+        os.utime(self.flux, (1.5e9, 1.6e9))        # read last before it was written: the next ordinary reading moves the access time
+        self.times = PP.times(self.flux)
         self.write(PW + "/job.sh", job)
         self.write(PW + "/sources.sha256", "".join(pins))
         shutil.copy(os.path.join(PACK, "src/event/C6aColumns.h"), self.path(PW))
         shutil.copy(os.path.join(PACK, "src/runEventLoopOmniFold-c6a.patch"), self.path(PW, "c6a.patch"))
         shutil.copy(os.path.join(PACK, "py/c6a_columns.py"), self.path(PW))
+        shutil.copy(os.path.join(PACK, "py/private_params.py"), self.path(PW))
         self.seal()
 
     def seal(self):
         self.write(PW + "/inputs.sha256", "".join(f"{sha(self.path(f))} {self.path(f)}\n" for f in ("events.npz", "bkg.npz")))
-        self.write(PW + "/sent.sha256", "".join(f"{sha(self.path(PW, f))}  {f}\n" for f in ("job.sh", "sources.sha256", "inputs.sha256", "C6aColumns.h", "c6a.patch", "c6a_columns.py")))
+        self.write(PW + "/sent.sha256", "".join(f"{sha(self.path(PW, f))}  {f}\n" for f in ("job.sh", "sources.sha256", "inputs.sha256", "C6aColumns.h", "c6a.patch", "c6a_columns.py", "private_params.py")))
 
     def job(self):
         r = subprocess.run(["bash", self.path(PW, "job.sh"), self.path(PW)], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}, timeout=300)
@@ -104,6 +120,8 @@ class Passes(Job):
         r = subprocess.run(["sha256sum", "-c", "--quiet", "../products.sha256"], cwd=self.path(PW, "out"))
         self.assertEqual(r.returncode, 0)
         self.assertEqual(sorted(os.listdir(self.path(PW, "roots"))), sorted(p + ".root" for p in C.PLAYLISTS))
+        self.assertEqual(PP.times(self.flux), self.times)
+        self.assertRegex(log, "(?s)protected flux file before.*protected flux file after")
 
 
 class Stops(Job):
@@ -167,6 +185,67 @@ class Stops(Job):
         self.assertEqual([rc, len(n)], [2, 12], log)
         self.assertIn("the joined file didn't pass", log)
         self.assertFalse(os.path.exists(self.path(PW, "products.sha256")))
+
+
+class Flux(Job):
+    """The protected flux file: never opened in the ordinary way, and a reading that happens anyway is seen."""
+    EXPORT = " MPARAMFILESROOT=$OWN MPARAMFILES=$OWN/data "
+    GUARD = '[ "$MPARAMFILESROOT" = "$OWN" ] && [ "$MPARAMFILES" = "$OWN/data" ] ||'
+
+    def change(self, *pairs):
+        job = open(self.path(PW, "job.sh")).read()
+        for a, b in pairs:
+            self.assertEqual(job.count(a), 1, a)
+            job = job.replace(a, b)
+        self.write(PW + "/job.sh", job)
+        self.seal()
+
+    def untouched(self):
+        self.assertEqual(PP.times(self.flux), self.times)
+
+    def installed_folder(self, export):
+        self.change((self.EXPORT, export))
+        self.assertIn("1L: not the private parameter folder", self.stops("the other 11 weren't started"))
+        self.untouched()
+
+    def test_root_variable_still_points_to_the_installed_folder(self):
+        self.installed_folder(" MPARAMFILES=$OWN/data ")
+
+    def test_data_variable_still_points_to_the_installed_folder(self):
+        self.installed_folder(" MPARAMFILESROOT=$OWN ")
+
+    def test_the_made_up_program_sees_it_too(self):       # without the job's own look, the stand-in for the event program refuses
+        self.change((self.EXPORT, " MPARAMFILES=$OWN/data "), (self.GUARD, "true ||"))
+        self.assertIn("1L: the event program ended with 7", self.stops("the other 11 weren't started"))
+
+    def test_another_flux_file(self):
+        with open(self.flux, "a") as f:
+            f.write("x")
+        os.utime(self.flux, (1.5e9, 1.6e9))
+        self.times = PP.times(self.flux)
+        self.assertIn("isn't the pinned one", self.stops("no private parameter folder"))
+        self.untouched()
+
+    def test_the_environment_has_another_folder(self):
+        os.makedirs(self.path("other/data"))
+        with open(self.path("MINERvA-OmniFold/setup_salloc_env.sh"), "a") as f:
+            f.write(f"export MPARAMFILES={self.d}/other/data\n")
+        self.stops("the environment has another parameter folder")
+        self.untouched()
+
+    def test_an_ordinary_reading_is_seen(self):
+        self.write("read-1P", "")
+        self.assertIn("times moved: tell cov2d", self.stops("the protected flux file", 12))
+        self.assertNotEqual(PP.times(self.flux), self.times)
+
+    def test_an_ordinary_reading_is_seen_after_a_failure(self):
+        self.write("read-1L", "")
+        self.write("crash-1L", "")
+        self.assertIn("times moved: tell cov2d", self.stops("the other 11 weren't started", 1))
+
+    def test_private_copy_changed(self):
+        self.change(("# 5. the other 11", f'echo x >> "$OWN/{PP.FLUX}"\n# 5. the other 11'))
+        self.assertIn("the private copy changed", self.stops("the protected flux file", 12))
 
 
 if __name__ == "__main__":

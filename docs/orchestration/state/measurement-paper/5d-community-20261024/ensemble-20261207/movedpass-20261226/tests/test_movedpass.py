@@ -290,7 +290,7 @@ class Generated(unittest.TestCase):
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_movedpass.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
+    @unittest.skip("has run (job 64282472, 31 December 2026), its GO is used up; the comparison was corrected after it, and movedcmp-20261231 repeats it")
     def test_the_frozen_commit_has_todays_program(self):
         for n in ("nd-unfolding/moved_pass/run_moved.py", "nd-unfolding/moved_pass/moved_dump.cpp", "nd-unfolding/moved_pass/check_moved.py"):
             then = subprocess.run([GIT, "-C", str(REPO), "show", f"{MK.C}:{n}"], capture_output=True, check=True).stdout
