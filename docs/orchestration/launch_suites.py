@@ -146,6 +146,9 @@ EXTRA_PACKAGES = {
     # 2026-12-31, limitation-resolver: the counting pass's comparison again, on the first run's file
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedcmp-20261231":
         "the counting pass's comparison again (login route)",
+    # 2027-01-01, ibu-chi: the same pass for the other eleven run periods (approved in kind by the director 2027-01-01, plan line 62)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedrest-20270101":
+        "The pass over the event files for the other eleven run periods (login route, one shared CPU job)",
     # 2026-12-29, eav139: a code copy and two finished runs' folders on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229":
         "The removal of three finished places (login route, list first, then delete)",
