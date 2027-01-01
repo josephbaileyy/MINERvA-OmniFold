@@ -1,0 +1,1 @@
+f7a600f953e75f5f6a3d324bdedcb8c22d2cc6fdc6aded92c4f3bf35876e5c28  /tmp/claude-1000/s/194001756937/scratchpad/pn139-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/cover/clip/fetch_remote.sh (sent as its verified snapshot)
