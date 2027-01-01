@@ -21,6 +21,7 @@ E5 = "docs/orchestration/state/measurement-paper/5d-community-20261024/"
 E, ND = E5 + "ensemble-20261207/", "nd-unfolding/"
 MAP = "/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz"
 REFERENCE = "ll5d139-main-20261226T094923Z/main/task-56/ll5d_g18_toy_all_4821000/ll5d_g18_toy_all_4821000.npz"   # first makes this five-variable product again
+STOPPED = "fv2d-coverfirst-20270101T093951Z"   # job 64309774 stopped itself and is repaired (README.md): this one folder doesn't keep first from starting again, and is never fetched as the new run
 # step: title, nodes, time limit, last start of a run in s, node-hours at most, the sbatch script and its arguments after <clone> <commit> <run folder>, the programs' tests, files on scratch
 STEPS = {"clip": ("the coverage test, the draws for the clipping", 1, "01:00:00", 0, 1, "sbatch_clip.sh", "9000 120", ("test_pseudo_clip.py:9",), 250),
          "first": ("the coverage test, eight runs on one node", 1, "01:00:00", 600, 1, "sbatch_unfold.sh", "first 1 600", ("test_pseudo_2d.py:23", "test_pseudo_batch.py:16"), 250),
@@ -82,13 +83,22 @@ def scripts(step):
     t = between(t, "  for t in ", "; do\n    log=", " ".join("few_vars/" + x for x in tests))
     for start, end in (("\nCFS=", "\nMAX_KIB="), ('[ -d "$CFS" ] ||', "export SCRATCH="), ("before=$(compgen", "fenced\nsa=$(sacct")):
         t = between(t, start, end, "").replace(start, "", 1)
+    if step == "first":
+        t = MB.change(t, ('old=$(compgen -G "$P/fv2d-coverfirst-*/run/log/part-*") && stop "this test\'s job has already started: $old"\n',
+                          f'STOPPED=$P/{STOPPED}   # this run stopped itself and was repaired; any other earlier start still stops this step\n'
+                          '[ ! -e "$STOPPED/run/log/DONE-0" ] || stop "the stopped run has a DONE-0"\n'
+                          'old=$(compgen -G "$P/fv2d-coverfirst-*/run/log/part-*")\n'
+                          '[ -z "$old" ] || [ "$old" = "$STOPPED/run/log/part-0" ] || stop "this test\'s job has already started: $old"\n', 1))
     if step == "main":
         done = 'before=$(compgen -G "$P/fv2d-coverfirst-*/run/log/DONE-0" | wc -l)\n[ "$before" -eq 1 ] || stop "the first step has $before parts done, not 1"\n'
         t = MB.change(t, ("\nfenced\nsa=$(sacct", f"\n{done}fenced\nsa=$(sacct", 1))
     for w in ("$STORE", "$CFS", "$MAP", "MCFS"):
         if w in t:
             raise SystemExit(f"{w} is still in the login script")
-    return {"submit_remote.sh": t, "fetch_remote.sh": s["fetch_remote.sh"]}
+    f = s["fetch_remote.sh"]
+    if step == "first":
+        f = MB.change(f, ("\nPW=$P/$2; RC=0\n", f'\n[ "$2" != {STOPPED} ] || {{ echo "STOP $2 is the run that stopped itself; it has been fetched"; exit 2; }}\nPW=$P/$2; RC=0\n', 1))
+    return {"submit_remote.sh": t, "fetch_remote.sh": f}
 
 
 def files(repo):

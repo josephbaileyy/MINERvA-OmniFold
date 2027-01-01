@@ -99,7 +99,10 @@ esac; done
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1   # the job inherits both, so the clone stays clean
 PW=$P/fv2d-coverfirst-$(date -u +%Y%m%dT%H%M%SZ); W=$PW/code; OUT=$PW/run
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
-old=$(compgen -G "$P/fv2d-coverfirst-*/run/log/part-*") && stop "this test's job has already started: $old"
+STOPPED=$P/fv2d-coverfirst-20270101T093951Z   # this run stopped itself and was repaired; any other earlier start still stops this step
+[ ! -e "$STOPPED/run/log/DONE-0" ] || stop "the stopped run has a DONE-0"
+old=$(compgen -G "$P/fv2d-coverfirst-*/run/log/part-*")
+[ -z "$old" ] || [ "$old" = "$STOPPED/run/log/part-0" ] || stop "this test's job has already started: $old"
 fenced() {   # stops if a queued or running job's name starts with one of FENCE's names
   local sq n
   sq=$(squeue --me -h -o '%j') || stop "squeue failed"
