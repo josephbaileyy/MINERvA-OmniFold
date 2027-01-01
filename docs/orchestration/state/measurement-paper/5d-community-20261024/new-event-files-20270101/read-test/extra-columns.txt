@@ -1,0 +1,27 @@
+# Columns that steps A and B2 need beside those that the event program reads (shell patterns; one that matches nothing is reported, not an error)
+n_slices
+slice_numbers*
+ev_run
+ev_subrun
+ev_gate
+mc_run
+mc_subrun
+mc_nthEvtInFile
+mc_nthEvtInSpill
+mc_vtx
+vtx
+vtx_sz
+ANN_vtx
+ANN_vtx_sz
+hasMLPrediction
+isMinosMatchTrack
+muon_fuzz*
+blob_recoil_E*
+part_response_recoil_allNonMuonClusters_*
+part_response_total_recoil_passive_allNonMuonClusters_*
+recoil_summed_energy*
+MasterAnaDev_recoil_E*
+MasterAnaDev_ANN_recoil_E*
+MasterAnaDev_muon_*
+MasterAnaDev_minos_trk_*
+phys_n_dead_discr_pair_upstream_prim_track_proj
