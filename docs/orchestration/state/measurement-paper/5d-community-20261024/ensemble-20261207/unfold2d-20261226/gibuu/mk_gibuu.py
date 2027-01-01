@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "0000000000000000000000000000000000000000"                                     # the commit with the programs and the list of this job
+PIN = "5656c06f3a19c24ec909fb41e8b4ce205dbf5f67"                                     # the commit with the programs and the list of this job
 CORRECTED = None                                   # sha256 of gibuu-corrected.json in this folder
 READY = CORRECTED is not None
 STEP, LIMIT, LAST, HOURS = "gibuu", "01:00:00", 600, 1
