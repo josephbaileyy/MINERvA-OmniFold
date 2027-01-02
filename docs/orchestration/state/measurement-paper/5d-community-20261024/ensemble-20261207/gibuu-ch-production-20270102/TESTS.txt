@@ -1,31 +1,68 @@
 Python 3.11.14
-a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
-35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
+350954f82e215e41a74261d918490304abd20a2f35ba811ed44aef35e545a68b submit_remote.sh
+12630c061d7ba0d6bc16cee1cca820da0790e3dff06efc3568ed594f283d581e connect_gibuuchprod.sh
 Bash syntax OK connect_gibuuchprod.sh
 Bash syntax OK fetch_remote.sh
 Bash syntax OK job.sh
 Bash syntax OK setup_gibuu.sh
 Bash syntax OK submit_remote.sh
+test_runs_without_a_reading (test_production.EndToEnd.test_runs_without_a_reading) ... ok
 test_combined_memory_requirement (test_production.EndToEnd.test_combined_memory_requirement) ... ok
 test_failed_task_still_gets_terminal_diagnostics (test_production.EndToEnd.test_failed_task_still_gets_terminal_diagnostics) ... ok
-test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
-test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
-test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
 test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
-test_next_wave_sees_uncleared_task_files (test_production.EndToEnd.test_next_wave_sees_uncleared_task_files) ... ok
-test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
-test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
-test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
-test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
-test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
 test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
-test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
-test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
-test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
-test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 42.569s
+Ran 5 tests in 34.577s
+
+OK
+test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
+test_uncleared_task_files_are_recorded (test_production.EndToEnd.test_uncleared_task_files_are_recorded) ... ok
+test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
+test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 36.883s
+
+OK
+test_unreadable_node_folder_keeps_the_decision_on_copies (test_production.EndToEnd.test_unreadable_node_folder_keeps_the_decision_on_copies) ... ok
+test_failing_record_leaves_the_judgment (test_production.EndToEnd.test_failing_record_leaves_the_judgment) ... ok
+test_first_reservation_does_not_block_and_stays (test_production.EndToEnd.test_first_reservation_does_not_block_and_stays) ... ok
+test_measured_memory_stops_a_wave_that_does_not_fit (test_production.EndToEnd.test_measured_memory_stops_a_wave_that_does_not_fit) ... ok
+test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 29.961s
+
+OK
+test_room_is_asked_three_times (test_production.EndToEnd.test_room_is_asked_three_times) ... ok
+test_failed_report_on_packed_files_is_recorded (test_production.EndToEnd.test_failed_report_on_packed_files_is_recorded) ... ok
+test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
+test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
+test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 29.467s
+
+OK
+test_above_estimate_is_recorded_and_never_stops (test_production.EndToEnd.test_above_estimate_is_recorded_and_never_stops) ... ok
+test_journal_that_cannot_be_written_stops_nothing (test_production.EndToEnd.test_journal_that_cannot_be_written_stops_nothing) ... ok
+test_waiting_is_limited_in_the_whole_job (test_production.EndToEnd.test_waiting_is_limited_in_the_whole_job) ... ok
+test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
+test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 32.117s
+
+OK
+test_bad_journal_lines (test_production.EndToEnd.test_bad_journal_lines) ... ok
+test_missing_copy_stops (test_production.EndToEnd.test_missing_copy_stops) ... ok
+test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
+test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
+test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 26.376s
 
 OK
 test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
@@ -40,16 +77,31 @@ test_inner_protons_by_energy (test_production.Unit.test_inner_protons_by_energy)
 test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
 test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
 test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
-
-----------------------------------------------------------------------
-Ran 12 tests in 1.083s
-
-OK
 test_guards (test_connector.Connector.test_guards) ... ok
 test_snapshot (test_connector.Connector.test_snapshot) ... ok
 test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
 
 ----------------------------------------------------------------------
-Ran 3 tests in 0.812s
+Ran 15 tests in 4.526s
 
 OK
+
+Read-back lines of submit_tail.sh.in run on NERSC's full answer for job 64363703:
+JobId      64363703
+JobName    gibuuchprod
+Command    /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/job.sh
+WorkDir    /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z
+Features   cpu
+JobState   PENDING
+Reason     JobHeldUser
+Priority   0
+Account    m5425
+TimeLimit  01:30:00
+NumNodes   1-1
+QOS        regular_1
+Requeue    0
+StdOut     /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-64363703.out
+StdErr     /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-64363703.err
+Licenses   scratch:1
+Partition  regular_milan_ss11
+mismatches: none

@@ -1,6 +1,6 @@
-# GiBUU carbon and hydrogen production 7
+# GiBUU carbon and hydrogen production 11
 
-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
+Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 10 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
 
 ## First step on the node
 
@@ -16,7 +16,7 @@ For protons within 6 fm of the centre, each carbon run, the carbon mean and the 
 
 - `settings.json` holds pilot and reference pins, run identifiers, measured resource fields and the production schedule. The simulation time settings are also here. The known pilot grid hashes are checked against both grids.
 - `job.sh` runs five carbon waves of 16 tasks and two hydrogen waves of 40 tasks. It retains each card, exit, log and event file and clears disposable node work. Job manifests and task outputs are created exclusively. Whole-node allocation is capped at 90 minutes. The submit keeps a persistent reservation and releases only after the held readback confirms the requested job, command, work directory and CPU feature. Cancellation uses only a confirmed job ID. An unclear receipt or mismatched identity stays reserved for reconciliation.
-- The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. Confirm the regular queue's exact label before signing. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
+- The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. NERSC records the regular queue as `regular_1`: that stopped the first submit on 2 January 2027 (job 64363703, cancelled on hold, run time 0). The readback accepts exactly `regular` or `regular_1`. The reservation is now `.gibuuchprod-registered-2`; the first one stays. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
 - `production.json` includes both whole-log searches and all five weight summaries per run, T1–T7, target summaries, the two 20 GeV jump checks and the carbon–hydrogen combination. The fetch returns the JSON, log tails, checksums and accounting after termination. Event files stay on scratch.
 - `compare_carbon.py` is the home program for the below-20-GeV old-carbon comparison. It is outside the node payload. `FORM.md` has the unsigned request and handoff.
 
@@ -24,7 +24,37 @@ For protons within 6 fm of the centre, each carbon run, the carbon mean and the 
 
 The pilot reports bounds of 409 seconds for one carbon task and 109 seconds for one hydrogen task. Five carbon and two hydrogen waves give 2,263 seconds before overhead. With 300 seconds of estimated overhead that gives 2,563 seconds, or 5,126 seconds with the factor of two. The 840-second carbon and 240-second hydrogen limits plus a 600-second overhead allowance give 5,280 seconds within the 5,400-second allocation. The pilot's MaxRSS covers its whole batch step. The estimates in `settings.json` are labeled with their basis and remain distinct from the pilot observations.
 
-At startup the job records the node temporary filesystem type and total memory. Before every wave it checks that available memory covers the doubled task-memory and temporary-space estimates together. It also checks free temporary space, target filesystem space and target quota separately. The journal records the copied event files and cleared task directories. Leftovers stop the next wave, and the final wave also has a cleanup check. During each wave it samples per-task node space, records GNU time's maximum RSS and elapsed time for each task, and measures the retained files. The result and comparison are written after each wave, including the first, in `wave_resources.jsonl`. Disk sampling can miss brief peaks. Exit 6 means a wave could not fit or failed its resource comparison. The fetch prints the available resource journal and retained diagnostics.
+At startup the job records the node temporary filesystem type and total memory. Before every wave it checks that available memory covers the doubled task-memory and temporary-space estimates together. It also checks free temporary space, target filesystem space and target quota separately. The journal records the copied event files and cleared task directories. During each wave it samples per-task node space, records GNU time's maximum RSS and elapsed time for each task, and measures the retained files. The result and comparison are written after each wave, including the first, in `wave_resources.jsonl`. A value above an estimate is recorded and stops nothing. The next wave's check uses the larger of the estimate and the largest value measured so far on the same target, doubled. After a wave the job stops only if a successful run's copy of its events is missing. Disk sampling can miss brief peaks. Exit 6 means that a wave could not fit, that the free room could not be read, or that a copy was missing. The fetch prints the available resource journal and retained diagnostics.
+
+## Every place where the job can stop after the first wave has begun
+
+Line numbers are those of `job.sh`. The event files of finished waves always stay on scratch. "Lost" means that `production.json` isn't written.
+
+| line | stops when | protects |
+|---|---|---|
+| 120 | a run's output already exists (exit 2, lost) | earlier output |
+| 127 | free memory, node disk, scratch or quota can't be read in three tries, 20 s apart, or the job has already waited 120 s for such answers (exit 6, lost) | the node |
+| 131 | the next wave doesn't fit, or the check itself can't be made (exit 6, lost) | the node |
+| 141 | the copy of a successful run's events is missing (exit 6, lost) | the result |
+| 148, 152 | a sent file, a card or a flux file has changed (exit 2; lost at 148) | the result |
+| 149 | a copied input file of GiBUU has changed (exit 2, lost) | the result |
+| 153 | `production.json` is missing, for example because the judging program broke off, or the sums fail (exit 2) | the result |
+
+The checks before and after a wave read the runs' own files, not the journal `wave_resources.jsonl`. A damaged journal, or one that can't be written, stops nothing.
+
+Two cases are left as they are (director, 2 January 2027): error output that fails as well, and the rest of a resource line that was cut off in the middle. Both need a second fault at the same moment. And the judgment checks every run's copy and exit code again, so a wrong sample can't be used anyway.
+
+Recorded without a stop, in `production.json` under `recorded`:
+
+- `above_estimate`: memory, node disk or kept size above an estimate, with the runs.
+- `runs_without_reading`: a run without a readable exit code, time, memory, node disk or kept size. Each value counts separately. Without an exit code the run counts as failed. That includes a run whose events couldn't be copied whole (line 90).
+- `node_work_remaining`: a task folder left on the node, before a later wave or at the end.
+- `notes`: a failed try to read the free room, a failed reading after a wave, or a failed report on the packed input files.
+- `bad_journal_lines`: a journal line that can't be read, as text. The other lines stay.
+
+**Time:** with every wave at its limit (4,680 s), 480 s of other work and 120 s of waiting, the job takes 5,280 of its 5,400 seconds.
+
+A run that fails or reaches its time limit counts as failed. The job goes on, so that all faults are seen at once, and the sample isn't used (exit 4). Slurm ends the job at 90 minutes.
 
 ## Arithmetic
 
@@ -57,4 +87,4 @@ for f in *.sh; do bash -n "$f" || exit 1; done
 python3 -B -m unittest -v test_production test_connector
 ```
 
-Use a private, writable `TMPDIR`. The tests replace GiBUU, Slurm, the input tree, certificates, power checks and transport with local fixtures. They exercise the startup gate, all 160 mock task paths, the terminal fetch, the old-file T6 diagnostic, and the home comparison. No production job, real sample, credential, live scheduler, NERSC connection or socket was used. The regular queue readback, scale estimates and old sample's sampling spectrum still need verification on the runner side. The reported pilot and window-reading receipt pins came from limitation-resolver. This lane had no local copies of those receipts to verify independently. The patch excludes the two checksum manifests and the patch itself.
+Use a private, writable `TMPDIR`. The tests replace GiBUU, Slurm, the input tree, certificates, power checks and transport with local fixtures. They exercise the startup gate, all 160 mock task paths, the terminal fetch, the old-file T6 diagnostic, and the home comparison. No production job, real sample, credential, live scheduler, NERSC connection or socket was used. The scale estimates and old sample's sampling spectrum still need verification on the runner side. The reported pilot and window-reading receipt pins came from limitation-resolver. This lane had no local copies of those receipts to verify independently. The patch excludes the two checksum manifests and the patch itself.

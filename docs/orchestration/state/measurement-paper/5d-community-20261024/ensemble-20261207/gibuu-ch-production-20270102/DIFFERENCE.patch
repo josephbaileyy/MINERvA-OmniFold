@@ -1,217 +1,292 @@
 diff -ruN a/README.md b/README.md
---- a/README.md	2027-01-02 10:00:26.862397433 +0000
-+++ b/README.md	2027-01-02 10:00:26.864731066 +0000
+--- a/README.md	2027-01-02 10:56:31.719407210 +0000
++++ b/README.md	2027-01-02 10:56:31.721634419 +0000
 @@ -1,6 +1,6 @@
--# GiBUU carbon and hydrogen production 6
-+# GiBUU carbon and hydrogen production 7
+-# GiBUU carbon and hydrogen production 10
++# GiBUU carbon and hydrogen production 11
  
--Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 5 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
-+Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
+-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 9 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
++Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 10 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
  
  ## First step on the node
  
-@@ -10,7 +10,7 @@
+@@ -42,6 +42,8 @@
  
- On the new sample, all files pass T3/T4 and the target-level carbon negative-weight limit before the job builds reportable moments. Failed files remain on scratch. The final JSON has signed T6 shares by category and target, plus the same shares from the single pinned old carbon run. That old file is read without changing its access time. Its read error, if any, is informational and recorded in the JSON.
+ The checks before and after a wave read the runs' own files, not the journal `wave_resources.jsonl`. A damaged journal, or one that can't be written, stops nothing.
  
--For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
-+For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). If the total weight is zero, the share is null and there is no alert. A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
++Two cases are left as they are (director, 2 January 2027): error output that fails as well, and the rest of a resource line that was cut off in the middle. Both need a second fault at the same moment. And the judgment checks every run's copy and exit code again, so a wrong sample can't be used anyway.
++
+ Recorded without a stop, in `production.json` under `recorded`:
  
- ## Package
- 
+ - `above_estimate`: memory, node disk or kept size above an estimate, with the runs.
 diff -ruN a/TESTS.txt b/TESTS.txt
---- a/TESTS.txt	2027-01-02 10:00:26.862427168 +0000
-+++ b/TESTS.txt	2027-01-02 10:00:26.864762504 +0000
+--- a/TESTS.txt	2027-01-02 10:56:31.719435423 +0000
++++ b/TESTS.txt	2027-01-02 10:56:31.721669072 +0000
 @@ -1,6 +1,6 @@
  Python 3.11.14
--cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587 submit_remote.sh
--0812601075277a9c9d9fedb6cb2f46a34cbdb1d457f27c1ebe531ad7ed43e766 connect_gibuuchprod.sh
-+a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
-+35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
+-98e7213787efdb92e79d462a5869f8efe6a0702357cfb85d5acdb00dc89fc0cf submit_remote.sh
+-99a2caf8ddabbb6b45c90d42abbd2311f046b67f12428856a0706e8bb491ba85 connect_gibuuchprod.sh
++350954f82e215e41a74261d918490304abd20a2f35ba811ed44aef35e545a68b submit_remote.sh
++12630c061d7ba0d6bc16cee1cca820da0790e3dff06efc3568ed594f283d581e connect_gibuuchprod.sh
  Bash syntax OK connect_gibuuchprod.sh
  Bash syntax OK fetch_remote.sh
  Bash syntax OK job.sh
-@@ -23,6 +23,11 @@
- test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
- test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
- test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
+@@ -9,53 +9,60 @@
+ test_runs_without_a_reading (test_production.EndToEnd.test_runs_without_a_reading) ... ok
+ test_combined_memory_requirement (test_production.EndToEnd.test_combined_memory_requirement) ... ok
+ test_failed_task_still_gets_terminal_diagnostics (test_production.EndToEnd.test_failed_task_still_gets_terminal_diagnostics) ... ok
+-test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
+-test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
+-test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
++test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
++test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 6 tests in 36.698s
++Ran 5 tests in 34.577s
+ 
+ OK
+ test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
+ test_uncleared_task_files_are_recorded (test_production.EndToEnd.test_uncleared_task_files_are_recorded) ... ok
++test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
++test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
 +
 +----------------------------------------------------------------------
-+Ran 17 tests in 42.569s
++Ran 4 tests in 36.883s
 +
 +OK
++test_unreadable_node_folder_keeps_the_decision_on_copies (test_production.EndToEnd.test_unreadable_node_folder_keeps_the_decision_on_copies) ... ok
++test_failing_record_leaves_the_judgment (test_production.EndToEnd.test_failing_record_leaves_the_judgment) ... ok
+ test_first_reservation_does_not_block_and_stays (test_production.EndToEnd.test_first_reservation_does_not_block_and_stays) ... ok
+-test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
++test_measured_memory_stops_a_wave_that_does_not_fit (test_production.EndToEnd.test_measured_memory_stops_a_wave_that_does_not_fit) ... ok
+ test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 5 tests in 32.084s
++Ran 5 tests in 29.961s
+ 
+ OK
+ test_room_is_asked_three_times (test_production.EndToEnd.test_room_is_asked_three_times) ... ok
+ test_failed_report_on_packed_files_is_recorded (test_production.EndToEnd.test_failed_report_on_packed_files_is_recorded) ... ok
+ test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
+-test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
+-test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
++test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
++test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 5 tests in 26.508s
++Ran 5 tests in 29.467s
+ 
+ OK
+ test_above_estimate_is_recorded_and_never_stops (test_production.EndToEnd.test_above_estimate_is_recorded_and_never_stops) ... ok
+ test_journal_that_cannot_be_written_stops_nothing (test_production.EndToEnd.test_journal_that_cannot_be_written_stops_nothing) ... ok
+ test_waiting_is_limited_in_the_whole_job (test_production.EndToEnd.test_waiting_is_limited_in_the_whole_job) ... ok
+-test_measured_memory_stops_a_wave_that_does_not_fit (test_production.EndToEnd.test_measured_memory_stops_a_wave_that_does_not_fit) ... ok
+-test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
++test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
++test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 5 tests in 26.044s
++Ran 5 tests in 32.117s
+ 
+ OK
+ test_bad_journal_lines (test_production.EndToEnd.test_bad_journal_lines) ... ok
+ test_missing_copy_stops (test_production.EndToEnd.test_missing_copy_stops) ... ok
+ test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
+-test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
+-test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
+-test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
++test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
++test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 6 tests in 23.102s
++Ran 5 tests in 26.376s
+ 
+ OK
  test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
- test_carbon_comparison (test_production.Unit.test_carbon_comparison) ... ok
- test_complete_logs (test_production.Unit.test_complete_logs) ... ok
-@@ -35,11 +40,16 @@
- test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
- test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
- test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
-+
-+----------------------------------------------------------------------
-+Ran 12 tests in 1.083s
-+
-+OK
- test_guards (test_connector.Connector.test_guards) ... ok
- test_snapshot (test_connector.Connector.test_snapshot) ... ok
+@@ -75,7 +82,7 @@
  test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
  
  ----------------------------------------------------------------------
--Ran 32 tests in 39.457s
-+Ran 3 tests in 0.812s
+-Ran 15 tests in 3.282s
++Ran 15 tests in 4.526s
  
  OK
+ 
 diff -ruN a/connect_gibuuchprod.sh b/connect_gibuuchprod.sh
---- a/connect_gibuuchprod.sh	2027-01-02 10:00:26.862533742 +0000
-+++ b/connect_gibuuchprod.sh	2027-01-02 10:00:26.864865842 +0000
+--- a/connect_gibuuchprod.sh	2027-01-02 10:56:31.719542848 +0000
++++ b/connect_gibuuchprod.sh	2027-01-02 10:56:31.721781024 +0000
 @@ -96,7 +96,7 @@
  # <<< fleet portability
  SL=$HERE/submit_remote.sh
  SF=$HERE/fetch_remote.sh
--SL_SHA=cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587
-+SL_SHA=a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40
+-SL_SHA=98e7213787efdb92e79d462a5869f8efe6a0702357cfb85d5acdb00dc89fc0cf
++SL_SHA=350954f82e215e41a74261d918490304abd20a2f35ba811ed44aef35e545a68b
  SF_SHA=e9ca7d5d56b040a7c7345be50508f24bbbea31fa1bc2a0663c3a7217f51bb069
  READY=yes
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 diff -ruN a/diagnostics.py b/diagnostics.py
---- a/diagnostics.py	2027-01-02 10:00:26.862563858 +0000
-+++ b/diagnostics.py	2027-01-02 10:00:26.864896360 +0000
-@@ -20,6 +20,7 @@
- STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
- FINISHED = "BUU simulation: finished"
- INNER_ALERT = .02  # printed for the director; never a fault
-+INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
- INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
- 
- 
-@@ -236,7 +237,8 @@
- def inner_protons(events):
-     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
- 
--    rows counts protons. sum_w counts an event once in each line it belongs to."""
-+    rows counts protons. sum_w counts an event once in each line it belongs to.
-+    If the events' total weight is zero, sigma_share is null and there is no alert."""
-     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
-     for rows, w in events:
-         total.append(w)
-@@ -245,15 +247,15 @@
-             pid, charge, rw, x, y, z, en = r[2:9]
-             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
-                 continue
--            mev = (en-.93827)*1000
--            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
--            seen["above_50"] += mev > 50
-+            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
-+            seen["above_50"] += en > .98827
-         rows_in.update(seen)
-         for name, count in seen.items():
-             if count:
-                 weights[name].append(w)
-     sigma = math.fsum(total)
--    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
-+    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
-+                       sigma_share=math.fsum(ws)/sigma if sigma else None)
-             for name, ws in weights.items()}
- 
- 
-@@ -360,7 +362,7 @@
- 
- def inner_alert(inner, task):
-     share = inner["above_50"]["sigma_share"] if inner else 0
--    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
-+    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
- 
- 
- def report(root, grid_dir, data):
+--- a/diagnostics.py	2027-01-02 10:56:31.719573245 +0000
++++ b/diagnostics.py	2027-01-02 10:56:31.721812462 +0000
+@@ -471,7 +471,10 @@
+     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
+     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
+     out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
+-    out["recorded"] = wave_resources.recorded(data)
++    try:
++        out["recorded"] = wave_resources.recorded(data)
++    except Exception as exc:  # a report: whatever fails in it, the judgment is written
++        out["recorded"] = dict(error=f"{type(exc).__name__}: {exc}")
+     text = json.dumps(out, indent=2, allow_nan=False)
+     with Path("production.json").open("x") as stream:
+         print(text,file=stream)
 diff -ruN a/submit_remote.sh b/submit_remote.sh
---- a/submit_remote.sh	2027-01-02 10:00:26.862986777 +0000
-+++ b/submit_remote.sh	2027-01-02 10:00:26.865328042 +0000
-@@ -748,7 +748,7 @@
+--- a/submit_remote.sh	2027-01-02 10:56:31.720014412 +0000
++++ b/submit_remote.sh	2027-01-02 10:56:31.722244686 +0000
+@@ -770,7 +770,7 @@
      except (ValueError, OSError, KeyError, TypeError) as exc:
          sys.exit(f"STOP {exc}")
  @@END@@
--put diagnostics.py 35e29b035b4142b307fa6471d27e044ec51190b7c85d13c021825b97a556e722 21066 <<'@@END@@'
-+put diagnostics.py d3f197972faac99f2e22d4337f40a750ffa909fd045cefdf2073a72b5a180c33 21306 <<'@@END@@'
+-put diagnostics.py a6f6caff7c9765afbb1be19424e899deb8a53868b97a4b19c214c48b6752080f 21400 <<'@@END@@'
++put diagnostics.py f4b2048659112610f9db1516984dd8563295735629ada516e584876b1ba56a94 21570 <<'@@END@@'
  """Whole-log readings and signed diagnostics for the production sample."""
  import bisect
  from collections import Counter
-@@ -771,6 +771,7 @@
- STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
- FINISHED = "BUU simulation: finished"
- INNER_ALERT = .02  # printed for the director; never a fault
-+INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
- INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
+@@ -1244,7 +1244,10 @@
+     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
+     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
+     out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
+-    out["recorded"] = wave_resources.recorded(data)
++    try:
++        out["recorded"] = wave_resources.recorded(data)
++    except Exception as exc:  # a report: whatever fails in it, the judgment is written
++        out["recorded"] = dict(error=f"{type(exc).__name__}: {exc}")
+     text = json.dumps(out, indent=2, allow_nan=False)
+     with Path("production.json").open("x") as stream:
+         print(text,file=stream)
+@@ -1355,7 +1358,7 @@
+         print("PILOT GATE",fault["path"],fault["reason"])
+     sys.exit(0 if result["ok"] else 5)
+ @@END@@
+-put wave_resources.py 48a84676f3f82d1b05ce2689043fbaf1ec93569a419cbab252be88df957cceb7 6454 <<'@@END@@'
++put wave_resources.py 4fd46d716f95fa8e0005acc3cee330d44569f4554cf2b07e5f69710257309906 6833 <<'@@END@@'
+ """Check the room before each wave and record what each run used.
+ 
+ The checks read the runs' own files (gen/<run>/rc, resources.txt, FinalEvents.dat), never
+@@ -1430,8 +1433,13 @@
+ def finish(name, ids, node, root=GEN):
+     tasks = {str(n):observe(root/str(n)) for n in ids}
+     missing = [n for n,m in tasks.items() if m["exit_code"] == 0 and not m["events_copied"]]
+-    return dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
+-                missing_successful_copies=missing,node_work_remaining=remaining_work(node,ids),ok=not missing)
++    out = dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
++               missing_successful_copies=missing,ok=not missing)
++    try:
++        out["node_work_remaining"] = remaining_work(node,ids)
++    except OSError as exc:  # recorded; the decision on missing copies stays
++        out["node_work_error"] = f"{type(exc).__name__}: {exc}"
++    return out
  
  
-@@ -987,7 +988,8 @@
- def inner_protons(events):
-     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
- 
--    rows counts protons. sum_w counts an event once in each line it belongs to."""
-+    rows counts protons. sum_w counts an event once in each line it belongs to.
-+    If the events' total weight is zero, sigma_share is null and there is no alert."""
-     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
-     for rows, w in events:
-         total.append(w)
-@@ -996,15 +998,15 @@
-             pid, charge, rw, x, y, z, en = r[2:9]
-             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
-                 continue
--            mev = (en-.93827)*1000
--            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
--            seen["above_50"] += mev > 50
-+            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
-+            seen["above_50"] += en > .98827
-         rows_in.update(seen)
-         for name, count in seen.items():
-             if count:
-                 weights[name].append(w)
-     sigma = math.fsum(total)
--    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
-+    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
-+                       sigma_share=math.fsum(ws)/sigma if sigma else None)
-             for name, ws in weights.items()}
+ def journal(out):
+@@ -1481,7 +1489,9 @@
+                 node_work_remaining=[dict(stage=r["stage"],first=r.get("first"),tasks=r["node_work_remaining"])
+                                      for r in good if r["stage"] in ("before","final") and r.get("node_work_remaining")],
+                 notes=[dict(target=r.get("target"),first=r.get("first"),reason=r.get("reason"))
+-                       for r in good if r["stage"] == "note"],
++                       for r in good if r["stage"] == "note"]
++                      +[dict(target=r.get("target"),first=r.get("first"),reason=f"task folders not readable: {r['node_work_error']}")
++                        for r in good if "node_work_error" in r],
+                 bad_journal_lines=bad)
  
  
-@@ -1111,7 +1113,7 @@
- 
- def inner_alert(inner, task):
-     share = inner["above_50"]["sigma_share"] if inner else 0
--    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
-+    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
- 
- 
- def report(root, grid_dir, data):
-@@ -2572,7 +2574,7 @@
+@@ -2679,7 +2689,7 @@
  @@END@@
  exec 4>&-
  [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
--PIN=de5fa47f2f1fae9dcceaf88d2079552e16c551c9d800180fb86a249b169bd099
-+PIN=d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82
+-PIN=b8f311911d168d8c98fbb47cabb909efd1e4c1da03a2dcf4511ba6122db27fbe
++PIN=6b55c9a25fcf7f93a6f37e0431b67ed81579c85d1e937da97f284ced5fc88849
  got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
    sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
  need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
 diff -ruN a/test_production.py b/test_production.py
---- a/test_production.py	2027-01-02 10:00:26.863104588 +0000
-+++ b/test_production.py	2027-01-02 10:00:26.865435878 +0000
-@@ -271,6 +271,20 @@
-         below = diag.inner_protons([([proton(51,0)],.02),([proton(49,0)],.98)])
-         self.assertEqual(diag.inner_alert(below,4001),[])
-         self.assertEqual(diag.inner_alert(None,4101),[])
-+        # exact decimal energies as the file gives them, and both neighbours
-+        names = diag.INNER_BINS
-+        for i in range(11):
-+            edge = float(f"{.93827+i/100:.5f}")
-+            self.assertEqual(edge,diag.INNER_EDGES[i])
-+            for en,line in ((math.nextafter(edge,0),names[i]),(edge,names[i+1]),(math.nextafter(edge,2),names[i+1])):
-+                row = (1,0,1,1,.8,0,0,0,en,0,0,0,0,1,5)
-+                one = diag.inner_protons([([row],1)])
-+                self.assertEqual([k for k in names if one[k]["rows"]],[line])
-+                self.assertEqual(one["above_50"]["rows"],int(en > float("0.98827")))
-+        # total weight zero: the share is null, and no alert
-+        zero = diag.inner_protons([([proton(60,0)],1),([proton(60,0)],-1)])
-+        self.assertEqual(zero["above_50"],dict(events=2,rows=2,sum_w=0,sigma_share=None))
-+        self.assertEqual(diag.inner_alert(zero,4001),[])
+--- a/test_production.py	2027-01-02 10:56:31.719272893 +0000
++++ b/test_production.py	2027-01-02 10:56:31.721493372 +0000
+@@ -1032,6 +1032,43 @@
+         self.assertFalse(out["stop_use"])
+         self.assertEqual([w["runs"] for w in out["recorded"]["above_estimate"]],[["4150"]])
  
-     def test_threshold_jump_and_error(self):
-         limits = self.data["production"]["limits"]
++    def test_failing_record_leaves_the_judgment(self):
++        self.start()
++        self.adapt_job('python3 -B diagnostics.py "$L"',"python3 -B -c 'import sys,wave_resources,diagnostics; "
++                       "wave_resources.recorded=lambda d: 1/0; sys.exit(diagnostics.main())' \"$L\"")
++        r = self.job()
++        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
++        out = json.loads((self.pw/"production.json").read_text())
++        self.assertEqual(out["recorded"],dict(error="ZeroDivisionError: division by zero"))
++        self.assertFalse(out["stop_use"])
++        self.assertEqual(len(out["CH"]),206)
++
++    def test_unreadable_node_folder_keeps_the_decision_on_copies(self):
++        # The lookup of left task folders fails after every wave, with and without a missing copy.
++        call = 'python3 -B wave_resources.py after '
++        fault = ("python3 -B -c 'import sys,wave_resources as w\ndef bad(*a): raise OSError(\"invented\")\n"
++                 "w.remaining_work=bad\nsys.exit(w.main())' after ")
++        for lost in (False,True):
++            with self.subTest(lost=lost):
++                self.start()
++                self.adapt_job(call,fault)
++                if lost:
++                    needle = '  echo "$rc" > "$dest/rc" || return 2'
++                    self.adapt_job(needle,'  if [ "$n" = 4142 ]; then rm "$dest/FinalEvents.dat"; fi\n'+needle)
++                r = self.job()
++                if lost:
++                    self.assertEqual(r.returncode,6)
++                    last = self.journal()[-1]
++                    self.assertEqual(last["missing_successful_copies"],["4142"])
++                    self.assertIn("invented",last["node_work_error"])
++                else:
++                    self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
++                    out = json.loads((self.pw/"production.json").read_text())
++                    self.assertFalse(out["stop_use"])
++                    self.assertEqual([x["first"] for x in out["recorded"]["notes"]],
++                                     ["4001","4017","4033","4049","4065","4101","4141"])
++                self.reset_submission()
++
+     def test_bad_journal_lines(self):
+         # A broken line and a number that JSON can't hold, before the second and third wave.
+         self.start()
+diff -ruN a/wave_resources.py b/wave_resources.py
+--- a/wave_resources.py	2027-01-02 10:56:31.720121836 +0000
++++ b/wave_resources.py	2027-01-02 10:56:31.722349867 +0000
+@@ -72,8 +72,13 @@
+ def finish(name, ids, node, root=GEN):
+     tasks = {str(n):observe(root/str(n)) for n in ids}
+     missing = [n for n,m in tasks.items() if m["exit_code"] == 0 and not m["events_copied"]]
+-    return dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
+-                missing_successful_copies=missing,node_work_remaining=remaining_work(node,ids),ok=not missing)
++    out = dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
++               missing_successful_copies=missing,ok=not missing)
++    try:
++        out["node_work_remaining"] = remaining_work(node,ids)
++    except OSError as exc:  # recorded; the decision on missing copies stays
++        out["node_work_error"] = f"{type(exc).__name__}: {exc}"
++    return out
+ 
+ 
+ def journal(out):
+@@ -123,7 +128,9 @@
+                 node_work_remaining=[dict(stage=r["stage"],first=r.get("first"),tasks=r["node_work_remaining"])
+                                      for r in good if r["stage"] in ("before","final") and r.get("node_work_remaining")],
+                 notes=[dict(target=r.get("target"),first=r.get("first"),reason=r.get("reason"))
+-                       for r in good if r["stage"] == "note"],
++                       for r in good if r["stage"] == "note"]
++                      +[dict(target=r.get("target"),first=r.get("first"),reason=f"task folders not readable: {r['node_work_error']}")
++                        for r in good if "node_work_error" in r],
+                 bad_journal_lines=bad)
+ 
+ 

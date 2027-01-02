@@ -460,6 +460,7 @@ def report(root, grid_dir, data):
 
 def main():
     import pilot_gate
+    import wave_resources
     grid_dir = Path(sys.argv[1])
     data = production.settings()
     gate_path = Path("pilot_gate.json")
@@ -470,8 +471,13 @@ def main():
     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
     out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
+    try:
+        out["recorded"] = wave_resources.recorded(data)
+    except Exception as exc:  # a report: whatever fails in it, the judgment is written
+        out["recorded"] = dict(error=f"{type(exc).__name__}: {exc}")
+    text = json.dumps(out, indent=2, allow_nan=False)
     with Path("production.json").open("x") as stream:
-        print(json.dumps(out, indent=2, allow_nan=False),file=stream)
+        print(text,file=stream)
     return 4 if out["stop_use"] else 0
 
 

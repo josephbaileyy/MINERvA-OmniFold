@@ -84,17 +84,24 @@ task() {
   done
   wait "$runner"
   rc=$?
-  kb=$(du -sk "$w" | awk '{print $1}') && [[ $kb =~ ^[0-9]+$ ]] || return 2
+  kb=$(du -sk "$w" | awk '{print $1}') && [[ $kb =~ ^[0-9]+$ ]] || kb=0
   [ "$kb" -gt "$peak" ] && peak=$kb
   if [ -s "$w/FinalEvents.dat" ] && [ ! -L "$w/FinalEvents.dat" ]; then
     cat -- "$w/FinalEvents.dat" > "$dest/FinalEvents.dat" || return 2
   fi
+  # No exit code without a whole copy: the judgment then counts the run as failed.
   echo "$rc" > "$dest/rc" || return 2
-  read -r rss elapsed < "$w/task-time" || return 2
-  kept=$(du -sk "$dest" | awk '{print $1}') && [[ $kept =~ ^[0-9]+$ ]] || return 2
-  printf '%s %s %s %s\n' "$rss" "$peak" "$kept" "$elapsed" > "$dest/resources.txt" || return 2
-  rm -rf -- "$w" || return 2
+  # A missing reading or an uncleared folder is recorded after the wave and stops nothing.
+  rss= elapsed=
+  read -r rss elapsed < "$w/task-time" || echo "task=$n no time and memory reading"
+  kept=$(du -sk "$dest" | awk '{print $1}') && [[ $kept =~ ^[0-9]+$ ]] || kept=
+  printf '%s %s %s %s\n' "${rss:--}" "$peak" "${kept:--}" "${elapsed:--}" > "$dest/resources.txt" || echo "task=$n no resource line"
+  rm -rf -- "$w" || echo "task=$n work folder not cleared"
   echo "task=$n exit=$rc end=$(date -u +%FT%TZ)"
+}
+note() {
+  echo "NOTE $*"
+  python3 -B wave_resources.py note "$1" "$2" "$L" "$3" >&3 || echo "NOTE not in the journal"
 }
 wave_stop() {
   echo "GIBUUCHPROD rc=6 $*"
@@ -102,6 +109,7 @@ wave_stop() {
 }
 schedule=$(python3 -B production.py waves) || stop schedule
 bad=0
+waited=0
 while read -r target limit threads names; do
   read -r -a wave <<< "$names"
   first=${wave[0]}
@@ -111,9 +119,15 @@ while read -r target limit threads names; do
       absent "$d/FinalEvents.dat" "$d/gibuu.log" "$d/setup.log" "$d/rc" "$d/resources.txt" ||
       stop "existing output for task $n"
   done
-  node=$(free_kib "$L") && target_free=$(free_kib "$PW") && quota=$(quota_kib) &&
-    mem=$(awk '/^MemAvailable:/ && $2~/^[0-9]+$/ {print $2; ok=1} END {exit !ok}' /proc/meminfo) ||
-    wave_stop "cannot read free memory or space for wave $first"
+  for try in 1 2 3; do
+    node=$(free_kib "$L") && target_free=$(free_kib "$PW") && quota=$(quota_kib) &&
+      mem=$(awk '/^MemAvailable:/ && $2~/^[0-9]+$/ {print $2; ok=1} END {exit !ok}' /proc/meminfo) && break
+    note "$target" "$first" "free memory or space not readable, try $try"
+    # At most 120 s of waiting in the whole job.
+    [ "$try" -lt 3 ] && [ "$waited" -lt 120 ] || wave_stop "cannot read free memory or space for wave $first"
+    sleep 20
+    waited=$((waited+20))
+  done
   python3 -B wave_resources.py before "$target" "$first" "$L" "$node" "$mem" "$target_free" "$quota" >&3 ||
     wave_stop "next wave $first does not fit"
   pids=()
@@ -121,11 +135,16 @@ while read -r target limit threads names; do
     task "$n" "$limit" "$threads" & pids+=($!)
   done
   for p in "${pids[@]}"; do wait "$p" || bad=1; done
-  python3 -B wave_resources.py after "$target" "$first" "$L" "${wave[@]:1}" >&3 || wave_stop "wave $first resource observation"
+  python3 -B wave_resources.py after "$target" "$first" "$L" "${wave[@]:1}" >&3
+  case $? in
+    0) ;;
+    6) wave_stop "wave $first: the copy of a successful run is missing" ;;
+    *) note "$target" "$first" "no reading after the wave" ;;
+  esac
 done <<< "$schedule"
-python3 -B wave_resources.py final - - "$L" >&3 || wave_stop "temporary task files remain after final wave"
+python3 -B wave_resources.py final - - "$L" >&3 || echo "NOTE no final reading of the node"
+python3 -IB inputs.py packed "$IN" inputs-copy.sha256 || note - - "report on the packed input files failed"
 exec 3>&-
-python3 -IB inputs.py packed "$IN" inputs-copy.sha256 || stop "packed report"
 verify
 python3 -IB inputs.py check "$IN" inputs-copy.sha256 || stop "inputs changed"
 rc=0

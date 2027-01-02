@@ -112,13 +112,15 @@ def resources(data):
                 scratch_KiB=math.ceil(2*scratch))
 
 
-def wave_budget(data, name):
+def wave_budget(data, name, measured=None):
+    """Twice the larger of the estimate and the largest value measured so far on this target."""
     t = data["production"]["targets"][name]
-    estimates = data["production"]["estimates"]
-    memory = math.ceil(2*t["parallel"]*estimates[f"{name}_peak_KiB"]["estimate"])
-    node = math.ceil(2*t["parallel"]*estimates[f"{name}_node_KiB"]["estimate"])
+    each = {k:max(data["production"]["estimates"][f"{name}_{k}"]["estimate"],(measured or {}).get(k,0))
+            for k in ("peak_KiB","node_KiB","retained_KiB")}
+    memory = math.ceil(2*t["parallel"]*each["peak_KiB"])
+    node = math.ceil(2*t["parallel"]*each["node_KiB"])
     return dict(memory_KiB=memory+node, rss_KiB=memory, node_KiB=node,
-                target_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_retained_KiB"]["estimate"]))
+                target_KiB=math.ceil(2*t["parallel"]*each["retained_KiB"]))
 
 
 def directory_ids(root, data):
