@@ -1,0 +1,1 @@
+7f3c9ca66cf2a38a938d8024e7dc9479b8f23f270fee1ed642ec3e80da2edc95  /tmp/claude-1000/s/194001756937/scratchpad/gibuu-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu/fetch_remote.sh (sent as its verified snapshot)

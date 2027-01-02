@@ -1,0 +1,8 @@
+== cat logs/job-0.out sha256=7684b937a3f348bcb1399fb615bf85f349dd0fd855a540e28e2776bb47d52359 bytes=511
+== cat logs/job-0.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== ABSENT run/log/STOP-0
+== cat run/log/DONE-0 sha256=ebcfbe26b8c0237b1c4348accabf2eb762be9d6431d4bef31d4f0f104fcc83eb bytes=93
+== cat run/log/part-0/env.log sha256=798a4d8a4c2b1650ba55c5fcb0c7b1f94a5fb936da3d301d14c05ed4747f96f9 bytes=404
+== cat run/log/part-0/SHA256SUMS sha256=469e37d1a971f862275c2ba42adfc13e2eabb5a1d626c9da881e398c7432dacc bytes=229
+== base64 run/part-0.tsv sha256=375a7ca0a770e445c8ff932b91f6cb370702c173bee077a65989539bb5c5d145 bytes=1561
+== base64 run/part-0.tar sha256=60738ca454d4e1bcf4c1db39c3dee6d06905ea4dfc30de95628f630a9d91e25d bytes=1617920
