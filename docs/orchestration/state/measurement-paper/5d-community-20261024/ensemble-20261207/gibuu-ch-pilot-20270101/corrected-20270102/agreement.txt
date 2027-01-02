@@ -1,0 +1,26 @@
+AGREE  4.0e-15 23976 139.57 MeV, nine variants, today, cross section
+AGREE  1.8e-15 23976 139.57 MeV, nine variants, today, statistical error
+AGREE  0.0e+00 23976 139.57 MeV, nine variants, today, number of events
+AGREE  3.3e-15 23976 139.57 MeV, nine variants, corrected, cross section
+AGREE  2.2e-15 23976 139.57 MeV, nine variants, corrected, statistical error
+AGREE  0.0e+00 23976 139.57 MeV, nine variants, corrected, number of events
+AGREE  2.9e-15 2664 135 MeV, today, cross section
+AGREE  9.1e-16 2664 135 MeV, today, statistical error
+AGREE  0.0e+00 2664 135 MeV, today, number of events
+AGREE  2.9e-15 2664 135 MeV, corrected, cross section
+AGREE  6.7e-16 2664 135 MeV, corrected, statistical error
+AGREE  0.0e+00 2664 135 MeV, corrected, number of events
+AGREE  4.9e-16 65856 ratio r, today
+AGREE  0.0e+00 1 factor k, today
+AGREE  0.0e+00 3 kinds of ratio, today
+AGREE  7.1e-16 65856 ratio r, corrected
+AGREE  1.8e-16 1 factor k, corrected
+AGREE  0.0e+00 3 kinds of ratio, corrected
+AGREE  9.1e-14 1023 change of the ratio, D
+AGREE  0.0e+00 65856 kind of every cell, today
+AGREE  0.0e+00 65856 kind of every cell, corrected
+AGREE  0.0e+00 65856 region of the ratio
+AGREE  0.0e+00 2 cells at or below zero in it
+AGREE  1.2e-16 1 their share
+AGREE  0.0e+00 190 bins at or below zero (none in both)
+all agree ; theirs not compared: ['Dweight', 'error', 'events', 'joint72_ids', 'mask', 'nonpos', 'share', 'sum', 'total', 'variants', 'xsec']

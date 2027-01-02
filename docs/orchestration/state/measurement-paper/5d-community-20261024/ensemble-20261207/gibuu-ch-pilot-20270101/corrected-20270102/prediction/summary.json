@@ -1,0 +1,94 @@
+{
+ "schema": "gibuu-corrected/1",
+ "label": "PRELIMINARY, not released; simulation only",
+ "negative_weights": "events of negative weight added, with their sign",
+ "step_sha256": "cc57bfd95a0cf8e760ea9e72aead770c07c5cb8989509275395a36909ce0d514",
+ "files": {
+  "gibuu_cv_139.npz": "3eee151a7241946edd1faec7d33c41d024b3b0b5bf5a0f7ed48ce453f3f546c7",
+  "gibuu_cv_135.npz": "ac0ad788cd01e99c0b7033b9001e830607ac6b65d359b87c22d847c9464a4bc9",
+  "gibuu_cv_135_today.npz": "15daa971488fbb402ed874c7602eed005cced245908cc202f3bb18ccf4d83291",
+  "carbon/out.sha256": "302016fc36c3fd7c10e4c7fa4f111445a3597d7809d41a80752f1f477a617bb3"
+ },
+ "not_above_zero": {
+  "gibuu_C12_gen": [
+   8665,
+   38841,
+   39644,
+   54636,
+   55728
+  ],
+  "gibuu_C12_wonly": [
+   8665,
+   38841,
+   54636,
+   55728
+  ],
+  "gibuu_C12_ana_s202611011": [
+   8665,
+   38841
+  ],
+  "gibuu_C12_ana_s202611012": [
+   13369,
+   18135,
+   19142,
+   38841,
+   41354,
+   41653,
+   52782,
+   54636,
+   55728
+  ],
+  "gibuu_C12_ana_s202611013": [
+   19142,
+   38841,
+   41606,
+   45390,
+   53119,
+   55728
+  ],
+  "gibuu_C12_ana_s202611014": [
+   8665,
+   13369,
+   18135,
+   38841,
+   45390,
+   55728
+  ],
+  "gibuu_C12_ana_s202611015": [
+   8665,
+   18135,
+   32197,
+   38841,
+   41606,
+   55728
+  ],
+  "gibuu_C12_axisonly": [
+   8665,
+   38841
+  ],
+  "gibuu_C12_ana_mn": [
+   8665,
+   38841
+  ],
+  "gibuu_cv_139": [
+   8665,
+   38841,
+   39644,
+   54636,
+   55728
+  ],
+  "gibuu_cv_135": [
+   8665,
+   38841,
+   39644,
+   54636,
+   55728
+  ],
+  "gibuu_cv_135_today": []
+ },
+ "events": {
+  "all": 1904367,
+  "negative": 10864,
+  "positive": 1893503
+ }
+}

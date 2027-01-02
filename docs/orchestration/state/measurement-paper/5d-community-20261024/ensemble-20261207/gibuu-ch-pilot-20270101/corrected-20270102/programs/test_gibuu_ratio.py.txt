@@ -1,0 +1,124 @@
+"""With invented files: the same bytes as pvl_ratios.py itself gives on them, and every refusal."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE/"code")]
+import gibuu_ratio as G                                                 # noqa: E402
+import pvl_ratios as P                                                  # noqa: E402
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        d = self.d = Path(t.name)
+        r, L = np.random.default_rng(1), P.L
+        n = 2*65856                                                     # two events in every cell
+        cell = np.unravel_index(np.arange(n) % 65856, tuple(len(L.FINE[a])-1 for a in L.AXES5))
+        mid = [(np.asarray(L.FINE[a])[1:]+np.asarray(L.FINE[a])[:-1])/2 for a in L.AXES5]
+        gen = np.column_stack([m[c] for m, c in zip(mid, cell)]).astype(np.float32)
+        e = {f"edges_{i}": np.asarray(L.FINE[a]) for i, a in enumerate(L.AXES5)}
+        np.savez(d/"events.npz", pass_truth=np.ones(n, bool), MCgen=gen, w_truth=r.random(n), nedges=5, axes=np.array(["eavail", "q3", "W"], object),
+                 measured=np.zeros(3), **e)
+        cv = r.random(65856)*(r.random(65856) < .7)
+        np.savez(d/"central.npz", xsec_flat=cv)
+        ge = {f"edges_{a}": np.asarray(L.FINE[a]) for a in L.AXES5}
+        for name in ("genie", "gibuu", "new"):
+            x = r.random(65856)*1e-40*(r.random(65856) < .8)
+            np.savez(d/f"{name}.npz", xsec_flat=x, sumw2_flat=x*x*r.choice([1e-4, .1], 65856), **ge)
+        self.cfg = json.loads((HERE/"code/config-139.json").read_text())
+        self.real = json.loads(json.dumps(self.cfg))
+        c = self.real
+        c["vertices"] = {"gibuu": c["vertices"]["gibuu"]}
+        for spec, f in ((c["rungs"]["L-5D-PV"]["npz"], "events"), (c["rungs"]["L-5D-PV"]["nc"]["e"], "central"), (c["reference"], "genie"),
+                        (c["vertices"]["gibuu"], "gibuu")):
+            spec.update(path=str(d/f"{f}.npz"), sha256=G.sha(d/f"{f}.npz"))
+        (d/"real.json").write_text(json.dumps(c))
+        P.main(["--config", str(d/"real.json"), "--rung", "L-5D-PV", "--out", str(d/"real")])
+        # the same file with the places at NERSC in it: what the wrapper has to give
+        text = (d/"real/L-5D-PV/gibuu.json").read_text()
+        fake = self.cfg
+        for spec, old in ((fake["rungs"]["L-5D-PV"]["npz"], c["rungs"]["L-5D-PV"]["npz"]), (fake["rungs"]["L-5D-PV"]["nc"]["e"], c["rungs"]["L-5D-PV"]["nc"]["e"]),
+                          (fake["reference"], c["reference"]), (fake["vertices"]["gibuu"], c["vertices"]["gibuu"])):
+            text = text.replace(old["path"], spec["path"])
+            spec["sha256"] = old["sha256"]
+        self.want = G.hashlib.sha256(text.encode()).hexdigest()
+        code = d/"code"
+        code.mkdir()
+        for n in G.CODE:
+            (code/n).write_bytes((HERE/"code"/n).read_bytes())
+        (code/"config-139.json").write_text(json.dumps(fake))
+        for k, v in dict(HERE=d, TODAY=self.want, CENTRAL=G.sha(d/"central.npz"), REBUILT={k: G.sha(d/f"{k}.npz") for k in ("genie", "gibuu")}).items():
+            p = mock.patch.object(G, k, v)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def go(self, out, gibuu="gibuu", *more):
+        d = self.d
+        return G.main(["--events", str(d/"events.npz"), "--central", str(d/"central.npz"), "--genie", str(d/"genie.npz"),
+                       "--gibuu", str(d/f"{gibuu}.npz"), "--out", str(d/out), *more])
+
+    def test_all(self):
+        with self.assertRaises(SystemExit):
+            self.go("o/corrected", "new", "--corrected", "N")            # no control yet
+        with self.assertRaises(SystemExit):
+            self.go("o/as-now", "new")
+        self.assertEqual(self.go("o/as-now"), 0)
+        self.assertEqual(self.go("o/corrected", "new", "--corrected", "N"), 0)
+        new = json.loads((self.d/"o/corrected/L-5D-PV/gibuu.json").read_text())
+        self.assertEqual(new["source"], dict(path="N", sha256=G.sha(self.d/"new.npz")))
+        c = self.real
+        c["vertices"]["gibuu"].update(path=str(self.d/"new.npz"), sha256=G.sha(self.d/"new.npz"))
+        (self.d/"real2.json").write_text(json.dumps(c))
+        P.main(["--config", str(self.d/"real2.json"), "--rung", "L-5D-PV", "--out", str(self.d/"real2")])
+        self.assertEqual(new["r"], json.loads((self.d/"real2/L-5D-PV/gibuu.json").read_text())["r"])
+        # cells that fall below zero, chosen in and outside the region
+        with np.load(self.d/"gibuu.npz") as z, np.load(self.d/"genie.npz") as y, np.load(self.d/"central.npz") as v:
+            x, s2, inside = z["xsec_flat"].copy(), z["sumw2_flat"].copy(), (v["xsec_flat"] > 0) & (y["xsec_flat"] > 0)
+        pz = np.arange(65856)//294 % 16
+        good, far = (np.flatnonzero(inside & (x > 0) & (pz < 12))[[5, 50, 500]], np.flatnonzero(inside & (x > 0) & (pz >= 12))[:4])
+        empty = np.flatnonzero(inside & (x == 0) & (pz < 12))[:2]
+        vol = np.ones((14, 16, 7, 7, 6))
+        for i, a in enumerate(P.L.AXES5):
+            vol = vol*np.diff(P.L.FINE[a]).reshape([-1 if j == i else 1 for j in range(5)])
+        vol = vol.ravel()
+        region = inside & (pz < 12)
+        for share, rc in ((.5e-4, 0), (2e-4, 4)):
+            x2, v2 = x.copy(), s2.copy()
+            low = np.concatenate([good, empty])
+            x2[far], x2[low] = -1e-41, 0
+            total = (x2*vol)[region].sum()
+            x2[low], v2[low] = -share*total/(1+share)/len(low)/vol[low], 1e-90
+            np.savez(self.d/"low.npz", xsec_flat=x2, sumw2_flat=v2)
+            text = io.StringIO()
+            with contextlib.redirect_stdout(text):
+                self.assertEqual(self.go(f"o/low{rc}", "low", "--corrected", "N"), rc)
+            d = json.loads(text.getvalue().splitlines()[1])
+            self.assertEqual((d["cells_in_region"], d["at_or_below_zero"]), (int(region.sum()), 5))
+            self.assertAlmostEqual(d["their_share_of_the_total"]/share, 1, places=3)
+            labels = [json.loads((self.d/f"o/{n}/L-5D-PV/ratios.json").read_text())["vertices"]["gibuu"]["label"] for n in ("as-now", f"low{rc}")]
+            one = ("noisy", "off")
+            self.assertEqual(d["cells_that_change"], sum(a != b and not (a in one and b in one) for c, (a, b) in enumerate(zip(*labels)) if region[c]))
+            self.assertGreaterEqual(d["cells_that_change"], 1)
+        with mock.patch.object(G, "TODAY", "0"*64):
+            self.assertEqual(self.go("p/as-now"), 3)
+        with self.assertRaises(SystemExit):
+            self.go("o/again", "gibuu", "--corrected", "N")
+        z = G.Only({"a": 1}, {"b"})
+        self.assertRaises(SystemExit, z.__getitem__, "a")
+        np.savez(self.d/"central.npz", xsec_flat=np.zeros(65856))
+        with self.assertRaises(SystemExit):
+            self.go("q/as-now")
+
+
+if __name__ == "__main__":
+    unittest.main()

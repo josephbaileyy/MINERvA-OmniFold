@@ -1,0 +1,75 @@
+"""On December's real files with an invented negative part. Writes only into a temporary folder; prints no value."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import correct as C                                                     # noqa: E402
+
+TODAY = Path("/home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt")
+FETCH = Path("/home/agent/ibu-chi-data/gencmp139/fetch-20261222T045219Z/s.out")
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.d, r = Path(t.name), np.random.default_rng(3)
+        self.step = dict(schema="gibuu-negative-weights/1", faults=[], as_now={}, negative={}, events=dict(all=3), at_135={})
+
+        def part(x=None):
+            c = np.sort(r.choice(C.N, 50, False))
+            return dict(cell=c.tolist(), xsec=(-r.random(50)*1e-43).tolist(), sumw2=(r.random(50)*1e-88).tolist(), events=r.integers(1, 9, 50).tolist())
+        for v in C.VARIANTS:
+            with np.load(TODAY/f"gibuu_C12_{v}.npz") as z:
+                self.step["as_now"][v] = [C.sha(z[k].tobytes()) for k in C.KEYS]
+            self.step["negative"][v] = part()
+        self.step["at_135"] = dict(as_now=part(), negative=part())
+
+    def go(self, out="o", change=None, tail="read rc=0\n"):
+        s = json.loads(json.dumps(self.step))
+        if change:
+            change(s)
+        (self.d/"s.out").write_text("x\nBEGIN NEGATIVE-WEIGHTS\n"+json.dumps(s)+"\nEND NEGATIVE-WEIGHTS\n"+tail)
+        with contextlib.redirect_stdout(io.StringIO()):
+            return C.main(["--step", str(self.d/"s.out"), "--fetch", str(FETCH), "--today", str(TODAY), "--out", str(self.d/out)])
+
+    def test_good(self):
+        self.assertEqual(self.go(), 0)
+        o = self.d/"o/carbon/out"
+        self.assertEqual(len(list(o.glob("*.npz"))), 33)
+        rb = json.loads((o/"rebuild.json").read_text())
+        for name, rec in rb["outputs"].items():
+            self.assertEqual(C.sha((o/f"{name}.npz").read_bytes()), rec["sha256"])
+        for v in C.VARIANTS:
+            n = self.step["negative"][v]
+            with np.load(o/f"gibuu_C12_{v}.npz") as a, np.load(TODAY/f"gibuu_C12_{v}.npz") as b:
+                for k, m in zip(C.KEYS, ("xsec", "sumw2", "events")):
+                    want = b[k].copy()
+                    for c, x in zip(n["cell"], n[m]):
+                        want[c] += x
+                    self.assertTrue(np.array_equal(a[k], want))
+                low = [c for c, (e, x) in enumerate(zip(a["nevt_flat"].tolist(), a["xsec_flat"].tolist())) if e > 0 and x <= 0]
+            self.assertEqual(json.loads((self.d/"o/summary.json").read_text())["not_above_zero"][f"gibuu_C12_{v}"], low)
+            self.assertGreater(len(low), 0)
+        with np.load(self.d/"o/gibuu_cv_139.npz") as a, np.load(o/"gibuu_C12_gen.npz") as b:
+            self.assertTrue(np.array_equal(a["xsec_flat"], b["xsec_flat"]))
+            self.assertEqual(len(a["edges_pz"]), 17)
+
+    def test_refusals(self):
+        for i, (change, tail) in enumerate([(lambda s: s["faults"].append("x"), "read rc=0\n"), (None, "read rc=3\n"),
+                                            (lambda s: s["negative"].pop("gen"), "read rc=0\n"),
+                                            (lambda s: s["as_now"].update(wonly=["0"]*3), "read rc=0\n"),
+                                            (lambda s: s["negative"]["gen"]["cell"].__setitem__(1, s["negative"]["gen"]["cell"][0]), "read rc=0\n")]):
+            with self.subTest(i), self.assertRaises(SystemExit):
+                self.go(f"r{i}", change, tail)
+
+
+if __name__ == "__main__":
+    unittest.main()
