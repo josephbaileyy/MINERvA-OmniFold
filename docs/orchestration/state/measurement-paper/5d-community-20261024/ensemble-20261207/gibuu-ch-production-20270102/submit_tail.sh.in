@@ -1,0 +1,47 @@
+exec 4>&-
+[ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
+PIN=@PIN@
+got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+  sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
+need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
+[[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
+mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
+(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
+armed=1
+raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
+  --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
+  -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW" "$PIN") || stop sbatch
+[[ $raw =~ ^([1-9][0-9]*)(\;[A-Za-z0-9._-]+)?$ ]] || stop "sbatch printed [$raw]"
+JOB=${BASH_REMATCH[1]}
+kv=$(scontrol -o show job "$JOB") || stop "scontrol [$kv]"
+echo "held readback [$kv]"
+value() {
+  awk -v key="$1=" '
+    { for (i=1;i<=NF;i++) if (index($i,key)==1) { n++; got=substr($i,length(key)+1) } }
+    END { if (NR!=1 || n!=1 || got=="") exit 1; print got }
+  ' <<< "$kv"
+}
+field_exact() {
+  local got
+  got=$(value "$1") && [ "$got" = "$2" ] || stop "$1 observed [$got] expected [$2]"
+}
+field_exact JobId "$JOB"
+field_exact JobName "$J"
+field_exact Command "$PW/job.sh"
+field_exact WorkDir "$PW"
+identified=1
+(set -C; echo "$JOB" > job.jobid) || stop jobid
+field_exact Features cpu
+field_exact JobState PENDING
+field_exact Reason JobHeldUser
+field_exact Priority 0
+field_exact Account m5425
+field_exact TimeLimit "$TL"
+nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
+field_exact QOS 'regular'
+field_exact Requeue 0
+got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+  sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
+scontrol release "$JOB" || stop "release $JOB"
+armed=0
+echo "SUBMITTED job=$JOB PW=$PW"

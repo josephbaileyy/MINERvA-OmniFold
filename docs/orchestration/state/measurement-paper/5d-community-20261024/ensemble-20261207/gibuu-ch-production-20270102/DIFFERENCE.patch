@@ -1,0 +1,217 @@
+diff -ruN a/README.md b/README.md
+--- a/README.md	2027-01-02 10:00:26.862397433 +0000
++++ b/README.md	2027-01-02 10:00:26.864731066 +0000
+@@ -1,6 +1,6 @@
+-# GiBUU carbon and hydrogen production 6
++# GiBUU carbon and hydrogen production 7
+ 
+-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 5 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
++Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
+ 
+ ## First step on the node
+ 
+@@ -10,7 +10,7 @@
+ 
+ On the new sample, all files pass T3/T4 and the target-level carbon negative-weight limit before the job builds reportable moments. Failed files remain on scratch. The final JSON has signed T6 shares by category and target, plus the same shares from the single pinned old carbon run. That old file is read without changing its access time. Its read error, if any, is informational and recorded in the JSON.
+ 
+-For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
++For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). If the total weight is zero, the share is null and there is no alert. A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
+ 
+ ## Package
+ 
+diff -ruN a/TESTS.txt b/TESTS.txt
+--- a/TESTS.txt	2027-01-02 10:00:26.862427168 +0000
++++ b/TESTS.txt	2027-01-02 10:00:26.864762504 +0000
+@@ -1,6 +1,6 @@
+ Python 3.11.14
+-cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587 submit_remote.sh
+-0812601075277a9c9d9fedb6cb2f46a34cbdb1d457f27c1ebe531ad7ed43e766 connect_gibuuchprod.sh
++a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
++35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
+ Bash syntax OK connect_gibuuchprod.sh
+ Bash syntax OK fetch_remote.sh
+ Bash syntax OK job.sh
+@@ -23,6 +23,11 @@
+ test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
+ test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+ test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
++
++----------------------------------------------------------------------
++Ran 17 tests in 42.569s
++
++OK
+ test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
+ test_carbon_comparison (test_production.Unit.test_carbon_comparison) ... ok
+ test_complete_logs (test_production.Unit.test_complete_logs) ... ok
+@@ -35,11 +40,16 @@
+ test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
+ test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
+ test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
++
++----------------------------------------------------------------------
++Ran 12 tests in 1.083s
++
++OK
+ test_guards (test_connector.Connector.test_guards) ... ok
+ test_snapshot (test_connector.Connector.test_snapshot) ... ok
+ test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 32 tests in 39.457s
++Ran 3 tests in 0.812s
+ 
+ OK
+diff -ruN a/connect_gibuuchprod.sh b/connect_gibuuchprod.sh
+--- a/connect_gibuuchprod.sh	2027-01-02 10:00:26.862533742 +0000
++++ b/connect_gibuuchprod.sh	2027-01-02 10:00:26.864865842 +0000
+@@ -96,7 +96,7 @@
+ # <<< fleet portability
+ SL=$HERE/submit_remote.sh
+ SF=$HERE/fetch_remote.sh
+-SL_SHA=cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587
++SL_SHA=a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40
+ SF_SHA=e9ca7d5d56b040a7c7345be50508f24bbbea31fa1bc2a0663c3a7217f51bb069
+ READY=yes
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+diff -ruN a/diagnostics.py b/diagnostics.py
+--- a/diagnostics.py	2027-01-02 10:00:26.862563858 +0000
++++ b/diagnostics.py	2027-01-02 10:00:26.864896360 +0000
+@@ -20,6 +20,7 @@
+ STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
+ FINISHED = "BUU simulation: finished"
+ INNER_ALERT = .02  # printed for the director; never a fault
++INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
+ INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
+ 
+ 
+@@ -236,7 +237,8 @@
+ def inner_protons(events):
+     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
+ 
+-    rows counts protons. sum_w counts an event once in each line it belongs to."""
++    rows counts protons. sum_w counts an event once in each line it belongs to.
++    If the events' total weight is zero, sigma_share is null and there is no alert."""
+     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
+     for rows, w in events:
+         total.append(w)
+@@ -245,15 +247,15 @@
+             pid, charge, rw, x, y, z, en = r[2:9]
+             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
+                 continue
+-            mev = (en-.93827)*1000
+-            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
+-            seen["above_50"] += mev > 50
++            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
++            seen["above_50"] += en > .98827
+         rows_in.update(seen)
+         for name, count in seen.items():
+             if count:
+                 weights[name].append(w)
+     sigma = math.fsum(total)
+-    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
++    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
++                       sigma_share=math.fsum(ws)/sigma if sigma else None)
+             for name, ws in weights.items()}
+ 
+ 
+@@ -360,7 +362,7 @@
+ 
+ def inner_alert(inner, task):
+     share = inner["above_50"]["sigma_share"] if inner else 0
+-    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
++    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
+ 
+ 
+ def report(root, grid_dir, data):
+diff -ruN a/submit_remote.sh b/submit_remote.sh
+--- a/submit_remote.sh	2027-01-02 10:00:26.862986777 +0000
++++ b/submit_remote.sh	2027-01-02 10:00:26.865328042 +0000
+@@ -748,7 +748,7 @@
+     except (ValueError, OSError, KeyError, TypeError) as exc:
+         sys.exit(f"STOP {exc}")
+ @@END@@
+-put diagnostics.py 35e29b035b4142b307fa6471d27e044ec51190b7c85d13c021825b97a556e722 21066 <<'@@END@@'
++put diagnostics.py d3f197972faac99f2e22d4337f40a750ffa909fd045cefdf2073a72b5a180c33 21306 <<'@@END@@'
+ """Whole-log readings and signed diagnostics for the production sample."""
+ import bisect
+ from collections import Counter
+@@ -771,6 +771,7 @@
+ STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
+ FINISHED = "BUU simulation: finished"
+ INNER_ALERT = .02  # printed for the director; never a fault
++INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
+ INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
+ 
+ 
+@@ -987,7 +988,8 @@
+ def inner_protons(events):
+     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
+ 
+-    rows counts protons. sum_w counts an event once in each line it belongs to."""
++    rows counts protons. sum_w counts an event once in each line it belongs to.
++    If the events' total weight is zero, sigma_share is null and there is no alert."""
+     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
+     for rows, w in events:
+         total.append(w)
+@@ -996,15 +998,15 @@
+             pid, charge, rw, x, y, z, en = r[2:9]
+             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
+                 continue
+-            mev = (en-.93827)*1000
+-            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
+-            seen["above_50"] += mev > 50
++            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
++            seen["above_50"] += en > .98827
+         rows_in.update(seen)
+         for name, count in seen.items():
+             if count:
+                 weights[name].append(w)
+     sigma = math.fsum(total)
+-    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
++    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
++                       sigma_share=math.fsum(ws)/sigma if sigma else None)
+             for name, ws in weights.items()}
+ 
+ 
+@@ -1111,7 +1113,7 @@
+ 
+ def inner_alert(inner, task):
+     share = inner["above_50"]["sigma_share"] if inner else 0
+-    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
++    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
+ 
+ 
+ def report(root, grid_dir, data):
+@@ -2572,7 +2574,7 @@
+ @@END@@
+ exec 4>&-
+ [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
+-PIN=de5fa47f2f1fae9dcceaf88d2079552e16c551c9d800180fb86a249b169bd099
++PIN=d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
+ need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
+diff -ruN a/test_production.py b/test_production.py
+--- a/test_production.py	2027-01-02 10:00:26.863104588 +0000
++++ b/test_production.py	2027-01-02 10:00:26.865435878 +0000
+@@ -271,6 +271,20 @@
+         below = diag.inner_protons([([proton(51,0)],.02),([proton(49,0)],.98)])
+         self.assertEqual(diag.inner_alert(below,4001),[])
+         self.assertEqual(diag.inner_alert(None,4101),[])
++        # exact decimal energies as the file gives them, and both neighbours
++        names = diag.INNER_BINS
++        for i in range(11):
++            edge = float(f"{.93827+i/100:.5f}")
++            self.assertEqual(edge,diag.INNER_EDGES[i])
++            for en,line in ((math.nextafter(edge,0),names[i]),(edge,names[i+1]),(math.nextafter(edge,2),names[i+1])):
++                row = (1,0,1,1,.8,0,0,0,en,0,0,0,0,1,5)
++                one = diag.inner_protons([([row],1)])
++                self.assertEqual([k for k in names if one[k]["rows"]],[line])
++                self.assertEqual(one["above_50"]["rows"],int(en > float("0.98827")))
++        # total weight zero: the share is null, and no alert
++        zero = diag.inner_protons([([proton(60,0)],1),([proton(60,0)],-1)])
++        self.assertEqual(zero["above_50"],dict(events=2,rows=2,sum_w=0,sigma_share=None))
++        self.assertEqual(diag.inner_alert(zero,4001),[])
+ 
+     def test_threshold_jump_and_error(self):
+         limits = self.data["production"]["limits"]

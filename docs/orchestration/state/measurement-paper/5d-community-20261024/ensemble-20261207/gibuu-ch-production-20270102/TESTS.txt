@@ -1,0 +1,55 @@
+Python 3.11.14
+a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
+35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
+Bash syntax OK connect_gibuuchprod.sh
+Bash syntax OK fetch_remote.sh
+Bash syntax OK job.sh
+Bash syntax OK setup_gibuu.sh
+Bash syntax OK submit_remote.sh
+test_combined_memory_requirement (test_production.EndToEnd.test_combined_memory_requirement) ... ok
+test_failed_task_still_gets_terminal_diagnostics (test_production.EndToEnd.test_failed_task_still_gets_terminal_diagnostics) ... ok
+test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
+test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
+test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
+test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
+test_next_wave_sees_uncleared_task_files (test_production.EndToEnd.test_next_wave_sees_uncleared_task_files) ... ok
+test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
+test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
+test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
+test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
+test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
+test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
+test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
+test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
+test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 42.569s
+
+OK
+test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
+test_carbon_comparison (test_production.Unit.test_carbon_comparison) ... ok
+test_complete_logs (test_production.Unit.test_complete_logs) ... ok
+test_fixed_limits_cannot_be_loosened (test_production.Unit.test_fixed_limits_cannot_be_loosened) ... ok
+test_flux_and_weight (test_production.Unit.test_flux_and_weight) ... ok
+test_flux_faults (test_production.Unit.test_flux_faults) ... ok
+test_frozen_cards_and_planted_pilot_settings (test_production.Unit.test_frozen_cards_and_planted_pilot_settings) ... ok
+test_gate_t3_sees_negative_event_and_t4_sees_weight_mismatch (test_production.Unit.test_gate_t3_sees_negative_event_and_t4_sees_weight_mismatch) ... ok
+test_inner_protons_by_energy (test_production.Unit.test_inner_protons_by_energy) ... ok
+test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
+test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
+test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.083s
+
+OK
+test_guards (test_connector.Connector.test_guards) ... ok
+test_snapshot (test_connector.Connector.test_snapshot) ... ok
+test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.812s
+
+OK
