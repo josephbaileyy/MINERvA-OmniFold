@@ -262,6 +262,9 @@ EXTRA_PACKAGES = {
     # 2026-12-28, note-exec: the users' programs on the real packed files, before the release (plan approved by the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228":
         "Check of the packed per-event weights as a user would use them (login route, one CPU job)",
+    # 2027-01-02, limitation-resolver: the packed weights with the corrected GiBUU starting shape, for the release (yes in kind by the director, 2 January 2027)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-gibuu-20270103":
+        "GiBUU's column of the packed per-event weights, made again (login route, one CPU job)",
     # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
         "Permanent copies of version 2's files (login route, one xfer job each)",
