@@ -1,0 +1,131 @@
+host=login10 start=2027-01-02T03:31:38Z W=/pscratch/sd/j/josephrb/stepa-t2
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|TotalCPU|MaxRSS|AllocTRES|NodeList
+64343447|stepa_tables2|m5425|regular_1|FAILED|2:0|2027-01-01T19:09:19|2027-01-01T19:25:56|997|11:41.806||billing=256,cpu=256,energy=306238,mem=487802M,node=1|nid006867
+64343447.batch|batch|m5425||FAILED|2:0|2027-01-01T19:09:19|2027-01-01T19:25:56|997|11:41.806|80312484K|cpu=256,mem=487802M,node=1|nid006867
+64343447.extern|extern|m5425||COMPLETED|0:0|2027-01-01T19:09:19|2027-01-01T19:25:56|997|00:00:00||billing=256,cpu=256,mem=487802M,node=1|nid006867
+JOB NOT GOOD: Slurm says [FAILED 2:0]
+== FILE /pscratch/sd/j/josephrb/stepa-t2-stage/slurm-64343447.out sha256=c4c7cb9764e17b131da928a4f87b02e585e0b08aa778dba551376c49244a01ca
+host=nid006867 job=64343447 cpus=256 start=2027-01-02T03:09:23Z M=d982b33e8633f4e5b6714e5a9780d36c8861b028
+times of 1835 of our event files written down
+protected flux file before: {'atime_ns': 1795745759000000000, 'mtime_ns': 1630424966000000000, 'size': 25403} 2027-01-02T03:09:49Z
+-- 1 checks done 03:10:02Z
+-- 2 store reached through root://fndca1.fnal.gov:1095/ 03:10:04Z
+SLIM: 86 new files there
+-- 3 program a2d5037fb9502b2a443f9b22ac11efa89fc9edce28405f885f5f9c4e703d29ba and slim copies there 03:23:05Z
+RUN new-1L-ordinary rc=0
+RUN new-1L rc=0
+RUN old-1L rc=1
+CODE its log says: STEP A, in old-1L
+CODE its log says: Can't find, in old-1L
+CODE its log says: Bailing, in old-1L
+CODE its log says: Error, in old-1L
+SAME AS VERSION 2: new 1L
+TABLES new 1L: all written
+RUN old-1L-ordinary rc=0
+FAILED: old-1L
+STOP period 1L; the others weren't started
+protected flux file after: {'atime_ns': 1795745759000000000, 'mtime_ns': 1630424966000000000, 'size': 25403} 2027-01-02T03:25:47Z
+times of 1835 of our event files unchanged
+STEPA rc=2 STOP end=2027-01-02T03:25:56Z
+== END /pscratch/sd/j/josephrb/stepa-t2-stage/slurm-64343447.out
+MISSING /pscratch/sd/j/josephrb/stepa-t2/tables.sha256
+build/build.log
+build/setup.txt
+counts/new-1L.jsonl
+evlogs/new-1L-ordinary.log
+evlogs/new-1L.log
+evlogs/old-1L-ordinary.log
+evlogs/old-1L.log
+flux-times.json
+our-times.json
+why/new-1L-make.txt
+why/new-1L-same.txt
+why/seconds.txt
+why/sizes.txt
+why/slim-new_data_1A_0-1.txt
+why/slim-new_data_1A_1-1.txt
+why/slim-new_data_1A_2-1.txt
+why/slim-new_data_1A_3-1.txt
+why/slim-new_data_1A_4-1.txt
+why/slim-new_data_1B_0-1.txt
+why/slim-new_data_1B_1-1.txt
+why/slim-new_data_1B_2-1.txt
+why/slim-new_data_1B_3-1.txt
+why/slim-new_data_1B_4-1.txt
+why/slim-new_data_1C_0-1.txt
+why/slim-new_data_1C_1-1.txt
+why/slim-new_data_1C_2-1.txt
+why/slim-new_data_1C_3-1.txt
+why/slim-new_data_1C_4-1.txt
+why/slim-new_data_1D_0-1.txt
+why/slim-new_data_1D_1-1.txt
+why/slim-new_data_1D_2-1.txt
+why/slim-new_data_1D_3-1.txt
+why/slim-new_data_1D_4-1.txt
+why/slim-new_data_1E_0-1.txt
+why/slim-new_data_1E_1-1.txt
+why/slim-new_data_1E_2-1.txt
+why/slim-new_data_1E_3-1.txt
+why/slim-new_data_1E_4-1.txt
+why/slim-new_data_1F_0-1.txt
+why/slim-new_data_1F_1-1.txt
+why/slim-new_data_1F_2-1.txt
+why/slim-new_data_1F_3-1.txt
+why/slim-new_data_1F_4-1.txt
+why/slim-new_data_1G_0-1.txt
+why/slim-new_data_1G_1-1.txt
+why/slim-new_data_1G_2-1.txt
+why/slim-new_data_1G_3-1.txt
+why/slim-new_data_1G_4-1.txt
+why/slim-new_data_1L_0-1.txt
+why/slim-new_data_1L_1-1.txt
+why/slim-new_data_1L_10-1.txt
+why/slim-new_data_1L_11-1.txt
+why/slim-new_data_1L_12-1.txt
+why/slim-new_data_1L_13-1.txt
+why/slim-new_data_1L_2-1.txt
+why/slim-new_data_1L_3-1.txt
+why/slim-new_data_1L_4-1.txt
+why/slim-new_data_1L_5-1.txt
+why/slim-new_data_1L_6-1.txt
+why/slim-new_data_1L_7-1.txt
+why/slim-new_data_1L_8-1.txt
+why/slim-new_data_1L_9-1.txt
+why/slim-new_data_1M_0-1.txt
+why/slim-new_data_1M_1-1.txt
+why/slim-new_data_1M_2-1.txt
+why/slim-new_data_1M_3-1.txt
+why/slim-new_data_1M_4-1.txt
+why/slim-new_data_1N_0-1.txt
+why/slim-new_data_1N_1-1.txt
+why/slim-new_data_1N_2-1.txt
+why/slim-new_data_1N_3-1.txt
+why/slim-new_data_1N_4-1.txt
+why/slim-new_data_1O_0-1.txt
+why/slim-new_data_1O_1-1.txt
+why/slim-new_data_1O_2-1.txt
+why/slim-new_data_1O_3-1.txt
+why/slim-new_data_1O_4-1.txt
+why/slim-new_data_1P_0-1.txt
+why/slim-new_data_1P_1-1.txt
+why/slim-new_data_1P_2-1.txt
+why/slim-new_data_1P_3-1.txt
+why/slim-new_data_1P_4-1.txt
+why/slim-new_mc_1A_0-1.txt
+why/slim-new_mc_1B_0-1.txt
+why/slim-new_mc_1C_0-1.txt
+why/slim-new_mc_1D_0-1.txt
+why/slim-new_mc_1E_0-1.txt
+why/slim-new_mc_1F_0-1.txt
+why/slim-new_mc_1G_0-1.txt
+why/slim-new_mc_1L_0-1.txt
+why/slim-new_mc_1L_1-1.txt
+why/slim-new_mc_1L_2-1.txt
+why/slim-new_mc_1L_3-1.txt
+why/slim-new_mc_1L_4-1.txt
+why/slim-new_mc_1L_5-1.txt
+why/slim-new_mc_1M_0-1.txt
+why/slim-new_mc_1N_0-1.txt
+why/slim-new_mc_1O_0-1.txt
+why/slim-new_mc_1P_0-1.txt
+end=2027-01-02T03:31:38Z rc=3
