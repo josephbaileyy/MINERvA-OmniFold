@@ -119,6 +119,12 @@ class Closed(unittest.TestCase):
                 "tmp isn't a folder": (lambda: (self.d / "tmp").rmdir(), lambda: (self.d / "tmp").mkdir()),
                 "pushInsteadOf isn't": (lambda: git(self.root, "config", "--unset", f"url.{C.NOWHERE}.pushInsteadOf"), lambda: git(self.root, "config", f"url.{C.NOWHERE}.pushInsteadOf", "")),
                 "2 settings change addresses": (lambda: git(self.root, "config", "url.https://github.com/.pushInsteadOf", "x"), None)}
+        git(self.root, "config", "url.https://a-block.invalid/.insteadOf", "https://github.com/some/one")          # a block from elsewhere is no opening
+        C.closed(self.root)
+        for other in ("https://a-block.invalid.example.org/", "https://a-block.invalid/x/"):
+            git(self.root, "config", f"url.{other}.insteadOf", "https://github.com/some/one")
+            self.stops("2 settings change addresses", "check")
+            git(self.root, "config", "--unset", f"url.{other}.insteadOf")
         for why, (do, undo) in said.items():
             with self.subTest(why):
                 do()

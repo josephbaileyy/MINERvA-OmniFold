@@ -9,6 +9,7 @@ that block they do what they did before.
 match    the report.json of the match of missed events with the list of true events. Its counts were made before any of these runs. They say in which
          variations nothing changes (missed_weights_changed is 0)
 before   version 2's sixteen-cell assembly, whose f and unchanged blocks must come out again, bit for bit
+model    optional: {"path", "sha256"} of the model block that replaces version 2's. Then C_model_frac and C_model_abs are the only other blocks that may differ
 steps    the runs' two steps, trial and all: check_runs.py's members.tsv, the small JSON beside it that says pass, and the folder with the runs' files,
          <run>/product/<run>.npz, <run>/record.union.npz and <run>/record.added.npz
 
@@ -31,6 +32,7 @@ import v2_union_cells as uc
 from v2_union_cells import exact_keys, is_sha256, pinned_bytes, refuse, strict_json
 
 KEYS = ("match", "before", "steps")
+MODEL_BLOCKS = ("C_model_frac", "C_model_abs")
 RUNS = [f"S1_{band}_{i}" for band, n in sorted(sa.EXPECT.items()) if band not in sa.DETECTOR_BANDS for i in range(n)]
 REFERENCE = "ms139_tune_v1"                                     # its file also holds the sums with version 2's central weights
 ADDED = ("run", "product_sha256", "weights_sha256", "own_wt_sha256", "flux_universe", "sum", "sum_released", "events", "edges_pt", "edges_pz", "flux",
@@ -39,8 +41,8 @@ CM2 = 1.0e4                                                     # xsec_nd: cm^2 
 
 
 def check_spec(d) -> None:
-    exact_keys(d, KEYS, "inputs: own_weights")
-    for k in ("match", "before"):
+    exact_keys(d, (*KEYS, "model") if "model" in d else KEYS, "inputs: own_weights")
+    for k in ("match", "before", *(["model"] if "model" in d else [])):
         exact_keys(d[k], ("path", "sha256"), f"inputs: own_weights: {k}")
     if not isinstance(d["steps"], list) or not d["steps"]:
         refuse("inputs: own_weights: steps is not a list with entries")
@@ -127,8 +129,13 @@ def check_unchanged(spec: dict, base: Path, new: dict) -> list[str]:
     blocks = json.loads(str(old["meta"]))["blocks"]
     if set(blocks) != {k for k in new if k in blocks} or not any(map(made_again, blocks)):
         refuse("own weights: version 2's assembly has other blocks")
-    stay = ["f", *(k for k in blocks if not made_again(k)), "C_model_frac", "C_model_abs"]
+    stay = ["f", *(k for k in blocks if not made_again(k)), *MODEL_BLOCKS]
     bad = [k for k in stay if new[k].dtype != old[k].dtype or new[k].shape != old[k].shape or new[k].tobytes() != old[k].tobytes()]
+    if "model" in spec:                                         # the two must be the named file's, and both must have changed
+        with np.load(io.BytesIO(pinned_bytes(spec["model"], base, "own weights: the new model block")), allow_pickle=False) as z:
+            if not np.array_equal(z["C_model"], new["C_model_frac"]) or not np.array_equal(z["C_abs"], new["C_model_abs"]) or not set(MODEL_BLOCKS) <= set(bad):
+                refuse("own weights: the model block isn't the one named as new, or it is version 2's")
+        bad, stay = [k for k in bad if k not in MODEL_BLOCKS], [k for k in stay if k not in MODEL_BLOCKS]
     if bad:
         refuse(f"own weights: {', '.join(bad)} should be version 2's, bit for bit, and isn't")
     return stay
