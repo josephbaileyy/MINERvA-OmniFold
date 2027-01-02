@@ -1,0 +1,1 @@
+66b54389a10bebe3adc88e8020076b99d2179b20a839d58be5677faa075139c4  /home/agent/eav139-stepa-20270101/docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a-launch/connect_stepa.sh
