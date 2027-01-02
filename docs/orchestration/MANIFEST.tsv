@@ -11283,6 +11283,7 @@ docs/orchestration/state/ibu-truths139-20261225/readout-20261228/recalc-newcov.p
 docs/orchestration/state/ibu-truths139-20261225/readout-20261228/review-1.json.txt	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
 docs/orchestration/state/ibu-truths139-20261225/readout-20261228/review-2.json.txt	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
 docs/orchestration/state/ibu-truths139-20261225/readout-20261228/review-changes.json.txt	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
+docs/orchestration/state/ibu-truths139-20261225/readout-again-20270102/BOUND-4.md	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
 docs/orchestration/state/ibu-truths139-20261225/readout-more-20261230/BOUND-3.md	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
 docs/orchestration/state/ibu-truths139-20261225/readout-more-20261230/README.md	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
 docs/orchestration/state/ibu-truths139-20261225/readout-more-20261230/reading-more-1.json.txt	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes

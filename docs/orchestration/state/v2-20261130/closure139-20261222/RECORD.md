@@ -52,3 +52,11 @@ SPECTRA-FILE unscaled b88eeb2d459de545ef9101f8a8f0e32babf00876905d9760f2303d58da
 Files: `projection/projection/projection.json` and `without-scaling/projection/projection/projection.json` in `docs/orchestration/state/v2-5d-own-weights-20261227/`.
 
 **The second part of the nominal criterion (2026-12-27, read once).** The reading by `SECOND-PART.md`, a second calculation, both versions of the words for the note, and a comparison of two standard deviations made after the reading are in `nominal-part2-result-20261227/`. The folder is closed to the lanes COVFIX, tune-generator, data-truth and bias-plan for now.
+
+**The closure tests once more with the replaced covariances.** By the director, by the same rules and before the reading. Each line names one new file.
+
+REPEAT-FILE scaled b93f25535e73d6f8a20fa64e421bd7f7497f800a37a6fe7c3b0e5bd5a19bc3e7
+REPEAT-FILE unscaled 04377a085a4714c0e73f85caaa4a9d355283dc8615df170e7ff23ec086288800
+REPEAT-FILE cells-scaled aefe3899d231196b92d0eb964b5730c0ff052a6449fcc7d12c11d92ff4a9f12e
+REPEAT-FILE cells-unscaled 36d2445939ae2d077dfa969a4da35270108cd9c4417a0465753043030b519237
+REPEAT-FILE block-unscaled ff325d332250e3e83ce47b178a7b867c2ce3245d8f15d8092c648a810dea4156
