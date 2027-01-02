@@ -699,6 +699,70 @@ class Refusals(Case):
                 self.refused(words, {**d, "periods": p})
 
 
+class Again(Case):
+    """One run made again with another ratio file takes the old one's place."""
+    BY, NEW = "ms139_gibuu_corrected", "8" * 64
+
+    def again(self, row=(), change=None, twice="", old=False, **more) -> dict:
+        """``row`` changes the list's line, ``change`` the run itself."""
+        want, = (r for r in LISTED if r["run"] == "ms139_gibuu")
+        shared = [[f, p, self.NEW if f == "--ratio" and not old else h] for f, p, h in json.loads(want["shared"])]
+        listed = {**want, "run": self.BY, "first": "1", "shared": json.dumps(shared), **dict(row)}
+        n, t, r, s = member(listed)
+        if change:
+            change(t, r, s)
+        one = (n, t, r, s, finish(r, s))
+        (tsv, tar), two = archive([one]), archive([one, one])
+        tsv, tar = (two[0] if twice == "table" else tsv), (two[1] if twice == "archive" else tar)
+        lines = "\n".join("\t".join(x) for x in (listed, listed.values())) + "\n"
+        return {"run": "ms139_gibuu", "by": self.BY, "runs": self.pin(lines.encode()), "tsv": self.pin(tsv), "tar": self.pin(tar), **more}
+
+    def test_only_its_part_changes(self):
+        d = self.inputs()
+        a, ra = c.build(d, self.d)
+        b, rb = c.build({**d, "again": self.again()}, self.d)
+        f, new, old = integral(BASE), integral(cross_section(self.BY, "generator")), integral(cross_section("ms139_gibuu", "generator"))
+        self.assertLess(np.abs(b["S_generators"][2] - (new / f - 1)).max(), 1e-12)
+        want = a["V_without"] - np.outer(old - f, old - f) + np.outer(new - f, new - f)
+        for k in ("V_without", "V_with"):
+            self.assertLess(np.abs(b[k] - want).max(), 1e-12 * np.abs(want).max())
+        self.assertGreater(np.abs(b["V_without"] - a["V_without"]).max(), 1e-3 * np.abs(want).max())
+        moved = {k for k in a if not np.array_equal(a[k], b[k])}
+        self.assertEqual(moved, {"S_generators", "part/choice of generator", "V_without", "V_with", *(f"{v}/V_{k}" for v in ("P-pT", "P-pz", "TOT") for k in ("without", "with"))})
+        self.assertTrue(np.array_equal(a["S_generators"][:2], b["S_generators"][:2]))
+        said = rb["checks"]["runs"].pop("made again")
+        self.assertEqual((said["run"], said["by"], said["ratio"]["now"]), ("ms139_gibuu", self.BY, self.NEW))
+        self.assertEqual(ra["checks"], rb["checks"])
+
+    def test_another_run_is_refused(self):
+        d, old = self.inputs(), LISTED[[r["run"] for r in LISTED].index("ms139_gibuu")]
+        other = json.loads(old["shared"])
+        other[0][2] = "7" * 64
+        other = json.dumps([[f, p, self.NEW if f == "--ratio" else h] for f, p, h in other])
+        put = lambda *at, v: lambda t, r, s: {"t": t, "r": r, "s": s}[at[0]].__setitem__(at[1], v)  # noqa: E731
+        for words, kw in (("something else than the ratio", {"row": {"shared": other}}), ("something else than the ratio", {"old": True}), ("something else than the ratio", {"row": {"limit": "9"}}),
+                          ("something else than the ratio", {"row": {"argv": json.dumps(json.loads(old["argv"]) + ["--x"])}}), ("isn't a generator's run", {"run": "S1_MaRES_0"}),
+                          ("isn't a generator's run", {"run": "ms139_x"}), ("isn't there once", {"by": "ms139_nuwro"}), ("isn't there once in both", {"twice": "table"}), ("record.json isn't there once", {"twice": "archive"}), ("keys", {"more": 1}),
+                          ("verdict FAIL", {"change": put("r", "verdict", v="FAIL")}), ("table and the record differ", {"change": put("t", "state", v="FAIL")}),
+                          ("arguments", {"change": put("r", "writer", v="other")}), ("other edges", {"change": put("s", "edges_pt", v=PT * 1.0001)})):
+            with self.subTest(words, **{k: str(v)[:30] for k, v in kw.items()}):
+                self.refused(words, {**d, "again": self.again(**kw)})
+
+        def ratio(t, r, s):
+            r["writer_argv"] = [a.replace(self.NEW, "6" * 64) for a in r["writer_argv"]]
+        self.refused("--ratio is not the file", {**d, "again": self.again(change=ratio)})
+
+        def product(t, r, s):
+            r["product"]["sha256"] = s["meta"]["product_sha256"] = ALL[AT["ms139_gibuu"]][2]["product"]["sha256"]
+        self.refused("same product as another run", {**d, "again": self.again(change=product)})
+        a = self.again()
+        self.refused("again: tar", {**d, "again": {**a, "tar": {**a["tar"], "sha256": "0" * 64}}})
+
+    def test_the_old_run_is_still_checked(self):
+        self.refused("verdict FAIL", self.inputs({"ms139_gibuu": lambda t, r, s: r.__setitem__("verdict", "FAIL")}, again=self.again()))
+        self.refused("missing: .*ms139_gibuu", self.inputs(drop=("ms139_gibuu",), again=self.again()))
+
+
 class Whole(Case):
     def test_from_the_receipts_to_the_files(self):
         """mk_inputs.py and the program from the command line: it prints checksums and checks, and no number of the result."""
