@@ -53161,6 +53161,9 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/review-finer.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/starting-shape-20270102/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/starting-shape-20270102/cover_generators_again.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/starting-shape-20270102/test_cover_generators_again.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/test_cover_generators.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/mutants.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
