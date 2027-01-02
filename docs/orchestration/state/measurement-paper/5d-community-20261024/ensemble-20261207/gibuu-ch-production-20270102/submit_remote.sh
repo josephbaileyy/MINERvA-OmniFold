@@ -66,7 +66,7 @@ put() {
   s=$(sha256sum < "$1") && [ "${s%% *}" = "$2" ] || stop "digest $1"
   printf '%s  %s\n' "$2" "$1" >&4 || stop manifest
 }
-put job.sh ab9d99407c6a4df36c6dfe3263debc5709eb0ff1c5b9d15d694d84439694939a 5731 <<'@@END@@'
+put job.sh 948dd7e511c6f85ce31f18003c72a7497b73547ef6b0851182fa2d7f3237a414 6526 <<'@@END@@'
 #!/bin/bash
 # One held-then-released whole CPU node. One production allocation. No resubmission.
 umask 077
@@ -153,17 +153,24 @@ task() {
   done
   wait "$runner"
   rc=$?
-  kb=$(du -sk "$w" | awk '{print $1}') && [[ $kb =~ ^[0-9]+$ ]] || return 2
+  kb=$(du -sk "$w" | awk '{print $1}') && [[ $kb =~ ^[0-9]+$ ]] || kb=0
   [ "$kb" -gt "$peak" ] && peak=$kb
   if [ -s "$w/FinalEvents.dat" ] && [ ! -L "$w/FinalEvents.dat" ]; then
     cat -- "$w/FinalEvents.dat" > "$dest/FinalEvents.dat" || return 2
   fi
+  # No exit code without a whole copy: the judgment then counts the run as failed.
   echo "$rc" > "$dest/rc" || return 2
-  read -r rss elapsed < "$w/task-time" || return 2
-  kept=$(du -sk "$dest" | awk '{print $1}') && [[ $kept =~ ^[0-9]+$ ]] || return 2
-  printf '%s %s %s %s\n' "$rss" "$peak" "$kept" "$elapsed" > "$dest/resources.txt" || return 2
-  rm -rf -- "$w" || return 2
+  # A missing reading or an uncleared folder is recorded after the wave and stops nothing.
+  rss= elapsed=
+  read -r rss elapsed < "$w/task-time" || echo "task=$n no time and memory reading"
+  kept=$(du -sk "$dest" | awk '{print $1}') && [[ $kept =~ ^[0-9]+$ ]] || kept=
+  printf '%s %s %s %s\n' "${rss:--}" "$peak" "${kept:--}" "${elapsed:--}" > "$dest/resources.txt" || echo "task=$n no resource line"
+  rm -rf -- "$w" || echo "task=$n work folder not cleared"
   echo "task=$n exit=$rc end=$(date -u +%FT%TZ)"
+}
+note() {
+  echo "NOTE $*"
+  python3 -B wave_resources.py note "$1" "$2" "$L" "$3" >&3 || echo "NOTE not in the journal"
 }
 wave_stop() {
   echo "GIBUUCHPROD rc=6 $*"
@@ -171,6 +178,7 @@ wave_stop() {
 }
 schedule=$(python3 -B production.py waves) || stop schedule
 bad=0
+waited=0
 while read -r target limit threads names; do
   read -r -a wave <<< "$names"
   first=${wave[0]}
@@ -180,9 +188,15 @@ while read -r target limit threads names; do
       absent "$d/FinalEvents.dat" "$d/gibuu.log" "$d/setup.log" "$d/rc" "$d/resources.txt" ||
       stop "existing output for task $n"
   done
-  node=$(free_kib "$L") && target_free=$(free_kib "$PW") && quota=$(quota_kib) &&
-    mem=$(awk '/^MemAvailable:/ && $2~/^[0-9]+$/ {print $2; ok=1} END {exit !ok}' /proc/meminfo) ||
-    wave_stop "cannot read free memory or space for wave $first"
+  for try in 1 2 3; do
+    node=$(free_kib "$L") && target_free=$(free_kib "$PW") && quota=$(quota_kib) &&
+      mem=$(awk '/^MemAvailable:/ && $2~/^[0-9]+$/ {print $2; ok=1} END {exit !ok}' /proc/meminfo) && break
+    note "$target" "$first" "free memory or space not readable, try $try"
+    # At most 120 s of waiting in the whole job.
+    [ "$try" -lt 3 ] && [ "$waited" -lt 120 ] || wave_stop "cannot read free memory or space for wave $first"
+    sleep 20
+    waited=$((waited+20))
+  done
   python3 -B wave_resources.py before "$target" "$first" "$L" "$node" "$mem" "$target_free" "$quota" >&3 ||
     wave_stop "next wave $first does not fit"
   pids=()
@@ -190,11 +204,16 @@ while read -r target limit threads names; do
     task "$n" "$limit" "$threads" & pids+=($!)
   done
   for p in "${pids[@]}"; do wait "$p" || bad=1; done
-  python3 -B wave_resources.py after "$target" "$first" "$L" "${wave[@]:1}" >&3 || wave_stop "wave $first resource observation"
+  python3 -B wave_resources.py after "$target" "$first" "$L" "${wave[@]:1}" >&3
+  case $? in
+    0) ;;
+    6) wave_stop "wave $first: the copy of a successful run is missing" ;;
+    *) note "$target" "$first" "no reading after the wave" ;;
+  esac
 done <<< "$schedule"
-python3 -B wave_resources.py final - - "$L" >&3 || wave_stop "temporary task files remain after final wave"
+python3 -B wave_resources.py final - - "$L" >&3 || echo "NOTE no final reading of the node"
+python3 -IB inputs.py packed "$IN" inputs-copy.sha256 || note - - "report on the packed input files failed"
 exec 3>&-
-python3 -IB inputs.py packed "$IN" inputs-copy.sha256 || stop "packed report"
 verify
 python3 -IB inputs.py check "$IN" inputs-copy.sha256 || stop "inputs changed"
 rc=0
@@ -597,7 +616,7 @@ def slope(energies, k):
 
 
 @@END@@
-put production.py 6050b59c2ef050c457092f43a15c3f8797817f37987443d3f3ee36dc9ce9eeb6 6752 <<'@@END@@'
+put production.py ed933a12d4546db1441835b342fe9f56c3d030d08acdf893dad55eb4fda47845 6906 <<'@@END@@'
 """One immutable schedule per signed bundle. Pilot measurements live in settings.json."""
 from pathlib import Path
 import hashlib
@@ -712,13 +731,15 @@ def resources(data):
                 scratch_KiB=math.ceil(2*scratch))
 
 
-def wave_budget(data, name):
+def wave_budget(data, name, measured=None):
+    """Twice the larger of the estimate and the largest value measured so far on this target."""
     t = data["production"]["targets"][name]
-    estimates = data["production"]["estimates"]
-    memory = math.ceil(2*t["parallel"]*estimates[f"{name}_peak_KiB"]["estimate"])
-    node = math.ceil(2*t["parallel"]*estimates[f"{name}_node_KiB"]["estimate"])
+    each = {k:max(data["production"]["estimates"][f"{name}_{k}"]["estimate"],(measured or {}).get(k,0))
+            for k in ("peak_KiB","node_KiB","retained_KiB")}
+    memory = math.ceil(2*t["parallel"]*each["peak_KiB"])
+    node = math.ceil(2*t["parallel"]*each["node_KiB"])
     return dict(memory_KiB=memory+node, rss_KiB=memory, node_KiB=node,
-                target_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_retained_KiB"]["estimate"]))
+                target_KiB=math.ceil(2*t["parallel"]*each["retained_KiB"]))
 
 
 def directory_ids(root, data):
@@ -749,7 +770,7 @@ if __name__ == "__main__":
     except (ValueError, OSError, KeyError, TypeError) as exc:
         sys.exit(f"STOP {exc}")
 @@END@@
-put diagnostics.py d3f197972faac99f2e22d4337f40a750ffa909fd045cefdf2073a72b5a180c33 21306 <<'@@END@@'
+put diagnostics.py f4b2048659112610f9db1516984dd8563295735629ada516e584876b1ba56a94 21570 <<'@@END@@'
 """Whole-log readings and signed diagnostics for the production sample."""
 import bisect
 from collections import Counter
@@ -1212,6 +1233,7 @@ def report(root, grid_dir, data):
 
 def main():
     import pilot_gate
+    import wave_resources
     grid_dir = Path(sys.argv[1])
     data = production.settings()
     gate_path = Path("pilot_gate.json")
@@ -1222,8 +1244,13 @@ def main():
     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
     out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
+    try:
+        out["recorded"] = wave_resources.recorded(data)
+    except Exception as exc:  # a report: whatever fails in it, the judgment is written
+        out["recorded"] = dict(error=f"{type(exc).__name__}: {exc}")
+    text = json.dumps(out, indent=2, allow_nan=False)
     with Path("production.json").open("x") as stream:
-        print(json.dumps(out, indent=2, allow_nan=False),file=stream)
+        print(text,file=stream)
     return 4 if out["stop_use"] else 0
 
 
@@ -1331,73 +1358,160 @@ if __name__ == "__main__":
         print("PILOT GATE",fault["path"],fault["reason"])
     sys.exit(0 if result["ok"] else 5)
 @@END@@
-put wave_resources.py 2261fa4cc4ddf0ce35061fb26fb54ff11d1d0f2e387a7e701d105af4e9f2b29d 3219 <<'@@END@@'
-"""Record resource readings and compare each completed wave with its estimates."""
+put wave_resources.py 4fd46d716f95fa8e0005acc3cee330d44569f4554cf2b07e5f69710257309906 6833 <<'@@END@@'
+"""Check the room before each wave and record what each run used.
+
+The checks read the runs' own files (gen/<run>/rc, resources.txt, FinalEvents.dat), never
+the journal. The journal is a report: no fault in it, or in writing it, stops the job.
+Exit 6 has one meaning per mode. before: the wave doesn't fit or the check can't be made.
+after: the copy of a successful run's events is missing. Nothing else stops here."""
 import json
 import math
 from pathlib import Path
 import sys
 
-from hc_flux import require
 import production
+
+GEN = Path("gen")
+JOURNAL = Path("wave_resources.jsonl")
+KEYS = ("peak_KiB","node_KiB","retained_KiB")
+
+
+def observe(folder):
+    """One run. Each field that can be read counts, whatever happened to the others."""
+    event = folder/"FinalEvents.dat"
+    out = dict(exit_code=None,
+               events_copied=event.is_file() and not event.is_symlink() and event.stat().st_size > 0)
+    unreadable = []
+    try:
+        out["exit_code"] = int((folder/"rc").read_text())
+    except (OSError,ValueError):
+        unreadable.append("exit_code")
+    try:
+        raw = (folder/"resources.txt").read_text().split()
+    except (OSError,ValueError):
+        raw = []
+    for i,(key,kind) in enumerate(zip((*KEYS,"seconds"),(int,int,int,float))):
+        try:
+            value = kind(raw[i])
+            if len(raw) != 4 or not math.isfinite(value) or value < 0 or (value == 0 and key != "seconds"):
+                raise ValueError(key)
+            out[key] = value
+        except (IndexError,ValueError,OverflowError):
+            unreadable.append(key)
+    if unreadable:
+        out["unreadable"] = unreadable
+    return out
+
+
+def target_runs(data, name, root=GEN):
+    """All runs of this target. One that hasn't run yet has no readings."""
+    t = data["production"]["targets"][name]
+    return {str(n):observe(root/str(n)) for n in range(t["first"],t["last"]+1)}
+
+
+def largest(tasks):
+    return {k:max(m[k] for m in tasks.values() if k in m) for k in KEYS if any(k in m for m in tasks.values())}
 
 
 def remaining_work(node, ids):
     return [str(n) for n in ids if (node/str(n)).exists() or (node/str(n)).is_symlink()]
 
 
-def finish(name, ids, node, root=Path("gen")):
+def before(name, first, node, room):
     data = production.settings()
-    estimates = data["production"]["estimates"]
-    keys = ("peak_KiB","node_KiB","retained_KiB")
-    by_task = {}
-    for n in ids:
-        raw = (root/str(n)/"resources.txt").read_text().split()
-        require(len(raw)==4,"missing or malformed task resource observation")
-        rss,peak_tmp,kept,seconds = raw
-        values = [int(v) for v in (rss,peak_tmp,kept)]
-        elapsed = float(seconds)
-        require(all(v > 0 for v in values) and math.isfinite(elapsed) and elapsed >= 0,
-                "invalid task resource observation")
-        folder = root/str(n)
-        rc = int((folder/"rc").read_text())
-        event = folder/"FinalEvents.dat"
-        present = event.is_file() and not event.is_symlink() and event.stat().st_size > 0
-        by_task[str(n)] = dict(zip(keys,values),seconds=elapsed,exit_code=rc,
-                               events_copied=present)
-    estimates_for_target = {k:estimates[f"{name}_{k}"]["estimate"] for k in keys}
-    maximum = {k:max(m[k] for m in by_task.values()) for k in keys}
-    over = [k for k in keys if maximum[k] > estimates_for_target[k]]
-    missing = [n for n,m in by_task.items() if m["exit_code"] == 0 and not m["events_copied"]]
-    leftover = remaining_work(node,ids)
-    return dict(stage="after",target=name,first=ids[0],tasks=by_task,
-                max_observed=maximum,per_task_estimate=estimates_for_target,above_estimate=over,
-                missing_successful_copies=missing,node_work_remaining=leftover,ok=not over and not missing)
+    tmp_free,memory,target,quota = room
+    available = dict(node_KiB=tmp_free,memory_KiB=memory,target_KiB=min(target,quota))
+    seen = largest(target_runs(data,name))
+    required = production.wave_budget(data,name,seen)
+    return dict(stage="before",target=name,first=first,available=available,target_fs_KiB=target,
+                target_quota_KiB=quota,largest_so_far=seen,required=required,
+                node_work_remaining=remaining_work(node,production.run_ids(data)),
+                ok=all(available[k]>=required[k] for k in available))
+
+
+def finish(name, ids, node, root=GEN):
+    tasks = {str(n):observe(root/str(n)) for n in ids}
+    missing = [n for n,m in tasks.items() if m["exit_code"] == 0 and not m["events_copied"]]
+    out = dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
+               missing_successful_copies=missing,ok=not missing)
+    try:
+        out["node_work_remaining"] = remaining_work(node,ids)
+    except OSError as exc:  # recorded; the decision on missing copies stays
+        out["node_work_error"] = f"{type(exc).__name__}: {exc}"
+    return out
+
+
+def journal(out):
+    """Write one line. A fault goes to the job's error output and changes no exit code."""
+    try:
+        line = json.dumps(out,allow_nan=False)
+        with open(1,"wb",buffering=0,closefd=False) as stream:
+            stream.write(b"\n"+line.encode()+b"\n")
+    except (OSError,ValueError,TypeError) as exc:
+        print(f"JOURNAL not written: {type(exc).__name__}: {exc}",file=sys.stderr)
+
+
+def lines(path=JOURNAL):
+    """Good records, and every bad line as text."""
+    good,bad = [],[]
+    try:
+        raw = path.read_bytes().decode("utf-8","replace").splitlines()
+    except OSError as exc:
+        return good,[dict(line=None,text="",reason=type(exc).__name__)]
+    for i,text in enumerate(raw,1):
+        if not text.strip():
+            continue
+        try:
+            record = json.loads(text)
+            json.dumps(record,allow_nan=False)
+            if record["stage"] not in ("before","after","final","note"):
+                raise ValueError("stage")
+            good.append(record)
+        except (ValueError,TypeError,KeyError,RecursionError) as exc:
+            bad.append(dict(line=i,text=text[:200],reason=type(exc).__name__))
+    return good,bad
+
+
+def recorded(data, path=JOURNAL, root=GEN):
+    """Every case that was recorded without a stop, for production.json."""
+    above,unread = [],[]
+    for name in data["production"]["targets"]:
+        tasks = target_runs(data,name,root)
+        for k in KEYS:
+            estimate = data["production"]["estimates"][f"{name}_{k}"]["estimate"]
+            over = {n:m[k] for n,m in tasks.items() if m.get(k,0) > estimate}
+            if over:
+                above.append(dict(target=name,what=k,estimate=estimate,largest=max(over.values()),runs=sorted(over)))
+        unread += [dict(task=n,unreadable=m["unreadable"]) for n,m in tasks.items() if "unreadable" in m]
+    good,bad = lines(path)
+    return dict(above_estimate=above,runs_without_reading=unread,
+                node_work_remaining=[dict(stage=r["stage"],first=r.get("first"),tasks=r["node_work_remaining"])
+                                     for r in good if r["stage"] in ("before","final") and r.get("node_work_remaining")],
+                notes=[dict(target=r.get("target"),first=r.get("first"),reason=r.get("reason"))
+                       for r in good if r["stage"] == "note"]
+                      +[dict(target=r.get("target"),first=r.get("first"),reason=f"task folders not readable: {r['node_work_error']}")
+                        for r in good if "node_work_error" in r],
+                bad_journal_lines=bad)
 
 
 def main():
     mode,name,first,scratch,*rest = sys.argv[1:]
     node = Path(scratch)
     try:
-        if mode in ("before","final"):
-            data = production.settings()
-            leftover = remaining_work(node,production.run_ids(data))
-            if mode == "final":
-                out = dict(stage=mode,node_work_remaining=leftover,ok=not leftover)
-            else:
-                tmp_free,memory,target,quota = map(int,rest)
-                available = dict(node_KiB=tmp_free,memory_KiB=memory,target_KiB=min(target,quota))
-                required = production.wave_budget(data,name)
-                out = dict(stage=mode,target=name,first=first,available=available,
-                           target_fs_KiB=target,target_quota_KiB=quota,required=required,
-                           node_work_remaining=leftover,
-                           ok=not leftover and all(available[k]>=required[k] for k in available))
-        else:
-            require(mode=="after","wave observation mode")
+        if mode == "before":
+            out = before(name,first,node,tuple(map(int,rest)))
+        elif mode == "after":
             out = finish(name,[first,*rest],node)
+        elif mode == "final":
+            out = dict(stage=mode,node_work_remaining=remaining_work(node,production.run_ids(production.settings())),ok=True)
+        else:
+            out = dict(stage="note",target=name,first=first,reason=" ".join(rest),ok=True)
     except (OSError,ValueError,TypeError,KeyError) as exc:
-        out = dict(stage=mode,target=name,first=first,ok=False,error=str(exc))
-    print(json.dumps(out,allow_nan=False))
+        # Only the check before a wave protects the node, so only its fault stops the job.
+        out = dict(stage="note",target=name,first=first,ok=mode != "before",
+                   reason=f"{mode} failed: {type(exc).__name__}: {exc}")
+    journal(out)
     return 0 if out["ok"] else 6
 
 
@@ -2575,7 +2689,7 @@ put muon_bins.json 1fcef3014f14d7c7b2e435a160e6b5f535961600ad3ba1a84a5bc7ff2ca6d
 @@END@@
 exec 4>&-
 [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
-PIN=d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82
+PIN=6b55c9a25fcf7f93a6f37e0431b67ed81579c85d1e937da97f284ced5fc88849
 got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
 need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"

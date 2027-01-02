@@ -576,6 +576,7 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
         self.assertEqual(len(out["runs"]),160)
         self.assertEqual(len(out["CH"]),206)
         self.assertFalse(out["stop_use"])
+        self.assertEqual(out["recorded"],dict(above_estimate=[],runs_without_reading=[],node_work_remaining=[],notes=[],bad_journal_lines=[]))
         self.assertEqual(out["old_carbon_T6"]["T6"]["low_pi"]["sigma_share"],0)
         self.assertIn("T6",out["targets"]["C"])
         for d in (out["old_carbon_T6"],out["runs"]["4001"],out["targets"]["C"]):
@@ -586,7 +587,7 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
         self.assertEqual((self.pilot_dir/"gen/3001/FinalEvents.dat").stat().st_atime,1000000000)
         self.assertEqual(out["pilot_gate"]["selected_step_GeV"],0.1)
         self.assertEqual((self.pilot_dir/"gen/3001/gibuu.log").stat().st_atime,1000000000)
-        resources = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
+        resources = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines() if l]
         self.assertEqual(len(resources),15)
         self.assertEqual(len(resources[1]["tasks"]),16)
         self.assertEqual(len(resources[11]["tasks"]),40)
@@ -823,7 +824,7 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
                     (self.d/"meminfo").write_text("MemTotal: 526000000 kB\nMemAvailable: 1 kB\n")
                 r = self.job(**env)
                 self.assertEqual(r.returncode,6,(r.stdout[-400:],r.stderr[-400:]))
-                data = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
+                data = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines() if l]
                 self.assertEqual(len(data),1)
                 self.assertEqual(data[0]["available"][available],1)
                 self.assertFalse(data[0]["ok"])
@@ -860,7 +861,7 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
         (self.d/"meminfo").write_text("MemTotal: 526000000 kB\nMemAvailable: 3145728 kB\n")
         r = self.job()
         self.assertEqual(r.returncode,6)
-        before, = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
+        before, = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines() if l]
         need, have = before["required"],before["available"]
         self.assertLessEqual(max(need["rss_KiB"],need["node_KiB"]),have["memory_KiB"])
         self.assertLess(have["memory_KiB"],need["memory_KiB"])
@@ -874,42 +875,235 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
             +str(self.d/"meminfo")+'"; fi\n'+needle)
         r = self.job()
         self.assertEqual(r.returncode,6,(r.stdout[-400:],r.stderr[-400:]))
-        before = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()][-1]
+        before = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines() if l][-1]
         self.assertEqual((before["stage"],before["target"],before["first"]),("before","H","4141"))
         self.assertFalse(before["ok"])
         self.assertTrue(all((self.pw/f"gen/{i}/FinalEvents.dat").stat().st_size > 0 for i in range(4101,4141)))
         self.assertFalse((self.pw/"gen/4141/FinalEvents.dat").exists())
 
-    def test_next_wave_sees_uncleared_task_files(self):
+    def test_uncleared_task_files_are_recorded(self):
+        # 4001 in the first wave and 4180 in the last one leave their folders on the node.
         self.start()
-        self.adapt_job('  rm -rf -- "$w" || return 2',
-                       '  if [ "$n" != 4001 ]; then rm -rf -- "$w" || return 2; fi')
+        self.adapt_job('  rm -rf -- "$w" ||','  [ "$n" = 4001 ] || [ "$n" = 4180 ] || rm -rf -- "$w" ||')
         r = self.job()
-        self.assertEqual(r.returncode,6,(r.stdout[-400:],r.stderr[-400:]))
-        first,after,before = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
-        self.assertTrue(first["ok"])
-        self.assertTrue(after["tasks"]["4001"]["events_copied"])
-        self.assertEqual(after["node_work_remaining"],["4001"])
-        self.assertEqual((before["stage"],before["first"]),("before","4017"))
-        self.assertEqual(before["node_work_remaining"],["4001"])
-        self.assertFalse(before["ok"])
-        self.assertTrue((self.pw/"gen/4001/FinalEvents.dat").exists())
-        self.assertFalse((self.pw/"gen/4017/FinalEvents.dat").exists())
+        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+        out = json.loads((self.pw/"production.json").read_text())
+        self.assertFalse(out["stop_use"])
+        left = out["recorded"]["node_work_remaining"]
+        self.assertEqual((left[0]["first"],left[0]["tasks"]),("4017",["4001"]))
+        self.assertEqual((left[-1]["stage"],left[-1]["tasks"]),("final",["4001","4180"]))
 
-    def test_wave_observation_stops_later_waves(self):
-        d = production.settings(self.d)
-        d["production"]["estimates"]["C_retained_KiB"]["estimate"] = 4
-        write_settings(self.d,d)
-        self.payload = build.render(self.d)["submit_remote.sh"]
+    def test_runs_without_a_reading(self):
+        # 4002: no time and memory. The run is good, and the sample stays usable.
+        # 4003: no exit code. The run counts as failed, the job goes on, the sample isn't used.
+        # "cat": the same when the copy of its events breaks off after a part.
+        needles = '  read -r rss elapsed < "$w/task-time" ||','  echo "$rc" > "$dest/rc" || return 2'
+        for lost in ("time","code","cat"):
+            with self.subTest(lost=lost):
+                self.start()
+                needle = needles[lost=="code"]
+                if lost == "cat":
+                    (self.bin/"cat").write_text('#!/bin/bash\nf="${@: -1}"\ncase "$f" in */ch*/4003/FinalEvents.dat) head -c 1000 "$f"; exit 1;; esac\nexec /bin/cat "$@"\n')
+                    (self.bin/"cat").chmod(0o700)
+                else: self.adapt_job(needle,('  [ "$n" != 4002 ] || rm "$w/task-time"\n'+needle) if lost=="time"
+                               else '  [ "$n" = 4003 ] || echo "$rc" > "$dest/rc" || return 2')
+                r = self.job()
+                out = json.loads((self.pw/"production.json").read_text())
+                task, = out["recorded"]["runs_without_reading"]
+                self.assertEqual(len(self.journal()),15)
+                self.assertTrue((self.pw/"gen/4180/FinalEvents.dat").exists())
+                if lost == "time":
+                    self.assertEqual((r.returncode,task["task"],out["stop_use"],out["faults"]),(0,"4002",False,[]))
+                    self.assertEqual(task["unreadable"],["peak_KiB","seconds"])
+                else:
+                    if lost == "cat":
+                        self.assertEqual((self.pw/"gen/4003/FinalEvents.dat").stat().st_size,1000)
+                    self.assertEqual((r.returncode,task["task"],out["stop_use"]),(4,"4003",True))
+                    self.assertTrue(any(f.startswith("4003:") and "rc" in f for f in out["faults"]),out["faults"])
+                    self.assertEqual(out["CH"],{})
+                self.reset_submission()
+
+    def test_room_is_asked_three_times(self):
+        # lfs quota fails a given number of times before the wave 4017.
+        (self.bin/"sleep").write_text('#!/bin/bash\n[ "$1" != 20 ] || { echo "waited 20" >> "$CALLS"; exit 0; }\nexec /bin/sleep "$@"\n')
+        (self.bin/"sleep").chmod(0o700)
+        needle = "  for try in 1 2 3; do\n"
+        for failures in (2,3):
+            with self.subTest(failures=failures):
+                self.start()
+                self.adapt_job(needle,needle+f'    export SPACE=; [ "$first" = 4017 ] && [ "$try" -le {failures} ] && export SPACE=x\n')
+                r = self.job()
+                self.assertEqual(self.calls().count("waited 20"),2)
+                notes = [x for x in self.journal() if x["stage"]=="note"]
+                self.assertEqual([(x["first"],x["reason"][-5:]) for x in notes],[("4017",f"try {i+1}") for i in range(failures)])
+                if failures == 2:
+                    self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+                    out = json.loads((self.pw/"production.json").read_text())
+                    self.assertEqual(len(out["recorded"]["notes"]),2)
+                    self.assertFalse(out["stop_use"])
+                else:
+                    self.assertEqual(r.returncode,6)
+                    self.assertIn(b"cannot read free memory or space for wave 4017",r.stdout)
+                    self.assertFalse((self.pw/"gen/4017/FinalEvents.dat").exists())
+                self.reset_submission()
+
+    def test_failed_report_on_packed_files_is_recorded(self):
         self.start()
+        self.adapt_job('inputs.py packed "$IN"','inputs.py packed "$IN-absent/x"')
+        r = self.job()
+        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+        out = json.loads((self.pw/"production.json").read_text())
+        self.assertEqual([x["reason"] for x in out["recorded"]["notes"]],["report on the packed input files failed"])
+        self.assertFalse(out["stop_use"])
+
+    def observe(self, *values):
+        """Replace what the job measured, as (task, variable, value)."""
+        needle = "  printf '%s %s %s %s\\n' \"${rss:--}\" \"$peak\" \"${kept:--}\" \"${elapsed:--}\""
+        self.adapt_job(needle,"".join(f'  if [ "$n" = {n} ]; then {k}={v}; fi\n' for n,k,v in values)+needle)
+
+    def journal(self):
+        return [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines() if l]
+
+    def test_above_estimate_is_recorded_and_never_stops(self):
+        estimates = production.settings(self.d)["production"]["estimates"]
+        keys = dict(rss="peak_KiB",peak="node_KiB",kept="retained_KiB")
+        # One run above each estimate, in a middle carbon wave and in the last wave.
+        # In the last wave the memory is so large that no further wave would fit.
+        self.start()
+        self.observe(*((first+i,k,estimates[f"{t}_{name}"]["estimate"]+1) for t,first in (("C",4017),("H",4141))
+                       for i,(k,name) in enumerate(keys.items())),(4145,"rss",10**9))
+        r = self.job()
+        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+        out = json.loads((self.pw/"production.json").read_text())
+        self.assertFalse(out["stop_use"])
+        above = out["recorded"]["above_estimate"]
+        self.assertEqual([(w["target"],w["what"],w["runs"]) for w in above],
+                         [("C","peak_KiB",["4017"]),("C","node_KiB",["4018"]),("C","retained_KiB",["4019"]),
+                          ("H","peak_KiB",["4141","4145"]),("H","node_KiB",["4142"]),("H","retained_KiB",["4143"])])
+        self.assertEqual([w["largest"]-w["estimate"] for w in above if w["largest"] != 10**9],[1]*5)
+        records = self.journal()
+        self.assertEqual(len(records),15)
+        before = {r["first"]:r["required"] for r in records if r["stage"]=="before"}
+        for name,key in (("peak_KiB","rss_KiB"),("node_KiB","node_KiB"),("retained_KiB","target_KiB")):
+            c,h = (estimates[f"{t}_{name}"]["estimate"] for t in "CH")
+            self.assertEqual([before[n][key] for n in ("4001","4017","4033","4065","4101","4141")],
+                             [32*c,32*c,32*(c+1),32*(c+1),80*h,80*h])
+
+    def test_measured_memory_stops_a_wave_that_does_not_fit(self):
+        self.start()
+        # The kept size can't be read for the same run: its memory still counts.
+        self.observe((4017,"rss",2*10**7),(4017,"kept",""))
         r = self.job()
         self.assertEqual(r.returncode,6)
-        records = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
-        self.assertEqual(len(records),2)
-        self.assertTrue(records[0]["ok"])
-        self.assertIn("retained_KiB",records[1]["above_estimate"])
-        self.assertTrue((self.pw/"gen/4016/FinalEvents.dat").exists())
-        self.assertFalse((self.pw/"gen/4017/FinalEvents.dat").exists())
+        self.assertIn(b"next wave 4033 does not fit",r.stdout)
+        after,before = self.journal()[-2:]
+        self.assertTrue(after["ok"])
+        self.assertEqual(after["tasks"]["4017"]["unreadable"],["retained_KiB"])
+        self.assertEqual(before["required"]["rss_KiB"],64*10**7)
+        self.assertFalse(before["ok"])
+        self.assertTrue((self.pw/"gen/4032/FinalEvents.dat").exists())
+        self.assertFalse((self.pw/"gen/4033/FinalEvents.dat").exists())
+
+    def test_missing_copy_stops(self):
+        # Also in the last wave, and when the journal can't be written there.
+        needle = '  echo "$rc" > "$dest/rc" || return 2'
+        for run,first,journal in ((4002,4001,True),(4142,4141,False)):
+            with self.subTest(run=run):
+                self.start()
+                self.adapt_job(needle,f'  if [ "$n" = {run} ]; then rm "$dest/FinalEvents.dat"; fi\n'+needle)
+                if not journal:
+                    self.adapt_job("  pids=()\n",'  [ "$first" != 4141 ] || exec 3> /dev/full\n  pids=()\n')
+                r = self.job()
+                self.assertEqual(r.returncode,6)
+                self.assertIn(f"wave {first}: the copy of a successful run is missing".encode(),r.stdout)
+                if journal:
+                    self.assertEqual(self.journal()[-1]["missing_successful_copies"],["4002"])
+                    self.assertFalse((self.pw/"gen/4017/FinalEvents.dat").exists())
+                self.reset_submission()
+
+    def test_journal_that_cannot_be_written_stops_nothing(self):
+        self.start()
+        self.adapt_job("  pids=()\n",'  [ "$first" != 4141 ] || exec 3> /dev/full\n  pids=()\n')
+        self.observe((4150,"rss",10**9))
+        r = self.job()
+        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+        self.assertIn(b"JOURNAL not written",r.stderr)
+        out = json.loads((self.pw/"production.json").read_text())
+        self.assertFalse(out["stop_use"])
+        self.assertEqual([w["runs"] for w in out["recorded"]["above_estimate"]],[["4150"]])
+
+    def test_failing_record_leaves_the_judgment(self):
+        self.start()
+        self.adapt_job('python3 -B diagnostics.py "$L"',"python3 -B -c 'import sys,wave_resources,diagnostics; "
+                       "wave_resources.recorded=lambda d: 1/0; sys.exit(diagnostics.main())' \"$L\"")
+        r = self.job()
+        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+        out = json.loads((self.pw/"production.json").read_text())
+        self.assertEqual(out["recorded"],dict(error="ZeroDivisionError: division by zero"))
+        self.assertFalse(out["stop_use"])
+        self.assertEqual(len(out["CH"]),206)
+
+    def test_unreadable_node_folder_keeps_the_decision_on_copies(self):
+        # The lookup of left task folders fails after every wave, with and without a missing copy.
+        call = 'python3 -B wave_resources.py after '
+        fault = ("python3 -B -c 'import sys,wave_resources as w\ndef bad(*a): raise OSError(\"invented\")\n"
+                 "w.remaining_work=bad\nsys.exit(w.main())' after ")
+        for lost in (False,True):
+            with self.subTest(lost=lost):
+                self.start()
+                self.adapt_job(call,fault)
+                if lost:
+                    needle = '  echo "$rc" > "$dest/rc" || return 2'
+                    self.adapt_job(needle,'  if [ "$n" = 4142 ]; then rm "$dest/FinalEvents.dat"; fi\n'+needle)
+                r = self.job()
+                if lost:
+                    self.assertEqual(r.returncode,6)
+                    last = self.journal()[-1]
+                    self.assertEqual(last["missing_successful_copies"],["4142"])
+                    self.assertIn("invented",last["node_work_error"])
+                else:
+                    self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+                    out = json.loads((self.pw/"production.json").read_text())
+                    self.assertFalse(out["stop_use"])
+                    self.assertEqual([x["first"] for x in out["recorded"]["notes"]],
+                                     ["4001","4017","4033","4049","4065","4101","4141"])
+                self.reset_submission()
+
+    def test_bad_journal_lines(self):
+        # A broken line and a number that JSON can't hold, before the second and third wave.
+        self.start()
+        self.observe((4001,"rss",70000),(4170,"kept",""))
+        needle = "  for try in 1 2 3; do\n"
+        self.adapt_job(needle,"""  [ "$first" != 4017 ] || printf '{"stage":"note","targ' >&3
+  [ "$first" != 4033 ] || printf '{"stage":"note","target":"C","first":"4033","reason":1e999}' >&3
+  [ "$first" != 4049 ] || note C 4049 "a good note"
+"""+needle)
+        r = self.job()
+        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
+        out = json.loads((self.pw/"production.json").read_text())
+        self.assertFalse(out["stop_use"])
+        rec = out["recorded"]
+        self.assertEqual([x["text"][:16] for x in rec["bad_journal_lines"]],['{"stage":"note",']*2)
+        self.assertEqual([x["reason"] for x in rec["notes"]],["a good note"])
+        self.assertEqual([x["runs"] for x in rec["above_estimate"]],[["4001"]])
+        self.assertEqual(rec["runs_without_reading"],[dict(task="4170",unreadable=["retained_KiB"])])
+        rows = []
+        for text in (self.pw/"wave_resources.jsonl").read_text().splitlines():
+            if '"stage": "before"' in text:
+                rows.append(json.loads(text)["required"]["rss_KiB"])
+        self.assertEqual(rows[1:5],[32*70000]*4)
+
+    def test_waiting_is_limited_in_the_whole_job(self):
+        # One failed answer before every wave: six waits, and the seventh failure stops the job.
+        (self.bin/"sleep").write_text('#!/bin/bash\n[ "$1" != 20 ] || { echo "waited 20" >> "$CALLS"; exit 0; }\nexec /bin/sleep "$@"\n')
+        (self.bin/"sleep").chmod(0o700)
+        self.start()
+        needle = "  for try in 1 2 3; do\n"
+        self.adapt_job(needle,needle+'    export SPACE=; [ "$try" = 1 ] && export SPACE=x\n')
+        r = self.job()
+        self.assertEqual(r.returncode,6)
+        self.assertEqual(self.calls().count("waited 20"),6)
+        self.assertIn(b"cannot read free memory or space for wave 4141",r.stdout)
 
     def test_simultaneous_submissions(self):
         def launch(job):

@@ -96,7 +96,7 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=e43646326c79e62f7f7d954bcd0349bf771a1763ddf3a690c1df2bf50732789e
+SL_SHA=350954f82e215e41a74261d918490304abd20a2f35ba811ed44aef35e545a68b
 SF_SHA=e9ca7d5d56b040a7c7345be50508f24bbbea31fa1bc2a0663c3a7217f51bb069
 READY=yes
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}

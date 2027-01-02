@@ -1,288 +1,292 @@
 diff -ruN a/README.md b/README.md
---- a/README.md	2027-01-02 10:40:52.332028802 +0000
-+++ b/README.md	2027-01-02 10:40:52.334430748 +0000
+--- a/README.md	2027-01-02 10:56:31.719407210 +0000
++++ b/README.md	2027-01-02 10:56:31.721634419 +0000
 @@ -1,6 +1,6 @@
--# GiBUU carbon and hydrogen production 7
-+# GiBUU carbon and hydrogen production 8
+-# GiBUU carbon and hydrogen production 10
++# GiBUU carbon and hydrogen production 11
  
--Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
-+Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 7 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
+-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 9 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
++Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 10 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
  
  ## First step on the node
  
-@@ -16,7 +16,7 @@
+@@ -42,6 +42,8 @@
  
- - `settings.json` holds pilot and reference pins, run identifiers, measured resource fields and the production schedule. The simulation time settings are also here. The known pilot grid hashes are checked against both grids.
- - `job.sh` runs five carbon waves of 16 tasks and two hydrogen waves of 40 tasks. It retains each card, exit, log and event file and clears disposable node work. Job manifests and task outputs are created exclusively. Whole-node allocation is capped at 90 minutes. The submit keeps a persistent reservation and releases only after the held readback confirms the requested job, command, work directory and CPU feature. Cancellation uses only a confirmed job ID. An unclear receipt or mismatched identity stays reserved for reconciliation.
--- The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. Confirm the regular queue's exact label before signing. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
-+- The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. NERSC records the regular queue as `regular_1`: that stopped the first submit on 2 January 2027 (job 64363703, cancelled on hold, run time 0). The readback accepts exactly `regular` or `regular_1`. The reservation is now `.gibuuchprod-registered-2`; the first one stays. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
- - `production.json` includes both whole-log searches and all five weight summaries per run, T1–T7, target summaries, the two 20 GeV jump checks and the carbon–hydrogen combination. The fetch returns the JSON, log tails, checksums and accounting after termination. Event files stay on scratch.
- - `compare_carbon.py` is the home program for the below-20-GeV old-carbon comparison. It is outside the node payload. `FORM.md` has the unsigned request and handoff.
+ The checks before and after a wave read the runs' own files, not the journal `wave_resources.jsonl`. A damaged journal, or one that can't be written, stops nothing.
  
-@@ -57,4 +57,4 @@
- python3 -B -m unittest -v test_production test_connector
- ```
++Two cases are left as they are (director, 2 January 2027): error output that fails as well, and the rest of a resource line that was cut off in the middle. Both need a second fault at the same moment. And the judgment checks every run's copy and exit code again, so a wrong sample can't be used anyway.
++
+ Recorded without a stop, in `production.json` under `recorded`:
  
--Use a private, writable `TMPDIR`. The tests replace GiBUU, Slurm, the input tree, certificates, power checks and transport with local fixtures. They exercise the startup gate, all 160 mock task paths, the terminal fetch, the old-file T6 diagnostic, and the home comparison. No production job, real sample, credential, live scheduler, NERSC connection or socket was used. The regular queue readback, scale estimates and old sample's sampling spectrum still need verification on the runner side. The reported pilot and window-reading receipt pins came from limitation-resolver. This lane had no local copies of those receipts to verify independently. The patch excludes the two checksum manifests and the patch itself.
-+Use a private, writable `TMPDIR`. The tests replace GiBUU, Slurm, the input tree, certificates, power checks and transport with local fixtures. They exercise the startup gate, all 160 mock task paths, the terminal fetch, the old-file T6 diagnostic, and the home comparison. No production job, real sample, credential, live scheduler, NERSC connection or socket was used. The scale estimates and old sample's sampling spectrum still need verification on the runner side. The reported pilot and window-reading receipt pins came from limitation-resolver. This lane had no local copies of those receipts to verify independently. The patch excludes the two checksum manifests and the patch itself.
+ - `above_estimate`: memory, node disk or kept size above an estimate, with the runs.
 diff -ruN a/TESTS.txt b/TESTS.txt
---- a/TESTS.txt	2027-01-02 10:40:52.332057545 +0000
-+++ b/TESTS.txt	2027-01-02 10:40:52.334460534 +0000
-@@ -1,22 +1,29 @@
+--- a/TESTS.txt	2027-01-02 10:56:31.719435423 +0000
++++ b/TESTS.txt	2027-01-02 10:56:31.721669072 +0000
+@@ -1,6 +1,6 @@
  Python 3.11.14
--a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
--35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
-+e43646326c79e62f7f7d954bcd0349bf771a1763ddf3a690c1df2bf50732789e submit_remote.sh
-+652aa42220b803f3aac3f4d9fb092db51d947e9b147c4c730aff70e2be8e9d73 connect_gibuuchprod.sh
+-98e7213787efdb92e79d462a5869f8efe6a0702357cfb85d5acdb00dc89fc0cf submit_remote.sh
+-99a2caf8ddabbb6b45c90d42abbd2311f046b67f12428856a0706e8bb491ba85 connect_gibuuchprod.sh
++350954f82e215e41a74261d918490304abd20a2f35ba811ed44aef35e545a68b submit_remote.sh
++12630c061d7ba0d6bc16cee1cca820da0790e3dff06efc3568ed594f283d581e connect_gibuuchprod.sh
  Bash syntax OK connect_gibuuchprod.sh
  Bash syntax OK fetch_remote.sh
  Bash syntax OK job.sh
- Bash syntax OK setup_gibuu.sh
- Bash syntax OK submit_remote.sh
-+test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
-+test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
-+test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
-+
-+----------------------------------------------------------------------
-+Ran 3 tests in 20.054s
-+
-+OK
+@@ -9,53 +9,60 @@
+ test_runs_without_a_reading (test_production.EndToEnd.test_runs_without_a_reading) ... ok
  test_combined_memory_requirement (test_production.EndToEnd.test_combined_memory_requirement) ... ok
  test_failed_task_still_gets_terminal_diagnostics (test_production.EndToEnd.test_failed_task_still_gets_terminal_diagnostics) ... ok
--test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
-+test_first_reservation_does_not_block_and_stays (test_production.EndToEnd.test_first_reservation_does_not_block_and_stays) ... ok
- test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
- test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
- test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
- test_next_wave_sees_uncleared_task_files (test_production.EndToEnd.test_next_wave_sees_uncleared_task_files) ... ok
- test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
- test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
--test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
--test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
-+test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
- test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
- test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
- test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
-@@ -25,7 +32,7 @@
- test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
+-test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
+-test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
+-test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
++test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
++test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
  
  ----------------------------------------------------------------------
--Ran 17 tests in 42.569s
-+Ran 16 tests in 21.241s
+-Ran 6 tests in 36.698s
++Ran 5 tests in 34.577s
+ 
+ OK
+ test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
+ test_uncleared_task_files_are_recorded (test_production.EndToEnd.test_uncleared_task_files_are_recorded) ... ok
++test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
++test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
++
++----------------------------------------------------------------------
++Ran 4 tests in 36.883s
++
++OK
++test_unreadable_node_folder_keeps_the_decision_on_copies (test_production.EndToEnd.test_unreadable_node_folder_keeps_the_decision_on_copies) ... ok
++test_failing_record_leaves_the_judgment (test_production.EndToEnd.test_failing_record_leaves_the_judgment) ... ok
+ test_first_reservation_does_not_block_and_stays (test_production.EndToEnd.test_first_reservation_does_not_block_and_stays) ... ok
+-test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
++test_measured_memory_stops_a_wave_that_does_not_fit (test_production.EndToEnd.test_measured_memory_stops_a_wave_that_does_not_fit) ... ok
+ test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 5 tests in 32.084s
++Ran 5 tests in 29.961s
+ 
+ OK
+ test_room_is_asked_three_times (test_production.EndToEnd.test_room_is_asked_three_times) ... ok
+ test_failed_report_on_packed_files_is_recorded (test_production.EndToEnd.test_failed_report_on_packed_files_is_recorded) ... ok
+ test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
+-test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
+-test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
++test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
++test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 5 tests in 26.508s
++Ran 5 tests in 29.467s
+ 
+ OK
+ test_above_estimate_is_recorded_and_never_stops (test_production.EndToEnd.test_above_estimate_is_recorded_and_never_stops) ... ok
+ test_journal_that_cannot_be_written_stops_nothing (test_production.EndToEnd.test_journal_that_cannot_be_written_stops_nothing) ... ok
+ test_waiting_is_limited_in_the_whole_job (test_production.EndToEnd.test_waiting_is_limited_in_the_whole_job) ... ok
+-test_measured_memory_stops_a_wave_that_does_not_fit (test_production.EndToEnd.test_measured_memory_stops_a_wave_that_does_not_fit) ... ok
+-test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
++test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
++test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 5 tests in 26.044s
++Ran 5 tests in 32.117s
+ 
+ OK
+ test_bad_journal_lines (test_production.EndToEnd.test_bad_journal_lines) ... ok
+ test_missing_copy_stops (test_production.EndToEnd.test_missing_copy_stops) ... ok
+ test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
+-test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
+-test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
+-test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
++test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
++test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
+ 
+ ----------------------------------------------------------------------
+-Ran 6 tests in 23.102s
++Ran 5 tests in 26.376s
  
  OK
  test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
-@@ -42,7 +49,7 @@
- test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
- 
- ----------------------------------------------------------------------
--Ran 12 tests in 1.083s
-+Ran 12 tests in 1.063s
- 
- OK
- test_guards (test_connector.Connector.test_guards) ... ok
-@@ -50,6 +57,26 @@
+@@ -75,7 +82,7 @@
  test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
  
  ----------------------------------------------------------------------
--Ran 3 tests in 0.812s
-+Ran 3 tests in 0.743s
+-Ran 15 tests in 3.282s
++Ran 15 tests in 4.526s
  
  OK
-+
-+Read-back lines of submit_tail.sh.in run on NERSC's full answer for job 64363703:
-+JobId      64363703
-+JobName    gibuuchprod
-+Command    /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/job.sh
-+WorkDir    /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z
-+Features   cpu
-+JobState   PENDING
-+Reason     JobHeldUser
-+Priority   0
-+Account    m5425
-+TimeLimit  01:30:00
-+NumNodes   1-1
-+QOS        regular_1
-+Requeue    0
-+StdOut     /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-64363703.out
-+StdErr     /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-64363703.err
-+Licenses   scratch:1
-+Partition  regular_milan_ss11
-+mismatches: none
+ 
 diff -ruN a/connect_gibuuchprod.sh b/connect_gibuuchprod.sh
---- a/connect_gibuuchprod.sh	2027-01-02 10:40:52.332211432 +0000
-+++ b/connect_gibuuchprod.sh	2027-01-02 10:40:52.334570021 +0000
+--- a/connect_gibuuchprod.sh	2027-01-02 10:56:31.719542848 +0000
++++ b/connect_gibuuchprod.sh	2027-01-02 10:56:31.721781024 +0000
 @@ -96,7 +96,7 @@
  # <<< fleet portability
  SL=$HERE/submit_remote.sh
  SF=$HERE/fetch_remote.sh
--SL_SHA=a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40
-+SL_SHA=e43646326c79e62f7f7d954bcd0349bf771a1763ddf3a690c1df2bf50732789e
+-SL_SHA=98e7213787efdb92e79d462a5869f8efe6a0702357cfb85d5acdb00dc89fc0cf
++SL_SHA=350954f82e215e41a74261d918490304abd20a2f35ba811ed44aef35e545a68b
  SF_SHA=e9ca7d5d56b040a7c7345be50508f24bbbea31fa1bc2a0663c3a7217f51bb069
  READY=yes
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
-diff -ruN a/submit_head.sh.in b/submit_head.sh.in
---- a/submit_head.sh.in	2027-01-02 10:40:52.332654842 +0000
-+++ b/submit_head.sh.in	2027-01-02 10:40:52.334999381 +0000
-@@ -31,13 +31,14 @@
- sq=$(squeue --me -h -o '%i %j %T') || stop squeue
- awk -v j="$J" 'NF && (NF!=3 || $2==j || $2=="gibuuch" || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
- # An attempted submission keeps the production reservation, even if cancelled.
-+# -2: the first reservation (2 January 2027, job 64363703, cancelled on hold) stays as it is.
- sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
- awk -F'|' '
-   NF && NF!=4 {exit 1}
-   $2=="gibuuchprod" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
-   $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
- ' <<< "$sa" || stop "accounting conflict"
--if [ -e "$P/.gibuuchprod-registered" ] || [ -L "$P/.gibuuchprod-registered" ]; then stop "already reserved"; fi
-+if [ -e "$P/.gibuuchprod-registered-2" ] || [ -L "$P/.gibuuchprod-registered-2" ]; then stop "already reserved"; fi
- ir=$(iris 2>&1) || stop iris
- awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=3); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "insufficient allocation balance"
- q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
+diff -ruN a/diagnostics.py b/diagnostics.py
+--- a/diagnostics.py	2027-01-02 10:56:31.719573245 +0000
++++ b/diagnostics.py	2027-01-02 10:56:31.721812462 +0000
+@@ -471,7 +471,10 @@
+     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
+     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
+     out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
+-    out["recorded"] = wave_resources.recorded(data)
++    try:
++        out["recorded"] = wave_resources.recorded(data)
++    except Exception as exc:  # a report: whatever fails in it, the judgment is written
++        out["recorded"] = dict(error=f"{type(exc).__name__}: {exc}")
+     text = json.dumps(out, indent=2, allow_nan=False)
+     with Path("production.json").open("x") as stream:
+         print(text,file=stream)
 diff -ruN a/submit_remote.sh b/submit_remote.sh
---- a/submit_remote.sh	2027-01-02 10:40:52.332685399 +0000
-+++ b/submit_remote.sh	2027-01-02 10:40:52.335024840 +0000
-@@ -31,13 +31,14 @@
- sq=$(squeue --me -h -o '%i %j %T') || stop squeue
- awk -v j="$J" 'NF && (NF!=3 || $2==j || $2=="gibuuch" || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
- # An attempted submission keeps the production reservation, even if cancelled.
-+# -2: the first reservation (2 January 2027, job 64363703, cancelled on hold) stays as it is.
- sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
- awk -F'|' '
-   NF && NF!=4 {exit 1}
-   $2=="gibuuchprod" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
-   $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
- ' <<< "$sa" || stop "accounting conflict"
--if [ -e "$P/.gibuuchprod-registered" ] || [ -L "$P/.gibuuchprod-registered" ]; then stop "already reserved"; fi
-+if [ -e "$P/.gibuuchprod-registered-2" ] || [ -L "$P/.gibuuchprod-registered-2" ]; then stop "already reserved"; fi
- ir=$(iris 2>&1) || stop iris
- awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=3); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "insufficient allocation balance"
- q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
-@@ -2579,8 +2580,8 @@
+--- a/submit_remote.sh	2027-01-02 10:56:31.720014412 +0000
++++ b/submit_remote.sh	2027-01-02 10:56:31.722244686 +0000
+@@ -770,7 +770,7 @@
+     except (ValueError, OSError, KeyError, TypeError) as exc:
+         sys.exit(f"STOP {exc}")
+ @@END@@
+-put diagnostics.py a6f6caff7c9765afbb1be19424e899deb8a53868b97a4b19c214c48b6752080f 21400 <<'@@END@@'
++put diagnostics.py f4b2048659112610f9db1516984dd8563295735629ada516e584876b1ba56a94 21570 <<'@@END@@'
+ """Whole-log readings and signed diagnostics for the production sample."""
+ import bisect
+ from collections import Counter
+@@ -1244,7 +1244,10 @@
+     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
+     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
+     out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
+-    out["recorded"] = wave_resources.recorded(data)
++    try:
++        out["recorded"] = wave_resources.recorded(data)
++    except Exception as exc:  # a report: whatever fails in it, the judgment is written
++        out["recorded"] = dict(error=f"{type(exc).__name__}: {exc}")
+     text = json.dumps(out, indent=2, allow_nan=False)
+     with Path("production.json").open("x") as stream:
+         print(text,file=stream)
+@@ -1355,7 +1358,7 @@
+         print("PILOT GATE",fault["path"],fault["reason"])
+     sys.exit(0 if result["ok"] else 5)
+ @@END@@
+-put wave_resources.py 48a84676f3f82d1b05ce2689043fbaf1ec93569a419cbab252be88df957cceb7 6454 <<'@@END@@'
++put wave_resources.py 4fd46d716f95fa8e0005acc3cee330d44569f4554cf2b07e5f69710257309906 6833 <<'@@END@@'
+ """Check the room before each wave and record what each run used.
+ 
+ The checks read the runs' own files (gen/<run>/rc, resources.txt, FinalEvents.dat), never
+@@ -1430,8 +1433,13 @@
+ def finish(name, ids, node, root=GEN):
+     tasks = {str(n):observe(root/str(n)) for n in ids}
+     missing = [n for n,m in tasks.items() if m["exit_code"] == 0 and not m["events_copied"]]
+-    return dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
+-                missing_successful_copies=missing,node_work_remaining=remaining_work(node,ids),ok=not missing)
++    out = dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
++               missing_successful_copies=missing,ok=not missing)
++    try:
++        out["node_work_remaining"] = remaining_work(node,ids)
++    except OSError as exc:  # recorded; the decision on missing copies stays
++        out["node_work_error"] = f"{type(exc).__name__}: {exc}"
++    return out
+ 
+ 
+ def journal(out):
+@@ -1481,7 +1489,9 @@
+                 node_work_remaining=[dict(stage=r["stage"],first=r.get("first"),tasks=r["node_work_remaining"])
+                                      for r in good if r["stage"] in ("before","final") and r.get("node_work_remaining")],
+                 notes=[dict(target=r.get("target"),first=r.get("first"),reason=r.get("reason"))
+-                       for r in good if r["stage"] == "note"],
++                       for r in good if r["stage"] == "note"]
++                      +[dict(target=r.get("target"),first=r.get("first"),reason=f"task folders not readable: {r['node_work_error']}")
++                        for r in good if "node_work_error" in r],
+                 bad_journal_lines=bad)
+ 
+ 
+@@ -2679,7 +2689,7 @@
+ @@END@@
+ exec 4>&-
+ [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
+-PIN=b8f311911d168d8c98fbb47cabb909efd1e4c1da03a2dcf4511ba6122db27fbe
++PIN=6b55c9a25fcf7f93a6f37e0431b67ed81579c85d1e937da97f284ced5fc88849
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
    sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
  need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
- [[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
--mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
--(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
-+mkdir "$P/.gibuuchprod-registered-2" || stop "already reserved or cannot reserve"
-+(set -C; echo "$PW" > "$P/.gibuuchprod-registered-2/path") || stop "reservation receipt"
- armed=1
- raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
-   --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
-@@ -2612,7 +2613,8 @@
- field_exact Account m5425
- field_exact TimeLimit "$TL"
- nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
--field_exact QOS 'regular'
-+# NERSC records -q regular as regular_1 (read back on 2 January 2027).
-+qos=$(value QOS) && [[ $qos =~ ^regular(_1)?$ ]] || stop "QOS observed [$qos]"
- field_exact Requeue 0
- got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
-   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
-diff -ruN a/submit_tail.sh.in b/submit_tail.sh.in
---- a/submit_tail.sh.in	2027-01-02 10:40:52.332759793 +0000
-+++ b/submit_tail.sh.in	2027-01-02 10:40:52.335080364 +0000
-@@ -5,8 +5,8 @@
-   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
- need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
- [[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
--mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
--(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
-+mkdir "$P/.gibuuchprod-registered-2" || stop "already reserved or cannot reserve"
-+(set -C; echo "$PW" > "$P/.gibuuchprod-registered-2/path") || stop "reservation receipt"
- armed=1
- raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
-   --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
-@@ -38,7 +38,8 @@
- field_exact Account m5425
- field_exact TimeLimit "$TL"
- nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
--field_exact QOS 'regular'
-+# NERSC records -q regular as regular_1 (read back on 2 January 2027).
-+qos=$(value QOS) && [[ $qos =~ ^regular(_1)?$ ]] || stop "QOS observed [$qos]"
- field_exact Requeue 0
- got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
-   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
 diff -ruN a/test_production.py b/test_production.py
---- a/test_production.py	2027-01-02 10:40:52.332812073 +0000
-+++ b/test_production.py	2027-01-02 10:40:52.335134067 +0000
-@@ -331,8 +331,27 @@
+--- a/test_production.py	2027-01-02 10:56:31.719272893 +0000
++++ b/test_production.py	2027-01-02 10:56:31.721493372 +0000
+@@ -1032,6 +1032,43 @@
+         self.assertFalse(out["stop_use"])
+         self.assertEqual([w["runs"] for w in out["recorded"]["above_estimate"]],[["4150"]])
  
- GH = "/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU"
- P = "/pscratch/sd/j/josephrb"
--HELD = ("JobId=42 JobName=gibuuchprod JobState=PENDING Reason=JobHeldUser Priority=0 "
--        "Account=m5425 TimeLimit=01:30:00 NumNodes=1 QOS=regular Requeue=0")
-+# NERSC's own answer for the held job of 2 January 2027, with the job number 42. The stand-in adds the other three fields.
-+HELD = ("JobId=42 JobName=gibuuchprod UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A "
-+        "Priority=0 Nice=0 Account=m5425 QOS=regular_1 JobState=PENDING Reason=JobHeldUser Dependency=(null) "
-+        "Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:30:00 "
-+        "TimeMin=N/A SubmitTime=2027-01-02T02:36:33 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown "
-+        "EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2027-01-02T02:36:33 "
-+        "Scheduler=Main Partition=regular_milan_ss11 AllocNode:Sid=login19:286156 ReqNodeList=(null) "
-+        "ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 "
-+        "ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=487802M,node=1,billing=1 AllocTRES=(null) Socks/Node=* "
-+        "NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0 "
-+        "DelayBoot=00:00:00 OverSubscribe=NO Contiguous=0 Licenses=scratch:1 LicensesAlloc=(null) "
-+        "Network=(null) SubmitLine=sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 "
-+        "--no-requeue --licenses=scratch --chdir=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z -q "
-+        "regular -t 01:30:00 -J gibuuchprod -o "
-+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-%j.out -e "
-+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-%j.err "
-+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/job.sh "
-+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z "
-+        "d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82 "
-+        "StdErr=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-42.err StdIn=/dev/null "
-+        "StdOut=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-42.out")
- 
- FAKE = r''' 
- from pathlib import Path
-@@ -704,10 +723,29 @@
-         self.assertEqual(r.returncode,2)
-         self.assertIn("cancel 42",self.calls())
-         self.assertNotIn("release",self.calls())
--        self.assertTrue((self.scratch/".gibuuchprod-registered/path").exists())
-+        self.assertTrue((self.scratch/".gibuuchprod-registered-2/path").exists())
-         self.assertIn(b"already reserved",self.submit().stdout)
-         self.assertEqual(self.calls().count("/sbatch"),1)
- 
-+    def test_regular_queue_name(self):
-+        self.assertEqual(HELD.count("QOS=regular_1 "),1)
-+        for name,good in (("regular_1",True),("regular",True),("regular_0",False),("regular_11",False),
-+                          ("debug",False),("premium",False),("xregular",False),("",False)):
-+            with self.subTest(name=name):
-+                r = self.submit(FIELD=HELD.replace("QOS=regular_1 ",f"QOS={name} "))
-+                self.assertEqual(r.returncode,0 if good else 2,r.stdout)
-+                self.assertEqual("release 42" in self.calls(),good)
-+                self.assertEqual("cancel 42" in self.calls(),not good)
++    def test_failing_record_leaves_the_judgment(self):
++        self.start()
++        self.adapt_job('python3 -B diagnostics.py "$L"',"python3 -B -c 'import sys,wave_resources,diagnostics; "
++                       "wave_resources.recorded=lambda d: 1/0; sys.exit(diagnostics.main())' \"$L\"")
++        r = self.job()
++        self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
++        out = json.loads((self.pw/"production.json").read_text())
++        self.assertEqual(out["recorded"],dict(error="ZeroDivisionError: division by zero"))
++        self.assertFalse(out["stop_use"])
++        self.assertEqual(len(out["CH"]),206)
++
++    def test_unreadable_node_folder_keeps_the_decision_on_copies(self):
++        # The lookup of left task folders fails after every wave, with and without a missing copy.
++        call = 'python3 -B wave_resources.py after '
++        fault = ("python3 -B -c 'import sys,wave_resources as w\ndef bad(*a): raise OSError(\"invented\")\n"
++                 "w.remaining_work=bad\nsys.exit(w.main())' after ")
++        for lost in (False,True):
++            with self.subTest(lost=lost):
++                self.start()
++                self.adapt_job(call,fault)
++                if lost:
++                    needle = '  echo "$rc" > "$dest/rc" || return 2'
++                    self.adapt_job(needle,'  if [ "$n" = 4142 ]; then rm "$dest/FinalEvents.dat"; fi\n'+needle)
++                r = self.job()
++                if lost:
++                    self.assertEqual(r.returncode,6)
++                    last = self.journal()[-1]
++                    self.assertEqual(last["missing_successful_copies"],["4142"])
++                    self.assertIn("invented",last["node_work_error"])
++                else:
++                    self.assertEqual(r.returncode,0,(r.stdout[-400:],r.stderr[-400:]))
++                    out = json.loads((self.pw/"production.json").read_text())
++                    self.assertFalse(out["stop_use"])
++                    self.assertEqual([x["first"] for x in out["recorded"]["notes"]],
++                                     ["4001","4017","4033","4049","4065","4101","4141"])
 +                self.reset_submission()
 +
-+    def test_first_reservation_does_not_block_and_stays(self):
-+        first = self.scratch/".gibuuchprod-registered"
-+        first.mkdir()
-+        (first/"path").write_text("first")
-+        self.assertEqual(self.submit().returncode,0)
-+        self.assertEqual((first/"path").read_text(),"first")
-+        self.assertIn(b"already reserved",self.submit().stdout)
-+
-     def test_held_identity_mismatch_cannot_release_or_cancel(self):
-         for changed in (dict(ID="malformed"),dict(COMMAND="/invented/other.sh"),dict(WORKDIR="/invented/other")):
-             report = self.submit(**changed)
-@@ -715,7 +753,7 @@
-             self.assertIn(b"SUBMISSION UNCERTAIN",report.stdout)
-             self.assertNotIn("cancel ",self.calls())
-             self.assertNotIn("release ",self.calls())
--            self.assertTrue((self.scratch/".gibuuchprod-registered/path").is_file())
-+            self.assertTrue((self.scratch/".gibuuchprod-registered-2/path").is_file())
-             self.reset_submission()
-         self.assertEqual(self.submit(FEATURE="gpu").returncode,2)
-         self.assertIn("cancel 42",self.calls())
-@@ -740,7 +778,7 @@
-                 self.assertEqual(manifest.read_text(),"prior content" if kind=="link" else "preserve")
-                 self.assertEqual(earlier.read_text(),"prior content")
-                 self.assertFalse(self.calls())
--                self.assertFalse((self.scratch/".gibuuchprod-registered").exists())
-+                self.assertFalse((self.scratch/".gibuuchprod-registered-2").exists())
-                 shutil.rmtree(folder)
+     def test_bad_journal_lines(self):
+         # A broken line and a number that JSON can't hold, before the second and third wave.
+         self.start()
+diff -ruN a/wave_resources.py b/wave_resources.py
+--- a/wave_resources.py	2027-01-02 10:56:31.720121836 +0000
++++ b/wave_resources.py	2027-01-02 10:56:31.722349867 +0000
+@@ -72,8 +72,13 @@
+ def finish(name, ids, node, root=GEN):
+     tasks = {str(n):observe(root/str(n)) for n in ids}
+     missing = [n for n,m in tasks.items() if m["exit_code"] == 0 and not m["events_copied"]]
+-    return dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
+-                missing_successful_copies=missing,node_work_remaining=remaining_work(node,ids),ok=not missing)
++    out = dict(stage="after",target=name,first=ids[0],tasks=tasks,max_observed=largest(tasks),
++               missing_successful_copies=missing,ok=not missing)
++    try:
++        out["node_work_remaining"] = remaining_work(node,ids)
++    except OSError as exc:  # recorded; the decision on missing copies stays
++        out["node_work_error"] = f"{type(exc).__name__}: {exc}"
++    return out
  
-     def test_preexisting_output_is_preserved(self):
+ 
+ def journal(out):
+@@ -123,7 +128,9 @@
+                 node_work_remaining=[dict(stage=r["stage"],first=r.get("first"),tasks=r["node_work_remaining"])
+                                      for r in good if r["stage"] in ("before","final") and r.get("node_work_remaining")],
+                 notes=[dict(target=r.get("target"),first=r.get("first"),reason=r.get("reason"))
+-                       for r in good if r["stage"] == "note"],
++                       for r in good if r["stage"] == "note"]
++                      +[dict(target=r.get("target"),first=r.get("first"),reason=f"task folders not readable: {r['node_work_error']}")
++                        for r in good if "node_work_error" in r],
+                 bad_journal_lines=bad)
+ 
+ 
