@@ -6,7 +6,7 @@
 # 1 CPU node(s), 01:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=5656c06f3a19c24ec909fb41e8b4ce205dbf5f67 # the commit with these programs
+C=0000000000000000000000000000000000000000 # the commit with these programs
 SHM=/dev/shm
 J=fv2d_gibuu; ACC=m5425; TL=01:00:00; NODE_H=1
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -43,13 +43,14 @@ nd-unfolding/one_program/part_replica.py
 nd-unfolding/one_program/test_paired_replica.py
 nd-unfolding/few_vars/fv_batch.py
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu/runs-gibuu.tsv
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu/gibuu-corrected.json
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu/sbatch_gibuu.sh
 nd-unfolding/few_vars/test_fv_batch.py
 nd-unfolding/few_vars/test_fv_member.py"
 INPUTS="$P/eav139-b1-run2/out/of_inputs_5d_v2.npz $P/eav139-u1a/lane4/out/bkg/bkg_dump.npz $P/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz $P/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json"
 OLDSUM=99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a
-RATIOSUM=NONE
-LISTSUM=f7e47c20fb409f50fd1ad9ec5c67c90c834f9e30ffbe9962bd718faddbd7ad0e
+RATIOSUM=87d70f44221e47617158cb75051a5e5fe6ccba6d71248a8fa955b06f330a83ec
+LISTSUM=ba9501a2202646d4ff7b2e893280f148e48c07b77a07f10d7b6a00cf57066834
 JOBSUM=91d9f72e09c197e4add1a8c7efd82ef9c06e85b1fad4816c569aa5be56b8b57a
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
