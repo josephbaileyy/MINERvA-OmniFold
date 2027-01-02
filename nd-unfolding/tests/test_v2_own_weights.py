@@ -211,6 +211,13 @@ class Assembly(Base):
             made(new, model=new, before=self.m.pin(self.base / "before.npz"))
         self.assertIn("C_stat should be version 2's", str(c.exception))
         made(new, model=new)
+        (self.base / "model16.npz").unlink()
+        (self.base / "model16.json").unlink()
+        rounded = C * np.outer(self.m.f16, self.m.f16) * (1 + 4e-16)                          # a builder that multiplies in another order: other last digits, as in the real file
+        self.assertFalse(np.array_equal(rounded, C * np.outer(self.m.f16, self.m.f16)))
+        tp.put_npz(self.base / "cmodel-rounded.npz", C_model=C, C_abs=rounded)
+        last = {k: v for k, v in self.m.pin(self.base / "cmodel-rounded.npz").items() if k in ("path", "sha256")}
+        made(last, model=last)
         with np.load(self.base / "model16.npz") as z:
             differ = {k for k in z.files if k != "meta" and z[k].tobytes() != self.a[k].tobytes()}
             self.assertTrue(np.array_equal(z["C_model_frac"], C))

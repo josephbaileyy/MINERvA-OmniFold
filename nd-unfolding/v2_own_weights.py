@@ -133,7 +133,8 @@ def check_unchanged(spec: dict, base: Path, new: dict) -> list[str]:
     bad = [k for k in stay if new[k].dtype != old[k].dtype or new[k].shape != old[k].shape or new[k].tobytes() != old[k].tobytes()]
     if "model" in spec:                                         # the two must be the named file's, and both must have changed
         with np.load(io.BytesIO(pinned_bytes(spec["model"], base, "own weights: the new model block")), allow_pickle=False) as z:
-            if not np.array_equal(z["C_model"], new["C_model_frac"]) or not np.array_equal(z["C_abs"], new["C_model_abs"]) or not set(MODEL_BLOCKS) <= set(bad):
+            # the assembler makes C_model_abs again from C_model and f, and holds the file's own C_abs to the same 1e-12
+            if not np.array_equal(z["C_model"], new["C_model_frac"]) or not np.allclose(new["C_model_abs"], z["C_abs"], rtol=1e-12, atol=0.0) or not set(MODEL_BLOCKS) <= set(bad):
                 refuse("own weights: the model block isn't the one named as new, or it is version 2's")
         bad, stay = [k for k in bad if k not in MODEL_BLOCKS], [k for k in stay if k not in MODEL_BLOCKS]
     if bad:
