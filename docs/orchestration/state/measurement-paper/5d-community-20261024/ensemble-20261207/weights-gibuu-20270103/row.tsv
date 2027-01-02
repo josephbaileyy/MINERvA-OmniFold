@@ -1,0 +1,2 @@
+name	file	kind	path	sha256	table	table_sha256	product	product_sha256	scale	scale_sha256
+gibuu	starting-shapes.h5	w	/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-gibuu-20270102T005757Z/starting-shape/five_ms139_gibuu_corrected.w.npz	b3083399932d19ce67372c8b128ae09dfedb56582cde596768c3e0632dc6b89d	central	a207d63bdef5c4d5de79dbf8c890e88b7acedec081fa21f0c49b3562f30be78e	/pscratch/sd/j/josephrb/fv2d-gibuu-20270102T005757Z/run/part-0.tar!five_ms139_gibuu_corrected/product/five_ms139_gibuu_corrected.npz	0db573c5cd9ebb6dfa683bec77fc29fd60670ceb374485a91ba27537702e7a58	-	-
