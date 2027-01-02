@@ -18,7 +18,7 @@ want["mc"]["Truth"] = sorted([*T, *ID["mc"], "mc_signal"])
 Path(cols).write_text(json.dumps(want))
 
 
-LACKS = ("blob_recoil_E_od", "dead", "slice_numbers")               # our old files without rows lack three columns here; one of them is the last file of its list, where the library looks a column up first
+LACKS = ("ev_gate", "ev_run", "ev_subrun")                            # our 50 old data files without rows lack exactly these three (look of 2 January); one of them is the last file of its list, where the library looks a column up first
 
 
 def write(path, sample, run, new, zero, no_pot):

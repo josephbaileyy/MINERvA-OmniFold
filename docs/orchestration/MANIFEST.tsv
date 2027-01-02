@@ -44351,6 +44351,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/tests/fake_event_program.cpp	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/tests/faults_job.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/tests/make_world.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/tests/real_files.cpp	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a/tests/test_job.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/RESULT-20270101.md	tracked	MACHINE	state-artifact	measurement-paper	20270101	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/check_eav139.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
