@@ -1,0 +1,7 @@
+New files of job 64352607 in /global/cfs/cdirs/m3246/josephrb/unbinned-weights-gibuu-20270103, sha256 as the job wrote them and read them again there.
+The job ended with DONE. Names and checksums only; s.out and s.err stay at home until the record is merged.
+
+dd18c6969d700c00b9a1e4a630c561b126246331a79769fbdcae6c4124fdbacf  factor-parts/starting-shapes.h5.npz
+d7ccd2127ad158e61437166f2ff81f0861309302be0a913c0703e2313ce2abb0  factors.h5
+56a1296f1b6eb60898ef5db7d43ea233db1edec23d9b0fdf25feb289cd5e2cfa  list.tsv
+2792d7cfcab442e7a05465529dd599dc24e5d372ff29064ba372dc8689b52d0a  weights/starting-shapes.h5
