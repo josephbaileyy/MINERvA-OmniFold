@@ -1,0 +1,3 @@
+Job 64352607 (weights_gibuu): COMPLETED, exit code 0, 31:31 minutes, as cov2d reported from the queue on 2 January 2027.
+Fetch: exit code 0. s.out and s.err stay at home until the record is merged (form, 866eab70...).
+The names and sums of the new files follow after cov2d's check of the output.

@@ -1,0 +1,2 @@
+588a02795d633f5cbe76df6d88b01f158464ada25ecacbacc7002d4df64cd5a4  s.out
+28702720 bytes; not in git: s.out is the tar with the results in ten binnings, s.err holds counts on the corrected run
