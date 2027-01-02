@@ -1,642 +1,217 @@
-diff -ruN a/FORM.md b/FORM.md
---- a/FORM.md	2027-01-02 07:02:11.588597303 +0000
-+++ b/FORM.md	2027-01-02 07:00:56.447759621 +0000
-@@ -1,6 +1,6 @@
- # GiBUU CH production request
- 
--**Unsigned.** Additions 1 through 4. Compute-prep reading → limitation-resolver pull request → closed box → fence → director signature.
-+**Unsigned.** Additions 1 through 5. Compute-prep reading → limitation-resolver pull request → closed box → fence → director signature.
- 
- ## Preconditions
- 
-@@ -38,12 +38,12 @@
- |---|---:|
- | Measured shared input copy size (KiB, rounded up) | 46,757 |
- | Estimated production overhead (s) | 300 |
--| Expected total and twice expected total (s) | 2,454 / 4,908 |
-+| Expected total and twice expected total (s) | 2,563 / 5,126 |
- | Node memory, node disk and scratch requirements (KiB) | ____ / ____ / ____ |
- | Actual submitted, started and ended (UTC) | ____ / ____ / ____ |
- | Actual peak memory and node-hours | ____ / ____ |
- 
--The reported whole-batch MaxRSS is 12,213,832 KiB. Per-task peak memory, per-task disk and isolated overhead were not measured in the pilot. Keep the receipt observations and resource values distinct. The task times must fit at twice their upper bounds within each wave and the allocation. The job checks free memory and space before every wave against twice the estimates. It records observed values and compares them to the estimates after each wave. Carbon uses tasks 4001–4080 at 4,000 ensembles, 16 logical CPUs per task, 16 tasks per wave and 15 minutes per wave. Hydrogen uses tasks 4101–4180 at 48,000 ensembles, one logical CPU per task, all 80 together and five minutes for the wave. The remaining budget is 10 minutes for preflight, copy, diagnostics and shutdown. One GiBUU Run per task, seed `7919 × task + 12345`, frozen physics and 0–100 GeV. The draft simulation time settings are in `settings.json`, pending any further ruling from science.
-+The reported whole-batch MaxRSS is 12,213,832 KiB. Per-task peak memory, per-task disk and isolated overhead were not measured in the pilot. Keep the receipt observations and resource values distinct. The task times must fit at twice their upper bounds within each wave and the allocation. The job checks free memory against the doubled estimates for task memory and temporary space together, and separately checks temporary space, target filesystem space and quota. It records observed values and compares them to the estimates after each wave. Carbon uses tasks 4001–4080 at 4,000 ensembles, 16 logical CPUs per task, 16 tasks per wave and a limit of 840 seconds per wave. Hydrogen uses tasks 4101–4180 at 48,000 ensembles, one logical CPU per task, in two waves of 40 with a limit of 240 seconds per wave. The overhead allowance is 600 seconds. All waves at their limits plus that allowance take 5,280 of the 5,400 seconds. One GiBUU Run per task, seed `7919 × task + 12345`, frozen physics and 0–100 GeV. The draft simulation time settings are in `settings.json`, pending any further ruling from science.
- 
- | Signed SHA-256 | Value |
- |---|---|
-@@ -57,6 +57,6 @@
- 
- ## After termination
- 
--Record one terminal fetch and its exit, hashes and accounting. Exit 5 and `pilot_gate.json` identify a failed pilot check before any production event. Exit 6 and `wave_resources.jsonl` report a resource stop. The final JSON includes T6 for each new target and the one old carbon reference. Whole-log readings and signed moments are part of the job JSON. A failed condition or a jump in either target stops use. Bring any carbon run with no negative event, any forbidden negative event, and the diagnostic flags to the director. Record the separate home comparison with old carbon below 20 GeV. No production signature or submit follows from this form alone.
-+`Submitted` means the line `SUBMITTED` with a job number. A successful exit by itself is insufficient because an interrupted connection can exit successfully with no job. Record one terminal fetch and its exit, hashes and accounting. Exit 5 and `pilot_gate.json` identify a failed pilot check before any production event. Exit 6 and `wave_resources.jsonl` report a resource stop. The final JSON includes T6 for each new target and the one old carbon reference. Whole-log readings and signed moments are part of the job JSON. A failed condition or a jump in either target stops use. Bring any carbon run with no negative event, any forbidden negative event, and the diagnostic flags to the director. Record the separate home comparison with old carbon below 20 GeV. No production signature or submit follows from this form alone.
- 
- The runner records the real times and memory in the fillable form. Before opening a report for use, check the terminal accounting, checksums and `stop_use`.
 diff -ruN a/README.md b/README.md
---- a/README.md	2027-01-02 07:02:11.585807110 +0000
-+++ b/README.md	2027-01-02 07:00:56.447645595 +0000
+--- a/README.md	2027-01-02 10:00:26.862397433 +0000
++++ b/README.md	2027-01-02 10:00:26.864731066 +0000
 @@ -1,6 +1,6 @@
--# GiBUU carbon and hydrogen production 4
-+# GiBUU carbon and hydrogen production 5
+-# GiBUU carbon and hydrogen production 6
++# GiBUU carbon and hydrogen production 7
  
--Unsigned package for compute-prep to read under additions 2 through 4. `DIFFERENCE.patch` applies to production 3 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science's decision on T6 and the director's signature are pending.
-+Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 4 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science's decision on T6 and the director's signature are pending.
+-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 5 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
++Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
  
  ## First step on the node
  
-@@ -13,16 +13,16 @@
+@@ -10,7 +10,7 @@
+ 
+ On the new sample, all files pass T3/T4 and the target-level carbon negative-weight limit before the job builds reportable moments. Failed files remain on scratch. The final JSON has signed T6 shares by category and target, plus the same shares from the single pinned old carbon run. That old file is read without changing its access time. Its read error, if any, is informational and recorded in the JSON.
+ 
+-For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
++For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). If the total weight is zero, the share is null and there is no alert. A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
+ 
  ## Package
  
- - `settings.json` holds pilot and reference pins, run identifiers, measured resource fields and the production schedule. The simulation time settings are also here. The known pilot grid hashes are checked against both grids.
--- `job.sh` runs five carbon waves of 16 tasks and one hydrogen wave of 80 tasks. It retains each card, exit, log and event file and clears disposable node work. Job manifests and task outputs are created exclusively. Whole-node allocation is capped at 90 minutes. The submit keeps a persistent reservation and releases only after the held readback confirms the requested job, command, work directory and CPU feature. Cancellation uses only a confirmed job ID. An unclear receipt or mismatched identity stays reserved for reconciliation.
-+- `job.sh` runs five carbon waves of 16 tasks and two hydrogen waves of 40 tasks. It retains each card, exit, log and event file and clears disposable node work. Job manifests and task outputs are created exclusively. Whole-node allocation is capped at 90 minutes. The submit keeps a persistent reservation and releases only after the held readback confirms the requested job, command, work directory and CPU feature. Cancellation uses only a confirmed job ID. An unclear receipt or mismatched identity stays reserved for reconciliation.
- - The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. Confirm the regular queue's exact label before signing. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
- - `production.json` includes both whole-log searches and all five weight summaries per run, T1–T7, target summaries, the two 20 GeV jump checks and the carbon–hydrogen combination. The fetch returns the JSON, log tails, checksums and accounting after termination. Event files stay on scratch.
- - `compare_carbon.py` is the home program for the below-20-GeV old-carbon comparison. It is outside the node payload. `FORM.md` has the unsigned request and handoff.
- 
- ## Resource estimates and observations
- 
--The pilot reports bounds of 409 seconds for one carbon task and 109 seconds for one hydrogen task. Five carbon waves and one hydrogen wave give 2,154 seconds. The estimated 300 seconds for production overhead give 2,454 seconds total, or 4,908 seconds with the required factor of two. The pilot's MaxRSS covers its whole batch step. The estimates in `settings.json` are labeled with their basis and remain distinct from the pilot observations.
-+The pilot reports bounds of 409 seconds for one carbon task and 109 seconds for one hydrogen task. Five carbon and two hydrogen waves give 2,263 seconds before overhead. With 300 seconds of estimated overhead that gives 2,563 seconds, or 5,126 seconds with the factor of two. The 840-second carbon and 240-second hydrogen limits plus a 600-second overhead allowance give 5,280 seconds within the 5,400-second allocation. The pilot's MaxRSS covers its whole batch step. The estimates in `settings.json` are labeled with their basis and remain distinct from the pilot observations.
- 
--Before every wave the job checks node memory, free node space, target filesystem space and target quota against twice the concurrent estimates. During each wave it samples per-task node space, records GNU time's maximum RSS and elapsed time for each task, and measures the retained files. The result and comparison are written after each wave, including the first, in `wave_resources.jsonl`. Disk sampling can miss brief peaks. Exit 6 means a wave could not fit or failed its resource comparison. The fetch prints the available resource journal and retained diagnostics.
-+At startup the job records the node temporary filesystem type and total memory. Before every wave it checks that available memory covers the doubled task-memory and temporary-space estimates together. It also checks free temporary space, target filesystem space and target quota separately. The journal records the copied event files and cleared task directories. Leftovers stop the next wave, and the final wave also has a cleanup check. During each wave it samples per-task node space, records GNU time's maximum RSS and elapsed time for each task, and measures the retained files. The result and comparison are written after each wave, including the first, in `wave_resources.jsonl`. Disk sampling can miss brief peaks. Exit 6 means a wave could not fit or failed its resource comparison. The fetch prints the available resource journal and retained diagnostics.
- 
- ## Arithmetic
- 
 diff -ruN a/TESTS.txt b/TESTS.txt
---- a/TESTS.txt	2027-01-02 07:02:11.591256997 +0000
-+++ b/TESTS.txt	2027-01-02 07:02:11.592579847 +0000
-@@ -1,18 +1,22 @@
+--- a/TESTS.txt	2027-01-02 10:00:26.862427168 +0000
++++ b/TESTS.txt	2027-01-02 10:00:26.864762504 +0000
+@@ -1,6 +1,6 @@
  Python 3.11.14
--e6bfddbd121954120718619a9fd51c2d2ba3ff86a8fd3a5517b8718615f89910 submit_remote.sh
--55e570733f9fbe18219cea5cb728a5f681f1077182197bbefc477c378b1102a9 connect_gibuuchprod.sh
-+e5d42d79403aa9af63f39ab343d0b0bef4b1deb0c815ddb478b1a606e5b2bbb5 submit_remote.sh
-+1cbd9a47fbe94588fd9420e0332ec19181c3f9dbe5c397453f548fbb0b270ac0 connect_gibuuchprod.sh
+-cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587 submit_remote.sh
+-0812601075277a9c9d9fedb6cb2f46a34cbdb1d457f27c1ebe531ad7ed43e766 connect_gibuuchprod.sh
++a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
++35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
  Bash syntax OK connect_gibuuchprod.sh
  Bash syntax OK fetch_remote.sh
  Bash syntax OK job.sh
- Bash syntax OK setup_gibuu.sh
- Bash syntax OK submit_remote.sh
-+test_combined_memory_requirement (test_production.EndToEnd.test_combined_memory_requirement) ... ok
- test_failed_task_still_gets_terminal_diagnostics (test_production.EndToEnd.test_failed_task_still_gets_terminal_diagnostics) ... ok
- test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
- test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
- test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
- test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
-+test_next_wave_sees_uncleared_task_files (test_production.EndToEnd.test_next_wave_sees_uncleared_task_files) ... ok
-+test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
- test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
- test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
-+test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
- test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
- test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
- test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
-@@ -35,6 +39,6 @@
+@@ -23,6 +23,11 @@
+ test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
+ test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+ test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
++
++----------------------------------------------------------------------
++Ran 17 tests in 42.569s
++
++OK
+ test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
+ test_carbon_comparison (test_production.Unit.test_carbon_comparison) ... ok
+ test_complete_logs (test_production.Unit.test_complete_logs) ... ok
+@@ -35,11 +40,16 @@
+ test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
+ test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
+ test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
++
++----------------------------------------------------------------------
++Ran 12 tests in 1.083s
++
++OK
+ test_guards (test_connector.Connector.test_guards) ... ok
+ test_snapshot (test_connector.Connector.test_snapshot) ... ok
  test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
  
  ----------------------------------------------------------------------
--Ran 27 tests in 44.235s
-+Ran 31 tests in 40.358s
+-Ran 32 tests in 39.457s
++Ran 3 tests in 0.812s
  
  OK
 diff -ruN a/connect_gibuuchprod.sh b/connect_gibuuchprod.sh
---- a/connect_gibuuchprod.sh	2027-01-02 07:02:11.610640785 +0000
-+++ b/connect_gibuuchprod.sh	2027-01-02 07:01:16.451667320 +0000
+--- a/connect_gibuuchprod.sh	2027-01-02 10:00:26.862533742 +0000
++++ b/connect_gibuuchprod.sh	2027-01-02 10:00:26.864865842 +0000
 @@ -96,7 +96,7 @@
  # <<< fleet portability
  SL=$HERE/submit_remote.sh
  SF=$HERE/fetch_remote.sh
--SL_SHA=e6bfddbd121954120718619a9fd51c2d2ba3ff86a8fd3a5517b8718615f89910
-+SL_SHA=e5d42d79403aa9af63f39ab343d0b0bef4b1deb0c815ddb478b1a606e5b2bbb5
+-SL_SHA=cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587
++SL_SHA=a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40
  SF_SHA=e9ca7d5d56b040a7c7345be50508f24bbbea31fa1bc2a0663c3a7217f51bb069
  READY=yes
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
-diff -ruN a/job.sh b/job.sh
---- a/job.sh	2027-01-02 07:02:11.602333552 +0000
-+++ b/job.sh	2027-01-02 07:00:56.447117415 +0000
-@@ -38,6 +38,8 @@
- exec 3> wave_resources.jsonl || stop "resource journal"
- echo "job=$SLURM_JOB_ID start=$(date -u +%FT%TZ) PW=$PW"
- sent
-+df -PT "$LOCAL" || stop "node temporary filesystem type"
-+awk '/^MemTotal:/ {print; ok=1} END {exit !ok}' /proc/meminfo || stop "node MemTotal"
- hook=$("$CONDA" shell.bash hook) && eval "$hook" && conda activate "$ENVP" || stop conda
- unset PYTHONPATH PYTHONHOME PYTHONSTARTUP
- export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR=$PW/tmp
-@@ -101,8 +103,9 @@
- schedule=$(python3 -B production.py waves) || stop schedule
- bad=0
- while read -r target limit threads names; do
--  read -r first _ <<< "$names"
--  for n in $names; do
-+  read -r -a wave <<< "$names"
-+  first=${wave[0]}
-+  for n in "${wave[@]}"; do
-     d=$PW/gen/$n
-     [ -d "$d" ] && [ ! -L "$d" ] &&
-       absent "$d/FinalEvents.dat" "$d/gibuu.log" "$d/setup.log" "$d/rc" "$d/resources.txt" ||
-@@ -111,15 +114,16 @@
-   node=$(free_kib "$L") && target_free=$(free_kib "$PW") && quota=$(quota_kib) &&
-     mem=$(awk '/^MemAvailable:/ && $2~/^[0-9]+$/ {print $2; ok=1} END {exit !ok}' /proc/meminfo) ||
-     wave_stop "cannot read free memory or space for wave $first"
--  python3 -B wave_resources.py before "$target" "$first" "$node" "$mem" "$target_free" "$quota" >&3 ||
-+  python3 -B wave_resources.py before "$target" "$first" "$L" "$node" "$mem" "$target_free" "$quota" >&3 ||
-     wave_stop "next wave $first does not fit"
-   pids=()
--  for n in $names; do
-+  for n in "${wave[@]}"; do
-     task "$n" "$limit" "$threads" & pids+=($!)
-   done
-   for p in "${pids[@]}"; do wait "$p" || bad=1; done
--  python3 -B wave_resources.py after "$target" $names >&3 || wave_stop "wave $first resource observation"
-+  python3 -B wave_resources.py after "$target" "$first" "$L" "${wave[@]:1}" >&3 || wave_stop "wave $first resource observation"
- done <<< "$schedule"
-+python3 -B wave_resources.py final - - "$L" >&3 || wave_stop "temporary task files remain after final wave"
- exec 3>&-
- python3 -IB inputs.py packed "$IN" inputs-copy.sha256 || stop "packed report"
- verify
-diff -ruN a/production.py b/production.py
---- a/production.py	2027-01-02 07:02:11.627012009 +0000
-+++ b/production.py	2027-01-02 07:00:00.486828066 +0000
-@@ -20,7 +20,7 @@
-     require(list(targets) == ["C", "H"], "target order")
-     layout = [(t["first"], t["last"], t["ensembles"], t["parallel"], t["threads"], t["timeout_s"])
-               for t in targets.values()]
--    require(layout == [(4001, 4080, 4000, 16, 16, 900), (4101, 4180, 48000, 80, 1, 300)],
-+    require(layout == [(4001, 4080, 4000, 16, 16, 840), (4101, 4180, 48000, 40, 1, 240)],
-             "production schedule")
-     seeds = [seed(data, n) for n in run_ids(data)]
-     require(len(set(seeds)) == 160 and not set(seeds) & set(data["pilot"]["tasks"].values()),
-@@ -105,15 +105,19 @@
-         task_seconds += (n//t["parallel"])*sec
-         scratch += n*estimates[f"{name}_retained_KiB"]["estimate"]
-     total = task_seconds+overhead
-+    worst = sum(spec["timeout_s"] for spec,_ in waves(data))+cap["overhead_s"]
-+    require(worst <= cap["wall_s"], "wave limits and overhead exceed the allocation")
-     require(2*total <= cap["wall_s"], "twice the expected runtime exceeds the allocation")
--    return dict(task_seconds=task_seconds, expected_seconds=total, scratch_KiB=math.ceil(2*scratch))
-+    return dict(task_seconds=task_seconds, expected_seconds=total, maximum_seconds=worst,
-+                scratch_KiB=math.ceil(2*scratch))
+diff -ruN a/diagnostics.py b/diagnostics.py
+--- a/diagnostics.py	2027-01-02 10:00:26.862563858 +0000
++++ b/diagnostics.py	2027-01-02 10:00:26.864896360 +0000
+@@ -20,6 +20,7 @@
+ STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
+ FINISHED = "BUU simulation: finished"
+ INNER_ALERT = .02  # printed for the director; never a fault
++INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
+ INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
  
  
- def wave_budget(data, name):
-     t = data["production"]["targets"][name]
-     estimates = data["production"]["estimates"]
--    return dict(memory_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_peak_KiB"]["estimate"]),
--                node_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_node_KiB"]["estimate"]),
-+    memory = math.ceil(2*t["parallel"]*estimates[f"{name}_peak_KiB"]["estimate"])
-+    node = math.ceil(2*t["parallel"]*estimates[f"{name}_node_KiB"]["estimate"])
-+    return dict(memory_KiB=memory+node, rss_KiB=memory, node_KiB=node,
-                 target_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_retained_KiB"]["estimate"]))
+@@ -236,7 +237,8 @@
+ def inner_protons(events):
+     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
+ 
+-    rows counts protons. sum_w counts an event once in each line it belongs to."""
++    rows counts protons. sum_w counts an event once in each line it belongs to.
++    If the events' total weight is zero, sigma_share is null and there is no alert."""
+     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
+     for rows, w in events:
+         total.append(w)
+@@ -245,15 +247,15 @@
+             pid, charge, rw, x, y, z, en = r[2:9]
+             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
+                 continue
+-            mev = (en-.93827)*1000
+-            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
+-            seen["above_50"] += mev > 50
++            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
++            seen["above_50"] += en > .98827
+         rows_in.update(seen)
+         for name, count in seen.items():
+             if count:
+                 weights[name].append(w)
+     sigma = math.fsum(total)
+-    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
++    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
++                       sigma_share=math.fsum(ws)/sigma if sigma else None)
+             for name, ws in weights.items()}
  
  
-diff -ruN a/settings.json b/settings.json
---- a/settings.json	2027-01-02 07:02:11.594055052 +0000
-+++ b/settings.json	2027-01-02 07:00:00.486660138 +0000
-@@ -111,15 +111,15 @@
-         "ensembles": 4000,
-         "parallel": 16,
-         "threads": 16,
--        "timeout_s": 900
-+        "timeout_s": 840
-       },
-       "H": {
-         "first": 4101,
-         "last": 4180,
-         "ensembles": 48000,
--        "parallel": 80,
-+        "parallel": 40,
-         "threads": 1,
--        "timeout_s": 300
-+        "timeout_s": 240
-       }
-     },
-     "seed": {
+@@ -360,7 +362,7 @@
+ 
+ def inner_alert(inner, task):
+     share = inner["above_50"]["sigma_share"] if inner else 0
+-    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
++    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
+ 
+ 
+ def report(root, grid_dir, data):
 diff -ruN a/submit_remote.sh b/submit_remote.sh
---- a/submit_remote.sh	2027-01-02 07:02:11.605008979 +0000
-+++ b/submit_remote.sh	2027-01-02 07:01:16.451482217 +0000
-@@ -65,7 +65,7 @@
-   s=$(sha256sum < "$1") && [ "${s%% *}" = "$2" ] || stop "digest $1"
-   printf '%s  %s\n' "$2" "$1" >&4 || stop manifest
- }
--put job.sh c52f1dc96db4f42f27e30446095513fc8812076d2dc9c0bcd67768f581e1cb7b 5422 <<'@@END@@'
-+put job.sh ab9d99407c6a4df36c6dfe3263debc5709eb0ff1c5b9d15d694d84439694939a 5731 <<'@@END@@'
- #!/bin/bash
- # One held-then-released whole CPU node. One production allocation. No resubmission.
- umask 077
-@@ -106,6 +106,8 @@
- exec 3> wave_resources.jsonl || stop "resource journal"
- echo "job=$SLURM_JOB_ID start=$(date -u +%FT%TZ) PW=$PW"
- sent
-+df -PT "$LOCAL" || stop "node temporary filesystem type"
-+awk '/^MemTotal:/ {print; ok=1} END {exit !ok}' /proc/meminfo || stop "node MemTotal"
- hook=$("$CONDA" shell.bash hook) && eval "$hook" && conda activate "$ENVP" || stop conda
- unset PYTHONPATH PYTHONHOME PYTHONSTARTUP
- export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR=$PW/tmp
-@@ -169,8 +171,9 @@
- schedule=$(python3 -B production.py waves) || stop schedule
- bad=0
- while read -r target limit threads names; do
--  read -r first _ <<< "$names"
--  for n in $names; do
-+  read -r -a wave <<< "$names"
-+  first=${wave[0]}
-+  for n in "${wave[@]}"; do
-     d=$PW/gen/$n
-     [ -d "$d" ] && [ ! -L "$d" ] &&
-       absent "$d/FinalEvents.dat" "$d/gibuu.log" "$d/setup.log" "$d/rc" "$d/resources.txt" ||
-@@ -179,15 +182,16 @@
-   node=$(free_kib "$L") && target_free=$(free_kib "$PW") && quota=$(quota_kib) &&
-     mem=$(awk '/^MemAvailable:/ && $2~/^[0-9]+$/ {print $2; ok=1} END {exit !ok}' /proc/meminfo) ||
-     wave_stop "cannot read free memory or space for wave $first"
--  python3 -B wave_resources.py before "$target" "$first" "$node" "$mem" "$target_free" "$quota" >&3 ||
-+  python3 -B wave_resources.py before "$target" "$first" "$L" "$node" "$mem" "$target_free" "$quota" >&3 ||
-     wave_stop "next wave $first does not fit"
-   pids=()
--  for n in $names; do
-+  for n in "${wave[@]}"; do
-     task "$n" "$limit" "$threads" & pids+=($!)
-   done
-   for p in "${pids[@]}"; do wait "$p" || bad=1; done
--  python3 -B wave_resources.py after "$target" $names >&3 || wave_stop "wave $first resource observation"
-+  python3 -B wave_resources.py after "$target" "$first" "$L" "${wave[@]:1}" >&3 || wave_stop "wave $first resource observation"
- done <<< "$schedule"
-+python3 -B wave_resources.py final - - "$L" >&3 || wave_stop "temporary task files remain after final wave"
- exec 3>&-
- python3 -IB inputs.py packed "$IN" inputs-copy.sha256 || stop "packed report"
- verify
-@@ -592,7 +596,7 @@
- 
- 
+--- a/submit_remote.sh	2027-01-02 10:00:26.862986777 +0000
++++ b/submit_remote.sh	2027-01-02 10:00:26.865328042 +0000
+@@ -748,7 +748,7 @@
+     except (ValueError, OSError, KeyError, TypeError) as exc:
+         sys.exit(f"STOP {exc}")
  @@END@@
--put production.py 36779fc63e4081754640a244d97461a48c868b65f7050f8fc95684ef61bed1bb 6507 <<'@@END@@'
-+put production.py 6050b59c2ef050c457092f43a15c3f8797817f37987443d3f3ee36dc9ce9eeb6 6752 <<'@@END@@'
- """One immutable schedule per signed bundle. Pilot measurements live in settings.json."""
- from pathlib import Path
- import hashlib
-@@ -615,7 +619,7 @@
-     require(list(targets) == ["C", "H"], "target order")
-     layout = [(t["first"], t["last"], t["ensembles"], t["parallel"], t["threads"], t["timeout_s"])
-               for t in targets.values()]
--    require(layout == [(4001, 4080, 4000, 16, 16, 900), (4101, 4180, 48000, 80, 1, 300)],
-+    require(layout == [(4001, 4080, 4000, 16, 16, 840), (4101, 4180, 48000, 40, 1, 240)],
-             "production schedule")
-     seeds = [seed(data, n) for n in run_ids(data)]
-     require(len(set(seeds)) == 160 and not set(seeds) & set(data["pilot"]["tasks"].values()),
-@@ -700,15 +704,19 @@
-         task_seconds += (n//t["parallel"])*sec
-         scratch += n*estimates[f"{name}_retained_KiB"]["estimate"]
-     total = task_seconds+overhead
-+    worst = sum(spec["timeout_s"] for spec,_ in waves(data))+cap["overhead_s"]
-+    require(worst <= cap["wall_s"], "wave limits and overhead exceed the allocation")
-     require(2*total <= cap["wall_s"], "twice the expected runtime exceeds the allocation")
--    return dict(task_seconds=task_seconds, expected_seconds=total, scratch_KiB=math.ceil(2*scratch))
-+    return dict(task_seconds=task_seconds, expected_seconds=total, maximum_seconds=worst,
-+                scratch_KiB=math.ceil(2*scratch))
+-put diagnostics.py 35e29b035b4142b307fa6471d27e044ec51190b7c85d13c021825b97a556e722 21066 <<'@@END@@'
++put diagnostics.py d3f197972faac99f2e22d4337f40a750ffa909fd045cefdf2073a72b5a180c33 21306 <<'@@END@@'
+ """Whole-log readings and signed diagnostics for the production sample."""
+ import bisect
+ from collections import Counter
+@@ -771,6 +771,7 @@
+ STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
+ FINISHED = "BUU simulation: finished"
+ INNER_ALERT = .02  # printed for the director; never a fault
++INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
+ INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
  
  
- def wave_budget(data, name):
-     t = data["production"]["targets"][name]
-     estimates = data["production"]["estimates"]
--    return dict(memory_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_peak_KiB"]["estimate"]),
--                node_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_node_KiB"]["estimate"]),
-+    memory = math.ceil(2*t["parallel"]*estimates[f"{name}_peak_KiB"]["estimate"])
-+    node = math.ceil(2*t["parallel"]*estimates[f"{name}_node_KiB"]["estimate"])
-+    return dict(memory_KiB=memory+node, rss_KiB=memory, node_KiB=node,
-                 target_KiB=math.ceil(2*t["parallel"]*estimates[f"{name}_retained_KiB"]["estimate"]))
+@@ -987,7 +988,8 @@
+ def inner_protons(events):
+     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
+ 
+-    rows counts protons. sum_w counts an event once in each line it belongs to."""
++    rows counts protons. sum_w counts an event once in each line it belongs to.
++    If the events' total weight is zero, sigma_share is null and there is no alert."""
+     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
+     for rows, w in events:
+         total.append(w)
+@@ -996,15 +998,15 @@
+             pid, charge, rw, x, y, z, en = r[2:9]
+             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
+                 continue
+-            mev = (en-.93827)*1000
+-            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
+-            seen["above_50"] += mev > 50
++            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
++            seen["above_50"] += en > .98827
+         rows_in.update(seen)
+         for name, count in seen.items():
+             if count:
+                 weights[name].append(w)
+     sigma = math.fsum(total)
+-    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
++    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
++                       sigma_share=math.fsum(ws)/sigma if sigma else None)
+             for name, ws in weights.items()}
  
  
-@@ -1278,7 +1286,7 @@
-         print("PILOT GATE",fault["path"],fault["reason"])
-     sys.exit(0 if result["ok"] else 5)
- @@END@@
--put wave_resources.py 093344115d13e0378b40238675017f0d3cd63ba285e1dc4fd8fb2bd7b29ea0f9 2203 <<'@@END@@'
-+put wave_resources.py 2261fa4cc4ddf0ce35061fb26fb54ff11d1d0f2e387a7e701d105af4e9f2b29d 3219 <<'@@END@@'
- """Record resource readings and compare each completed wave with its estimates."""
- import json
- import math
-@@ -1289,7 +1297,11 @@
- import production
+@@ -1111,7 +1113,7 @@
+ 
+ def inner_alert(inner, task):
+     share = inner["above_50"]["sigma_share"] if inner else 0
+-    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
++    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
  
  
--def finish(name, ids, root=Path("gen")):
-+def remaining_work(node, ids):
-+    return [str(n) for n in ids if (node/str(n)).exists() or (node/str(n)).is_symlink()]
-+
-+
-+def finish(name, ids, node, root=Path("gen")):
-     data = production.settings()
-     estimates = data["production"]["estimates"]
-     keys = ("peak_KiB","node_KiB","retained_KiB")
-@@ -1297,32 +1309,47 @@
-     for n in ids:
-         raw = (root/str(n)/"resources.txt").read_text().split()
-         require(len(raw)==4,"missing or malformed task resource observation")
--        rss,node,kept,seconds = raw
--        values = [int(v) for v in (rss,node,kept)]
-+        rss,peak_tmp,kept,seconds = raw
-+        values = [int(v) for v in (rss,peak_tmp,kept)]
-         elapsed = float(seconds)
-         require(all(v > 0 for v in values) and math.isfinite(elapsed) and elapsed >= 0,
-                 "invalid task resource observation")
--        by_task[str(n)] = dict(zip(keys,values),seconds=elapsed)
-+        folder = root/str(n)
-+        rc = int((folder/"rc").read_text())
-+        event = folder/"FinalEvents.dat"
-+        present = event.is_file() and not event.is_symlink() and event.stat().st_size > 0
-+        by_task[str(n)] = dict(zip(keys,values),seconds=elapsed,exit_code=rc,
-+                               events_copied=present)
-     estimates_for_target = {k:estimates[f"{name}_{k}"]["estimate"] for k in keys}
-     maximum = {k:max(m[k] for m in by_task.values()) for k in keys}
-     over = [k for k in keys if maximum[k] > estimates_for_target[k]]
-+    missing = [n for n,m in by_task.items() if m["exit_code"] == 0 and not m["events_copied"]]
-+    leftover = remaining_work(node,ids)
-     return dict(stage="after",target=name,first=ids[0],tasks=by_task,
--                max_observed=maximum,per_task_estimate=estimates_for_target,above_estimate=over,ok=not over)
-+                max_observed=maximum,per_task_estimate=estimates_for_target,above_estimate=over,
-+                missing_successful_copies=missing,node_work_remaining=leftover,ok=not over and not missing)
- 
- 
- def main():
--    mode,name,first,*rest = sys.argv[1:]
-+    mode,name,first,scratch,*rest = sys.argv[1:]
-+    node = Path(scratch)
-     try:
--        if mode == "before":
--            node,memory,target,quota = map(int,rest)
--            available = dict(node_KiB=node,memory_KiB=memory,target_KiB=min(target,quota))
--            required = production.wave_budget(production.settings(),name)
--            out = dict(stage="before",target=name,first=first,available=available,
--                       target_fs_KiB=target,target_quota_KiB=quota,required=required,
--                       ok=all(available[k]>=required[k] for k in required))
-+        if mode in ("before","final"):
-+            data = production.settings()
-+            leftover = remaining_work(node,production.run_ids(data))
-+            if mode == "final":
-+                out = dict(stage=mode,node_work_remaining=leftover,ok=not leftover)
-+            else:
-+                tmp_free,memory,target,quota = map(int,rest)
-+                available = dict(node_KiB=tmp_free,memory_KiB=memory,target_KiB=min(target,quota))
-+                required = production.wave_budget(data,name)
-+                out = dict(stage=mode,target=name,first=first,available=available,
-+                           target_fs_KiB=target,target_quota_KiB=quota,required=required,
-+                           node_work_remaining=leftover,
-+                           ok=not leftover and all(available[k]>=required[k] for k in available))
-         else:
-             require(mode=="after","wave observation mode")
--            out = finish(name,[first,*rest])
-+            out = finish(name,[first,*rest],node)
-     except (OSError,ValueError,TypeError,KeyError) as exc:
-         out = dict(stage=mode,target=name,first=first,ok=False,error=str(exc))
-     print(json.dumps(out,allow_nan=False))
-@@ -1332,7 +1359,7 @@
- if __name__ == "__main__":
-     sys.exit(main())
- @@END@@
--put settings.json 0239974e3f60bdee24cbdd993ed0d040e52c099ac3987365ce15995ffae476d9 7791 <<'@@END@@'
-+put settings.json dc54ab9f859d56b9299d8e56438286ae948106bf87bc58ddf1f29146271a86de 7791 <<'@@END@@'
- {
-   "schema": "gibuu-ch-production/1",
-   "pilot": {
-@@ -1446,15 +1473,15 @@
-         "ensembles": 4000,
-         "parallel": 16,
-         "threads": 16,
--        "timeout_s": 900
-+        "timeout_s": 840
-       },
-       "H": {
-         "first": 4101,
-         "last": 4180,
-         "ensembles": 48000,
--        "parallel": 80,
-+        "parallel": 40,
-         "threads": 1,
--        "timeout_s": 300
-+        "timeout_s": 240
-       }
-     },
-     "seed": {
-@@ -2503,7 +2530,7 @@
+ def report(root, grid_dir, data):
+@@ -2572,7 +2574,7 @@
  @@END@@
  exec 4>&-
  [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
--PIN=deae65fa2e8aed2c417d46ef6efdcb285ab6eae2f72857adcfda29a8c6511639
-+PIN=321397aa4959121983b46b4617d8d03981f4b00251ca3a3fbf0a7b0c07973706
+-PIN=de5fa47f2f1fae9dcceaf88d2079552e16c551c9d800180fb86a249b169bd099
++PIN=d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82
  got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
    sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
  need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
 diff -ruN a/test_production.py b/test_production.py
---- a/test_production.py	2027-01-02 07:02:11.650730752 +0000
-+++ b/test_production.py	2027-01-02 07:00:56.447490077 +0000
-@@ -85,9 +85,9 @@
-     def test_bundle_and_schedule(self):
-         for name, raw in build.render(ROOT).items():
-             self.assertEqual((ROOT/name).read_bytes(),raw)
--        self.assertEqual([len(ns) for _,ns in production.waves(self.data)],[16]*5+[80])
-+        self.assertEqual([len(ns) for _,ns in production.waves(self.data)],[16]*5+[40,40])
-         self.assertEqual(len({production.seed(self.data,n) for n in production.run_ids(self.data)}),160)
--        self.assertEqual(production.resources(self.data)["expected_seconds"],140)
-+        self.assertEqual(production.resources(self.data)["expected_seconds"],160)
-         d = ready(production.settings())
-         d["pilot"]["window_reading_sha256"] = None
-         with self.assertRaisesRegex(ValueError,"window_reading_sha256"):
-@@ -101,7 +101,8 @@
-             production.resources(d)
-         d = production.settings()
-         timing = production.resources(d)
--        self.assertEqual((timing["task_seconds"],timing["expected_seconds"]),(2154,2454))
-+        self.assertEqual(timing["maximum_seconds"],5280)
-+        self.assertEqual((timing["task_seconds"],timing["expected_seconds"]),(2563-300,2563))
-         for mode in ("none","coarse",0.5,0.1):
-             d = ready(production.settings())
-             d["pilot"]["selected_step_GeV"] = mode
-@@ -416,7 +417,7 @@
-         write_settings(d,unsigned)
-         self.unsigned = build.render(d)["submit_remote.sh"]
-         write_ready(d)
--        (d/"meminfo").write_text("MemAvailable: 414572800 kB\n")
-+        (d/"meminfo").write_text("MemTotal: 526000000 kB\nMemAvailable: 414572800 kB\n")
-         self.pilot_dir = d/"pilot-fixture"
-         self.plant_pilot()
-         self.payload = build.render(d)["submit_remote.sh"]
-@@ -530,10 +531,16 @@
-         self.assertEqual(out["pilot_gate"]["selected_step_GeV"],0.1)
-         self.assertEqual((self.pilot_dir/"gen/3001/gibuu.log").stat().st_atime,1000000000)
-         resources = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
--        self.assertEqual(len(resources),12)
-+        self.assertEqual(len(resources),15)
-         self.assertEqual(len(resources[1]["tasks"]),16)
--        self.assertEqual(len(resources[-1]["tasks"]),80)
--        self.assertTrue(all(r["ok"] for r in resources))
-+        self.assertEqual(len(resources[11]["tasks"]),40)
-+        self.assertEqual(len(resources[13]["tasks"]),40)
-+        self.assertEqual(resources[12]["first"],"4141")
-+        self.assertEqual(resources[-1]["stage"],"final")
-+        self.assertTrue(all(r["ok"] and not r["node_work_remaining"] for r in resources))
-+        self.assertTrue(all(m["events_copied"] for r in resources if r["stage"]=="after"
-+                            for m in r["tasks"].values()))
-+        self.assertIn(b"MemTotal:",r.stdout)
-         start = json.loads((self.pw/"pilot_gate.json").read_text())
-         self.assertAlmostEqual(start["runs"]["3001"]["T7"]["signed_below20"][-1]["sum_w"],-.008)
-         self.assertAlmostEqual(out["targets"]["C"]["windows"]["all"]["sum_w"],3.5)
-@@ -738,7 +745,7 @@
-             with self.subTest(available=available,env=env):
-                 self.start()
-                 if not env:
--                    (self.d/"meminfo").write_text("MemAvailable: 1 kB\n")
-+                    (self.d/"meminfo").write_text("MemTotal: 526000000 kB\nMemAvailable: 1 kB\n")
-                 r = self.job(**env)
-                 self.assertEqual(r.returncode,6,(r.stdout[-400:],r.stderr[-400:]))
-                 data = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
-@@ -748,6 +755,72 @@
-                 self.assertFalse((self.pw/"gen/4001/FinalEvents.dat").exists())
-                 self.reset_submission()
+--- a/test_production.py	2027-01-02 10:00:26.863104588 +0000
++++ b/test_production.py	2027-01-02 10:00:26.865435878 +0000
+@@ -271,6 +271,20 @@
+         below = diag.inner_protons([([proton(51,0)],.02),([proton(49,0)],.98)])
+         self.assertEqual(diag.inner_alert(below,4001),[])
+         self.assertEqual(diag.inner_alert(None,4101),[])
++        # exact decimal energies as the file gives them, and both neighbours
++        names = diag.INNER_BINS
++        for i in range(11):
++            edge = float(f"{.93827+i/100:.5f}")
++            self.assertEqual(edge,diag.INNER_EDGES[i])
++            for en,line in ((math.nextafter(edge,0),names[i]),(edge,names[i+1]),(math.nextafter(edge,2),names[i+1])):
++                row = (1,0,1,1,.8,0,0,0,en,0,0,0,0,1,5)
++                one = diag.inner_protons([([row],1)])
++                self.assertEqual([k for k in names if one[k]["rows"]],[line])
++                self.assertEqual(one["above_50"]["rows"],int(en > float("0.98827")))
++        # total weight zero: the share is null, and no alert
++        zero = diag.inner_protons([([proton(60,0)],1),([proton(60,0)],-1)])
++        self.assertEqual(zero["above_50"],dict(events=2,rows=2,sum_w=0,sigma_share=None))
++        self.assertEqual(diag.inner_alert(zero,4001),[])
  
-+    def adapt_job(self, old, new):
-+        job = self.pw/"job.sh"
-+        text = job.read_text()
-+        self.assertIn(old,text)
-+        job.write_text(text.replace(old,new,1))
-+        manifest = self.pw/"sent.sha256"
-+        entries = [f"{diag.digest(job)}  job.sh" if l.endswith("  job.sh") else l
-+                   for l in manifest.read_text().splitlines()]
-+        manifest.write_text("\n".join(entries)+"\n")
-+        self.pin = diag.digest(manifest)
-+
-+    def test_one_hydrogen_wave_of_eighty_refused(self):
-+        path = self.d/"settings.json"
-+        raw = path.read_text()
-+        cfg = json.loads(raw)
-+        cfg["production"]["targets"]["H"]["parallel"] = 80
-+        path.write_text(json.dumps(cfg))
-+        with self.assertRaisesRegex(ValueError,"production schedule"):
-+            production.settings(self.d)
-+        payload = build.render(self.d)["submit_remote.sh"]
-+        result = self.shell(payload,"submit")
-+        self.assertNotEqual(result.returncode,0)
-+        self.assertIn(b"production schedule",result.stderr)
-+        self.assertFalse(self.calls())
-+
-+    def test_combined_memory_requirement(self):
-+        self.start()
-+        (self.d/"meminfo").write_text("MemTotal: 526000000 kB\nMemAvailable: 3145728 kB\n")
-+        r = self.job()
-+        self.assertEqual(r.returncode,6)
-+        before, = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
-+        need, have = before["required"],before["available"]
-+        self.assertLessEqual(max(need["rss_KiB"],need["node_KiB"]),have["memory_KiB"])
-+        self.assertLess(have["memory_KiB"],need["memory_KiB"])
-+        self.assertFalse((self.pw/"gen/4001/FinalEvents.dat").exists())
-+
-+    def test_second_hydrogen_wave_refuses_and_keeps_first(self):
-+        self.start()
-+        needle = '  node=$(free_kib "$L")'
-+        self.adapt_job(needle,
-+            '  if [ "$first" = 4141 ]; then printf "MemTotal: 526000000 kB\\nMemAvailable: 1 kB\\n" >| "'
-+            +str(self.d/"meminfo")+'"; fi\n'+needle)
-+        r = self.job()
-+        self.assertEqual(r.returncode,6,(r.stdout[-400:],r.stderr[-400:]))
-+        before = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()][-1]
-+        self.assertEqual((before["stage"],before["target"],before["first"]),("before","H","4141"))
-+        self.assertFalse(before["ok"])
-+        self.assertTrue(all((self.pw/f"gen/{i}/FinalEvents.dat").stat().st_size > 0 for i in range(4101,4141)))
-+        self.assertFalse((self.pw/"gen/4141/FinalEvents.dat").exists())
-+
-+    def test_next_wave_sees_uncleared_task_files(self):
-+        self.start()
-+        self.adapt_job('  rm -rf -- "$w" || return 2',
-+                       '  if [ "$n" != 4001 ]; then rm -rf -- "$w" || return 2; fi')
-+        r = self.job()
-+        self.assertEqual(r.returncode,6,(r.stdout[-400:],r.stderr[-400:]))
-+        first,after,before = [json.loads(l) for l in (self.pw/"wave_resources.jsonl").read_text().splitlines()]
-+        self.assertTrue(first["ok"])
-+        self.assertTrue(after["tasks"]["4001"]["events_copied"])
-+        self.assertEqual(after["node_work_remaining"],["4001"])
-+        self.assertEqual((before["stage"],before["first"]),("before","4017"))
-+        self.assertEqual(before["node_work_remaining"],["4001"])
-+        self.assertFalse(before["ok"])
-+        self.assertTrue((self.pw/"gen/4001/FinalEvents.dat").exists())
-+        self.assertFalse((self.pw/"gen/4017/FinalEvents.dat").exists())
-+
-     def test_wave_observation_stops_later_waves(self):
-         d = production.settings(self.d)
-         d["production"]["estimates"]["C_retained_KiB"]["estimate"] = 4
-diff -ruN a/wave_resources.py b/wave_resources.py
---- a/wave_resources.py	2027-01-02 07:02:11.658656380 +0000
-+++ b/wave_resources.py	2027-01-02 07:01:16.428781245 +0000
-@@ -8,7 +8,11 @@
- import production
- 
- 
--def finish(name, ids, root=Path("gen")):
-+def remaining_work(node, ids):
-+    return [str(n) for n in ids if (node/str(n)).exists() or (node/str(n)).is_symlink()]
-+
-+
-+def finish(name, ids, node, root=Path("gen")):
-     data = production.settings()
-     estimates = data["production"]["estimates"]
-     keys = ("peak_KiB","node_KiB","retained_KiB")
-@@ -16,32 +20,47 @@
-     for n in ids:
-         raw = (root/str(n)/"resources.txt").read_text().split()
-         require(len(raw)==4,"missing or malformed task resource observation")
--        rss,node,kept,seconds = raw
--        values = [int(v) for v in (rss,node,kept)]
-+        rss,peak_tmp,kept,seconds = raw
-+        values = [int(v) for v in (rss,peak_tmp,kept)]
-         elapsed = float(seconds)
-         require(all(v > 0 for v in values) and math.isfinite(elapsed) and elapsed >= 0,
-                 "invalid task resource observation")
--        by_task[str(n)] = dict(zip(keys,values),seconds=elapsed)
-+        folder = root/str(n)
-+        rc = int((folder/"rc").read_text())
-+        event = folder/"FinalEvents.dat"
-+        present = event.is_file() and not event.is_symlink() and event.stat().st_size > 0
-+        by_task[str(n)] = dict(zip(keys,values),seconds=elapsed,exit_code=rc,
-+                               events_copied=present)
-     estimates_for_target = {k:estimates[f"{name}_{k}"]["estimate"] for k in keys}
-     maximum = {k:max(m[k] for m in by_task.values()) for k in keys}
-     over = [k for k in keys if maximum[k] > estimates_for_target[k]]
-+    missing = [n for n,m in by_task.items() if m["exit_code"] == 0 and not m["events_copied"]]
-+    leftover = remaining_work(node,ids)
-     return dict(stage="after",target=name,first=ids[0],tasks=by_task,
--                max_observed=maximum,per_task_estimate=estimates_for_target,above_estimate=over,ok=not over)
-+                max_observed=maximum,per_task_estimate=estimates_for_target,above_estimate=over,
-+                missing_successful_copies=missing,node_work_remaining=leftover,ok=not over and not missing)
- 
- 
- def main():
--    mode,name,first,*rest = sys.argv[1:]
-+    mode,name,first,scratch,*rest = sys.argv[1:]
-+    node = Path(scratch)
-     try:
--        if mode == "before":
--            node,memory,target,quota = map(int,rest)
--            available = dict(node_KiB=node,memory_KiB=memory,target_KiB=min(target,quota))
--            required = production.wave_budget(production.settings(),name)
--            out = dict(stage="before",target=name,first=first,available=available,
--                       target_fs_KiB=target,target_quota_KiB=quota,required=required,
--                       ok=all(available[k]>=required[k] for k in required))
-+        if mode in ("before","final"):
-+            data = production.settings()
-+            leftover = remaining_work(node,production.run_ids(data))
-+            if mode == "final":
-+                out = dict(stage=mode,node_work_remaining=leftover,ok=not leftover)
-+            else:
-+                tmp_free,memory,target,quota = map(int,rest)
-+                available = dict(node_KiB=tmp_free,memory_KiB=memory,target_KiB=min(target,quota))
-+                required = production.wave_budget(data,name)
-+                out = dict(stage=mode,target=name,first=first,available=available,
-+                           target_fs_KiB=target,target_quota_KiB=quota,required=required,
-+                           node_work_remaining=leftover,
-+                           ok=not leftover and all(available[k]>=required[k] for k in available))
-         else:
-             require(mode=="after","wave observation mode")
--            out = finish(name,[first,*rest])
-+            out = finish(name,[first,*rest],node)
-     except (OSError,ValueError,TypeError,KeyError) as exc:
-         out = dict(stage=mode,target=name,first=first,ok=False,error=str(exc))
-     print(json.dumps(out,allow_nan=False))
+     def test_threshold_jump_and_error(self):
+         limits = self.data["production"]["limits"]

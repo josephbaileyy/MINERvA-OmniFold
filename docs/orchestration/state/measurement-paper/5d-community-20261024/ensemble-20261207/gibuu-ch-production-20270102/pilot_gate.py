@@ -84,6 +84,7 @@ def old_carbon(data):
         weighted = [(rows,diag.event(rows,False,limits,key)[0][4])
                     for key,rows in events.items()]
         out["T6"] = diag.t6_rows(weighted,False)
+        out["inner_protons_MeV"] = diag.inner_protons(weighted)
     except (ValueError,OSError,OverflowError) as exc:
         out["error"] = str(exc)
     return out

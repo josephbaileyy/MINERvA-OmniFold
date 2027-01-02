@@ -748,7 +748,7 @@ if __name__ == "__main__":
     except (ValueError, OSError, KeyError, TypeError) as exc:
         sys.exit(f"STOP {exc}")
 @@END@@
-put diagnostics.py e5171f5e07aa89cdeb1eeff1c99f0464996b03471bff8fa85d5b94aba4cfd2c4 18997 <<'@@END@@'
+put diagnostics.py d3f197972faac99f2e22d4337f40a750ffa909fd045cefdf2073a72b5a180c33 21306 <<'@@END@@'
 """Whole-log readings and signed diagnostics for the production sample."""
 import bisect
 from collections import Counter
@@ -770,6 +770,9 @@ HERE = Path(__file__).resolve().parent
 WINDOWS = ((10, 15), (15, 20), (20, 30), (30, 50))
 STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
 FINISHED = "BUU simulation: finished"
+INNER_ALERT = .02  # printed for the director; never a fault
+INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
+INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
 
 
 def search(stream):
@@ -982,6 +985,31 @@ def t6_rows(events, hydrogen):
     return t6
 
 
+def inner_protons(events):
+    """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
+
+    rows counts protons. sum_w counts an event once in each line it belongs to.
+    If the events' total weight is zero, sigma_share is null and there is no alert."""
+    rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
+    for rows, w in events:
+        total.append(w)
+        seen = Counter()
+        for r in rows:
+            pid, charge, rw, x, y, z, en = r[2:9]
+            if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
+                continue
+            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
+            seen["above_50"] += en > .98827
+        rows_in.update(seen)
+        for name, count in seen.items():
+            if count:
+                weights[name].append(w)
+    sigma = math.fsum(total)
+    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
+                       sigma_share=math.fsum(ws)/sigma if sigma else None)
+            for name, ws in weights.items()}
+
+
 def signed_t7(energies, weights, k):
     out = hc_combine.slope(energies, k)
     for side,i0 in (("below20",1000//k-5),("above20",1000//k)):
@@ -1014,7 +1042,8 @@ def evaluate(grouped, hydrogen, k, tables, data, bins, source, checks=None):
     threshold = highest_limit(len(weights),source,limits["false_alarm"])
     lo,hi = limits["above20_sigma_fraction"]
     xmin,xmax = limits["sigma_H" if hydrogen else "sigma_C"]
-    return dict(**checks,T2=dict(ok=threshold is not None and max(energies) > threshold and lo <= tail <= hi,
+    inner = {} if hydrogen else dict(inner_protons_MeV=inner_protons(weighted_rows))
+    return dict(**checks,**inner,T2=dict(ok=threshold is not None and max(energies) > threshold and lo <= tail <= hi,
                                 maximum_GeV=max(energies),threshold_GeV=threshold,sigma_fraction_above20=tail),
                 T5=dict(ok=xmin <= sigma <= xmax,sigma=sigma),T6=t6_rows(weighted_rows,hydrogen),
                 T7=signed_t7(energies,weights,k),windows=windows,
@@ -1061,7 +1090,14 @@ def target_moments(runs, source, limits):
                             fraction=count/n_events, sum_w=w/n, sigma_share=w/total)
         if category == "negative_Eavail":
             t6[category]["minimum_GeV"] = min(r["minimum_GeV"] for r in pieces)
-    return dict(windows=windows,muon_bins=bins,jump=jump(windows,source,limits),T6=t6,
+    inner = {}
+    if "inner_protons_MeV" in runs[0]:
+        for name in (*INNER_BINS,"above_50"):
+            pieces = [r["inner_protons_MeV"][name] for r in runs]
+            w = math.fsum(r["sum_w"] for r in pieces)
+            inner[name] = dict(events=sum(r["events"] for r in pieces), rows=sum(r["rows"] for r in pieces),
+                               sum_w=w/n, sigma_share=w/total)
+    return dict(windows=windows,muon_bins=bins,jump=jump(windows,source,limits),T6=t6,inner_protons_MeV=inner,
                 negative_over_positive=-neg/pos)
 
 
@@ -1073,6 +1109,11 @@ def combine(c, h, maximum):
     return dict(sum_w=cw*c["sum_w"]+hw*h["sum_w"],
                 sum_w2=cw*cw*c["sum_w2"]+hw*hw*h["sum_w2"],
                 C_stat=c_err, H_stat=h_err, H_stat_ok=h_err <= maximum*c_err)
+
+
+def inner_alert(inner, task):
+    share = inner["above_50"]["sigma_share"] if inner else 0
+    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
 
 
 def report(root, grid_dir, data):
@@ -1133,6 +1174,7 @@ def report(root, grid_dir, data):
             for name,row in run["T6"].items():
                 if row["sigma_share"] > limits["T6_share"]:
                     alerts.append(dict(task=n,reason="T6",item=name,share=row["sigma_share"]))
+            alerts.extend(inner_alert(run.get("inner_protons_MeV"),n))
             if (run["T7"]["chi2_per_ndf"] or 0) > limits["T7_chi2_per_ndf"]:
                 alerts.append(dict(task=n,reason="T7",chi2_per_ndf=run["T7"]["chi2_per_ndf"]))
         except (ValueError,OSError,OverflowError) as exc:
@@ -1178,6 +1220,7 @@ def main():
     out = report(Path.cwd(),grid_dir,data)
     out["pilot_gate"] = dict(sha256=digest(gate_path),selected_step_GeV=0.1)
     out["old_carbon_T6"] = pilot_gate.old_carbon(data)
+    out["alerts_to_director"] += inner_alert(out["old_carbon_T6"].get("inner_protons_MeV"),"old carbon")
     with Path("production.json").open("x") as stream:
         print(json.dumps(out, indent=2, allow_nan=False),file=stream)
     return 4 if out["stop_use"] else 0
@@ -1186,7 +1229,7 @@ def main():
 if __name__ == "__main__":
     sys.exit(main())
 @@END@@
-put pilot_gate.py 1c94e8bcbeb9aec933484dcaa81b6ef81d5351431c3288c297ab46c47c171ba8 4290 <<'@@END@@'
+put pilot_gate.py 4fee2b061bd16cf5c42482334e2a00b4f27a60e65be92cc9ecc4fa4f0ba593c7 4354 <<'@@END@@'
 """Read the pinned fine pair and old T6 reference without changing access times."""
 import hashlib
 import io
@@ -1273,6 +1316,7 @@ def old_carbon(data):
         weighted = [(rows,diag.event(rows,False,limits,key)[0][4])
                     for key,rows in events.items()]
         out["T6"] = diag.t6_rows(weighted,False)
+        out["inner_protons_MeV"] = diag.inner_protons(weighted)
     except (ValueError,OSError,OverflowError) as exc:
         out["error"] = str(exc)
     return out
@@ -2530,7 +2574,7 @@ put muon_bins.json 1fcef3014f14d7c7b2e435a160e6b5f535961600ad3ba1a84a5bc7ff2ca6d
 @@END@@
 exec 4>&-
 [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
-PIN=321397aa4959121983b46b4617d8d03981f4b00251ca3a3fbf0a7b0c07973706
+PIN=d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82
 got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
 need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"

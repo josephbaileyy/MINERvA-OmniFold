@@ -1,6 +1,6 @@
 Python 3.11.14
-e5d42d79403aa9af63f39ab343d0b0bef4b1deb0c815ddb478b1a606e5b2bbb5 submit_remote.sh
-1cbd9a47fbe94588fd9420e0332ec19181c3f9dbe5c397453f548fbb0b270ac0 connect_gibuuchprod.sh
+a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
+35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
 Bash syntax OK connect_gibuuchprod.sh
 Bash syntax OK fetch_remote.sh
 Bash syntax OK job.sh
@@ -23,6 +23,11 @@ test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submis
 test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
 test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
 test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 42.569s
+
+OK
 test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
 test_carbon_comparison (test_production.Unit.test_carbon_comparison) ... ok
 test_complete_logs (test_production.Unit.test_complete_logs) ... ok
@@ -31,14 +36,20 @@ test_flux_and_weight (test_production.Unit.test_flux_and_weight) ... ok
 test_flux_faults (test_production.Unit.test_flux_faults) ... ok
 test_frozen_cards_and_planted_pilot_settings (test_production.Unit.test_frozen_cards_and_planted_pilot_settings) ... ok
 test_gate_t3_sees_negative_event_and_t4_sees_weight_mismatch (test_production.Unit.test_gate_t3_sees_negative_event_and_t4_sees_weight_mismatch) ... ok
+test_inner_protons_by_energy (test_production.Unit.test_inner_protons_by_energy) ... ok
 test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
 test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
 test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.083s
+
+OK
 test_guards (test_connector.Connector.test_guards) ... ok
 test_snapshot (test_connector.Connector.test_snapshot) ... ok
 test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 40.358s
+Ran 3 tests in 0.812s
 
 OK

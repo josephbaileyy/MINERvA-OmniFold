@@ -1,6 +1,6 @@
-# GiBUU carbon and hydrogen production 5
+# GiBUU carbon and hydrogen production 7
 
-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 4 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science's decision on T6 and the director's signature are pending.
+Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
 
 ## First step on the node
 
@@ -9,6 +9,8 @@ The job reads both pinned full logs and event files for fine pilot runs 3001 and
 For both pilot and production, `limits.json` supplies the fixed acceptance limits. Carbon may have zero or one zero-weight nucleon row, or up to two in channels 35 and 36. Hydrogen requires exactly one zero-weight proton. The report counts events with zero, one and two such rows by channel. Any excess is shown separately on rejected input. The settings file cannot replace these limits.
 
 On the new sample, all files pass T3/T4 and the target-level carbon negative-weight limit before the job builds reportable moments. Failed files remain on scratch. The final JSON has signed T6 shares by category and target, plus the same shares from the single pinned old carbon run. That old file is read without changing its access time. Its read error, if any, is informational and recorded in the JSON.
+
+For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). If the total weight is zero, the share is null and there is no alert. A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
 
 ## Package
 

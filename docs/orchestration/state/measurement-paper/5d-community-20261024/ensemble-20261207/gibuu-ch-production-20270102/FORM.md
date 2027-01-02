@@ -1,6 +1,6 @@
 # GiBUU CH production request
 
-**Unsigned.** Additions 1 through 5. Compute-prep reading → limitation-resolver pull request → closed box → fence → director signature.
+**Unsigned.** Additions 1 through 5, and the director's line of 2 January 09:56 UTC on protons within 6 fm. Compute-prep reading → limitation-resolver pull request → closed box → fence → director signature.
 
 ## Preconditions
 
@@ -8,7 +8,7 @@
 - [ ] The pilot's whole-log reading has none of `ERROR opening`, `Fortran runtime error` or `forrtl: severe`, and confirms the normal final `STOP:` stamp. The boundary reading shows no jump. Bind the reading alongside the judgment before signing.
 - [ ] Every pilot T6 share above 1% has been brought to the director.
 - [ ] Pilot observations and labeled resource estimates with their bases are filled in `settings.json`. The generated launcher, submit, fetch and bundle hashes below match the closed-box reading.
-- [ ] The requested window and budget are signed and the one-job reservation is clear. Verify the whole-node queue and held readback on the runner side. Science confirms T6 and the zero-weight row limits before signature.
+- [ ] The requested window and budget are signed and the one-job reservation is clear. Verify the whole-node queue and held readback on the runner side. Science has confirmed T6 and the zero-weight row limits (T6-ANSWER.md, `bdae2b5d934d15cfafa7c43333494a659d2a11f98e133b75c429abd06116a9e4`).
 
 ## Request
 

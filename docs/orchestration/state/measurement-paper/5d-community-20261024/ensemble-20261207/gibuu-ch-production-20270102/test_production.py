@@ -253,6 +253,39 @@ class Unit(unittest.TestCase):
         base[2,9] = self.rows(9,w=-.01,channel=33,run=2)
         self.assertFalse(diag.validate_events(base,False,limits)["T4"]["ok"])
 
+    def test_inner_protons_by_energy(self):
+        def proton(mev, x, charge=1, w=.8):
+            return (1,0,1,charge,w,x,0,0,.93827+mev/1000,0,0,0,0,1,5)
+        # (signed event weight, protons): both sides of 6 fm and of 50 MeV
+        events = [(4,[proton(49,5.9)]), (3,[proton(51,5.9),proton(51,6.1)]), (2,[proton(51,6.1)]),
+                  (1,[proton(5,0),proton(7,0),proton(150,-5.9)]), (-.5,[proton(95,0)]),
+                  (.5,[proton(-3,0),proton(60,0,charge=0),proton(60,0,w=0)])]
+        got = diag.inner_protons([(rows,w) for w,rows in events])
+        filled = {k:(v["events"],v["rows"],v["sum_w"]) for k,v in got.items() if v["rows"]}
+        self.assertEqual(filled,{"40-50":(1,1,4),"50-60":(1,1,3),"0-10":(1,2,1),"from_100":(1,1,1),
+                                 "90-100":(1,1,-.5),"below_0":(1,1,.5),"above_50":(3,3,3.5)})
+        self.assertAlmostEqual(got["above_50"]["sigma_share"],.35)
+        self.assertEqual(len(got),13)
+        alert, = diag.inner_alert(got,4001)
+        self.assertEqual((alert["task"],alert["share"]),(4001,got["above_50"]["sigma_share"]))
+        below = diag.inner_protons([([proton(51,0)],.02),([proton(49,0)],.98)])
+        self.assertEqual(diag.inner_alert(below,4001),[])
+        self.assertEqual(diag.inner_alert(None,4101),[])
+        # exact decimal energies as the file gives them, and both neighbours
+        names = diag.INNER_BINS
+        for i in range(11):
+            edge = float(f"{.93827+i/100:.5f}")
+            self.assertEqual(edge,diag.INNER_EDGES[i])
+            for en,line in ((math.nextafter(edge,0),names[i]),(edge,names[i+1]),(math.nextafter(edge,2),names[i+1])):
+                row = (1,0,1,1,.8,0,0,0,en,0,0,0,0,1,5)
+                one = diag.inner_protons([([row],1)])
+                self.assertEqual([k for k in names if one[k]["rows"]],[line])
+                self.assertEqual(one["above_50"]["rows"],int(en > float("0.98827")))
+        # total weight zero: the share is null, and no alert
+        zero = diag.inner_protons([([proton(60,0)],1),([proton(60,0)],-1)])
+        self.assertEqual(zero["above_50"],dict(events=2,rows=2,sum_w=0,sigma_share=None))
+        self.assertEqual(diag.inner_alert(zero,4001),[])
+
     def test_threshold_jump_and_error(self):
         limits = self.data["production"]["limits"]
         source = flux.source()
@@ -526,6 +559,10 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
         self.assertFalse(out["stop_use"])
         self.assertEqual(out["old_carbon_T6"]["T6"]["low_pi"]["sigma_share"],0)
         self.assertIn("T6",out["targets"]["C"])
+        for d in (out["old_carbon_T6"],out["runs"]["4001"],out["targets"]["C"]):
+            self.assertEqual(len(d["inner_protons_MeV"]),13)
+        self.assertNotIn("inner_protons_MeV",out["runs"]["4101"])
+        self.assertEqual(out["targets"]["H"]["inner_protons_MeV"],{})
         self.assertEqual((self.d/"old-reference/FinalEvents.dat").stat().st_atime,1000000000)
         self.assertEqual((self.pilot_dir/"gen/3001/FinalEvents.dat").stat().st_atime,1000000000)
         self.assertEqual(out["pilot_gate"]["selected_step_GeV"],0.1)
