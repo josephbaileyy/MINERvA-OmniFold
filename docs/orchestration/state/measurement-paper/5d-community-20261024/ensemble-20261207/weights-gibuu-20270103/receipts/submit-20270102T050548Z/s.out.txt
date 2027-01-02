@@ -1,0 +1,31 @@
+login env: PYTHONPATH unset here
+host=login38 start=2027-01-02T05:05:51Z PW=/pscratch/sd/j/josephrb/wgibuu-20270102T050551Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+squeue: [j139_round8_finish_3 j139_round10_finish_3 j139_round10_finish_2 j139_round10_finish_1 j139_round10_gibuu_cv_5 j139_round10_gibuu_cv_4 j139_round10_gibuu_cv_3 j139_round10_gibuu_cv_2 j139_round10_gibuu_cv_1 j139_round10_nuwro_cv_5 j139_round10_nuwro_cv_4 j139_round10_nuwro_cv_3 j139_round10_nuwro_cv_2 j139_round10_nuwro_cv_1 j139_round10_genie_mec_5 j139_round10_genie_mec_4 j139_round10_genie_mec_3 j139_round10_genie_mec_2 j139_round10_genie_mec_1 j139_round10_genie_cv_5 j139_round10_genie_cv_4 j139_round10_genie_cv_3 j139_round10_genie_cv_2 j139_round10_genie_cv_1 j139_round10_mnvtune_v1_5 j139_round10_mnvtune_v1_4 j139_round10_mnvtune_v1_3 j139_round10_mnvtune_v1_2 j139_round10_mnvtune_v1_1 j139_round9_finish_3 j139_round9_finish_2 j139_round9_finish_1 j139_round9_gibuu_cv_5 j139_round9_gibuu_cv_4 j139_round9_gibuu_cv_3 j139_round9_gibuu_cv_2 j139_round9_gibuu_cv_1 j139_round9_nuwro_cv_5 j139_round9_nuwro_cv_4 j139_round9_nuwro_cv_3 j139_round9_nuwro_cv_2 j139_round9_nuwro_cv_1 j139_round9_genie_mec_5 j139_round9_genie_mec_4 j139_round9_genie_mec_3 j139_round9_genie_mec_2 j139_round9_genie_mec_1 j139_round9_genie_cv_5 j139_round9_genie_cv_4 j139_round9_genie_cv_3 j139_round9_genie_cv_2 j139_round9_genie_cv_1 j139_round9_mnvtune_v1_5 j139_round9_mnvtune_v1_4 j139_round9_mnvtune_v1_3 j139_round9_mnvtune_v1_2 j139_round9_mnvtune_v1_1 ]
+m5425                388.7            10100.0       996.0      10100.0
+m3246                 96459     102400         94       42571030    75000000          56
+scratch: [19433041260 8980540 2041795220 1019460] KiB used, files used, KiB free, files free
+check_factors.py: OK
+check_sums.py: OK
+comparison/W.json: OK
+comparison/eavail.json: OK
+comparison/eavail_W.json: OK
+comparison/eavail_q3.json: OK
+comparison/pt.json: OK
+comparison/pt_pz.json: OK
+comparison/pz.json: OK
+comparison/q3.json: OK
+comparison/total.json: OK
+constants.json: OK
+gibuu_column.py: OK
+job.sh: OK
+newbins.py: OK
+ownbins.py: OK
+pack_weights.py: OK
+repeat.txt: OK
+row.tsv: OK
+h5py.whl: OK
+inputs: 7 files are there
+squeue: [j139_round8_finish_3 j139_round10_finish_3 j139_round10_finish_2 j139_round10_finish_1 j139_round10_gibuu_cv_5 j139_round10_gibuu_cv_4 j139_round10_gibuu_cv_3 j139_round10_gibuu_cv_2 j139_round10_gibuu_cv_1 j139_round10_nuwro_cv_5 j139_round10_nuwro_cv_4 j139_round10_nuwro_cv_3 j139_round10_nuwro_cv_2 j139_round10_nuwro_cv_1 j139_round10_genie_mec_5 j139_round10_genie_mec_4 j139_round10_genie_mec_3 j139_round10_genie_mec_2 j139_round10_genie_mec_1 j139_round10_genie_cv_5 j139_round10_genie_cv_4 j139_round10_genie_cv_3 j139_round10_genie_cv_2 j139_round10_genie_cv_1 j139_round10_mnvtune_v1_5 j139_round10_mnvtune_v1_4 j139_round10_mnvtune_v1_3 j139_round10_mnvtune_v1_2 j139_round10_mnvtune_v1_1 j139_round9_finish_3 j139_round9_finish_2 j139_round9_finish_1 j139_round9_gibuu_cv_5 j139_round9_gibuu_cv_4 j139_round9_gibuu_cv_3 j139_round9_gibuu_cv_2 j139_round9_gibuu_cv_1 j139_round9_nuwro_cv_5 j139_round9_nuwro_cv_4 j139_round9_nuwro_cv_3 j139_round9_nuwro_cv_2 j139_round9_nuwro_cv_1 j139_round9_genie_mec_5 j139_round9_genie_mec_4 j139_round9_genie_mec_3 j139_round9_genie_mec_2 j139_round9_genie_mec_1 j139_round9_genie_cv_5 j139_round9_genie_cv_4 j139_round9_genie_cv_3 j139_round9_genie_cv_2 j139_round9_genie_cv_1 j139_round9_mnvtune_v1_5 j139_round9_mnvtune_v1_4 j139_round9_mnvtune_v1_3 j139_round9_mnvtune_v1_2 j139_round9_mnvtune_v1_1 ]
+64352607|weights_gibuu|PENDING
+SUBMITTED job=64352607 PW=/pscratch/sd/j/josephrb/wgibuu-20270102T050551Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+end=2027-01-02T05:05:53Z rc=0
