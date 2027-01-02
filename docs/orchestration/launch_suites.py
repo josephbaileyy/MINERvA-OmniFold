@@ -336,6 +336,8 @@ EXTRA_PACKAGES = {
         "Reading test on MINERvA's new event files (login route, one shared CPU job)",
     "docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a-launch":
         "Tables from MINERvA's old and new event files (login route, one CPU job)",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/step-a-heads-launch":
+        "Headers of the old event files, before step A's third job (login route, read-only, no job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
