@@ -29,6 +29,7 @@ PINNED = "486e53e677eb64eb9d622ff6e5daecb3e62aab22"
 sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
 run = lambda *a, **k: subprocess.run([str(x) for x in a], check=True, capture_output=True, text=True, **k)
 KEEP = {"old_data_1L_0", "old_data_1L_1", "old_data_1L_2", "new_data_1L_0", "new_data_1L_1", "new_data_1L_2", "old_mc_1L_0", "old_mc_1L_1", "new_mc_1L_0", "new_mc_1L_1",
+        "old_data_1L_14", "old_data_1A_8",      # these two have no exposure, the first one no rows either
         "old_data_1A_0", "old_data_1A_1", "old_data_1A_7", "new_data_1A_0", "new_data_1A_1", "old_mc_1A_0", "new_mc_1A_0"}
 
 REST = "1B 1C 1D 1E 1F 1G 1M 1N 1O 1P".split()
@@ -46,6 +47,7 @@ CASES = {                                 # name: (settings for the event progra
     "modes": ({"FAKE_MODES": "1"}, {}, None),
     "loud": ({}, {' LD_PRELOAD="$T/noatime.so"': ""}, None),
     "bad exposure": ({}, {}, "meta"),
+    "no exposure in A": ({}, {}, "use"),
     "no room": ({}, {'timeout -k 10 $T_RUN "$BIN"': """bash -c 'trap "" XFSZ; ulimit -f 40; exec "$@"' x timeout -k 10 $T_RUN "$BIN\""""}, None),
     "no room for copies": ({}, {'timeout -k 10 $T_SLIM python3': """bash -c 'trap "" XFSZ; ulimit -f 40; exec "$@"' x timeout -k 10 $T_SLIM python3"""}, None),
     "no weight": ({"FAKE_NOWEIGHT": "1"}, {}, None),
@@ -133,6 +135,8 @@ class Job(unittest.TestCase):
                 r = [*r[:6], r[6].replace(cls.old, str(ps)), r[7]]
             else:
                 r = [*r[:5], str(size(r[6]) + (before == "size" and r[0] == "new_data_1A_0")), r[6], r[7]]
+            if before == "use" and r[0] == "old_data_1L_14":
+                r = [*r[:7], "A"]
             out.append(r)
         if before == "broken":
             b = next(r for r in out if r[0] == "new_data_1A_0")
@@ -161,7 +165,7 @@ class Job(unittest.TestCase):
                      "py": f'case "$*" in *uproot.__version__*) echo python 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11;; *) exec {PY} "$@";; esac'}.items():
             (d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
             (d / "bin" / n).chmod(0o755)
-        shm.mkdir(); (ps / "stepa-t1").mkdir()
+        shm.mkdir(); (ps / "stepa-t2").mkdir()
         t = (PKG / "job.sh").read_text()
         a, b = t.index("# --- environment-bound"), t.index("# --- end of the block")
         blk, up, down = t[a:b], f"root://127.0.0.1:{cls.port}/", f"root://127.0.0.1:{cls.closed}/"
@@ -188,7 +192,7 @@ class Job(unittest.TestCase):
         p = subprocess.Popen(["bash", str(pkg / "job.sh"), str(code), g("rev-parse", "HEAD")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              env={**cls.env, **extra, "SLURM_JOB_ID": "77"}, start_new_session=True)
         if before == "signal":
-            while not (ps / "stepa-t1/evlogs/old-1L.log").exists() and p.poll() is None:
+            while not (ps / "stepa-t2/evlogs/old-1L.log").exists() and p.poll() is None:
                 time.sleep(0.2)
             p.send_signal(signal.SIGTERM)
         try:
@@ -202,7 +206,7 @@ class Job(unittest.TestCase):
         alive += subprocess.run(["pgrep", "-f", f"{shm}/"], capture_output=True, text=True).stdout.split()
         if os.environ.get("STEPA_KEEP"):
             Path(os.environ["STEPA_KEEP"], name.replace(" ", "-") + ".txt").write_text(text)
-        return {"rc": p.returncode, "out": text, "left": left, "alive": alive, "w": ps / "stepa-t1", "ours": ours}
+        return {"rc": p.returncode, "out": text, "left": left, "alive": alive, "w": ps / "stepa-t2", "ours": ours}
 
     def check(self, name, rc, *lines):
         if name not in self.got and "STEPA_CASES" in os.environ:
@@ -218,12 +222,13 @@ class Job(unittest.TestCase):
         return g
 
     def test_good(self):
-        g = self.check("good", 0, r"(?m)^SAME AS VERSION 2: (old|new) 1L\n(.*\n)*SAME AS VERSION 2: (old|new) 1L\n", r"no answer from", r"SLIM: 8 new files there\n", r"TABLES COMPLETE: 17\n", r"times of 9 of our event files unchanged",
+        g = self.check("good", 0, r"(?m)^SAME AS VERSION 2: (old|new) 1L\n(.*\n)*SAME AS VERSION 2: (old|new) 1L\n", r"no answer from", r"SLIM: 8 new files there\n", r"(?m)^NO TABLE old_data_1A_8: no exposure, with rows\nNO TABLE old_data_1L_14: no exposure, no rows\nTABLES COMPLETE: 17 of 19\n", r"times of 11 of our event files unchanged",
                        r"COLUMNS truth: 2 used in a whole file, not in the slim copies' list: \['mc_rare'\]", r"RUN weights rc=0")
         if g is None:
             return
         self.assertNotRegex(g["out"], r"\b\d+ rows|events: \d|KiB|seconds")
-        self.assertEqual(set(re.findall(r"(?m)^CODE .*", g["out"])), {"CODE runs-not-the-file-names in new-1A-make", "CODE runs-not-the-file-names in old-1A-make"})      # planted in the made-up files
+        self.assertEqual(set(re.findall(r"(?m)^CODE .*", g["out"])), {"CODE runs-not-the-file-names in new-1A-make", "CODE runs-not-the-file-names in old-1A-make",
+                         "CODE old-file-without-exposure-no-rows in old-1L-make", "CODE old-file-without-exposure-with-rows in old-1A-make"})      # planted in the made-up files
         self.assertEqual(g["out"].count("of our event files unchanged"), 2, "after 1L and at the end")
         self.assertEqual({p.stat().st_atime for p in g["ours"].rglob("*.root")}, {1e9})
         r = subprocess.run([PY, "-B", str(PKG / "tests/check_tables.py"), str(g["w"]), str(self.d / "good/code" / REL / "step-a/files.tsv"), str(self.d / "root")], capture_output=True, text=True)
@@ -232,7 +237,7 @@ class Job(unittest.TestCase):
     def test_all_periods_and_the_reading_programs(self):
         """Both versions, all twelve periods, gates with two rows. With STEPA_READERS="<compare.py> <second.py>" the two comparison programs, which aren't in this package, read these tables. Made-up
         events pass none of their limits, so there is no verdict. But a table that they refuse makes every number null, and here the counts of events have to be there, the same from both."""
-        g = self.check("all periods", 0, r"TABLES COMPLETE: 55\n", *(f"TABLES {v} {p}: all written" for v in ("old", "new") for p in ("1L", "1A", *REST)))
+        g = self.check("all periods", 0, r"TABLES COMPLETE: 55 of 57\n", *(f"TABLES {v} {p}: all written" for v in ("old", "new") for p in ("1L", "1A", *REST)))
         if g is None:
             return
         made, twice = g["w"] / "tables/A", 0
@@ -290,7 +295,7 @@ class Job(unittest.TestCase):
         self.check("crash", 2, "RUN old-1A rc=1", "CODE its log says: Error, in old-1A", "FAILED: old-1A", "STOP a period")
         g = self.check("atime", 2, r"STOP the times of \d+ of our event files moved", "STOP period 1L moved a time of our event files; the others weren't started")
         self.assertTrue(g is None or "RUN old-1A" not in g["out"])
-        self.check("late atime", 2, "-- 5 all periods done", r"TABLES COMPLETE: 17\n(.*\n)*STOP the times of \d+ of our event files moved")
+        self.check("late atime", 2, "-- 5 all periods done", r"TABLES COMPLETE: 17 of 19\n(.*\n)*STOP the times of \d+ of our event files moved")
         self.check("flux moved", 2, "times moved: tell cov2d")
         self.check("unreached", 4, "NOT REACHED")
         self.check("other size", 2, r"SLIM new_data_1A_0: the store says \[\d+\] bytes", "STOP a slim copy")
@@ -299,6 +304,7 @@ class Job(unittest.TestCase):
         self.check("other patch", 2, "the patched program isn't the reviewed one")
         self.check("changed file", 2, "another sum")
         self.check("signal", 2, "STOP signal")
+        self.check("no exposure in A", 2, "CODE no-exposure in old-1L-make", "STOP period 1L; the others")
         self.check("missing old", 2, "one of our event files isn't there")
 
 
@@ -331,13 +337,40 @@ class Small(unittest.TestCase):
             d = Path(d)
             (d / "f.tsv").write_text("a\told\tdata\t1L\t1\t5\t/x/a.root\tA\nb\told\tdata\t1L\t2\t5\t/x/b.root\tA\n")
             (d / "o/A").mkdir(parents=True)
+            (d / "no-exposure").mkdir()
             (d / "o/A/a.npz").write_bytes(b"1")
             go = lambda to: self.call("t.sums(*sys.argv[2:])", d / "o", d / "f.tsv", d / to)
             self.assertIn("tables missing: ['A/b.npz']", go("1")[1])
             (d / "o/A/b.npz").write_bytes(b"2")
-            self.assertEqual(go("2"), (0, "TABLES COMPLETE: 2\n"))
+            self.assertEqual(go("2"), (0, "TABLES COMPLETE: 2 of 2\n"))
             (d / "o/A/c.npz").write_bytes(b"3")
             self.assertIn("too many: ['A/c.npz']", go("3")[1])
+            (d / "o/A/c.npz").unlink()
+            none = lambda n, **more: (d / f"no-exposure/{n}.json").write_text(json.dumps({"no_table": n, "rows": 0, **more}))
+            line = "{}\t{}\t{}\t1L\t3\t5\t/x/c.root\t{}\n"
+            first = (d / "f.tsv").read_text()
+            for k, (version, sample, use, good) in enumerate([("old", "data", "step0", True), ("old", "data", "A", False), ("new", "data", "step0", False), ("old", "mc", "step0", False)]):
+                (d / "f.tsv").write_text(first + line.format("c", version, sample, use))
+                none("c")
+                rc, text = go(f"4{k}")
+                self.assertEqual((rc, text if good else "named without exposure, but not an old data file of step 0 alone: ['c']" in text), (0, "NO TABLE c: no exposure, no rows\nTABLES COMPLETE: 2 of 3\n") if good else (2, True), text)
+            (d / "f.tsv").write_text(first + line.format("c", "old", "data", "step0"))
+            none("c", rows=4711)
+            self.assertEqual(go("5"), (0, "NO TABLE c: no exposure, with rows\nTABLES COMPLETE: 2 of 3\n"))
+            (d / "o/step0").mkdir()
+            (d / "o/step0/c.npz").write_bytes(b"3")                # a table and a name for the same file
+            self.assertIn("too many: ['step0/c.npz']", go("6")[1])
+            (d / "o/step0/c.npz").unlink()
+            none("c", no_table="a")
+            self.assertEqual(go("7")[0], 2)
+            none("c"), none("z")
+            self.assertIn("alone: ['z']", go("8")[1])
+
+    def test_the_empty_run_goes_out_in_both_versions(self):
+        rows = [ln.split("\t") for ln in (PKG / "files.tsv").read_text().splitlines()]
+        self.assertEqual([(r[1], r[2], r[3], r[7]) for r in rows if r[4] == "19169"], [("old", "data", "1L", "step0")])
+        self.assertEqual([sum(r[1] == v and r[7] == u for r in rows) for v, u in (("old", "A"), ("new", "A"), ("old", "step0"), ("new", "step0"))], [86, 86, 1749, 0])
+        self.assertTrue(all(int(r[5]) > 1e6 for r in rows if r[1] == "new"), "no new file has the size of an empty run")
 
     def test_slim_looks_at_its_copy(self):
         stub = """import os

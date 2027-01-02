@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=stepa_tables
+#SBATCH --job-name=stepa_tables2
 #SBATCH --account=m5425
 #SBATCH --constraint=cpu
 #SBATCH --qos=regular
@@ -13,7 +13,7 @@
 #   1 the sent files, MINERvA's pinned sources, the parameter folder, our own files' access times     2 MINERvA's store answers
 #   3 the build; beside it slim copies of the chosen new files into memory, five from afar at once
 #   4 period 1L, old and new, alone: tables, and version 2's ordinary run from the same files, which has to agree
-#   5 the other 11 periods, old and new, side by side     6 every table there; our own files' times and the protected flux file's times unchanged
+#   5 the other 11 periods, old and new, side by side     6 every table there, or its old file named as one without exposure; our own files' times and the protected flux file's times unchanged
 # Beside step 5, without deciding anything: one old simulation file with all weight variations, for its time and for the columns that a whole file uses.
 # The log has names, times, pass or fail, never how many events there are. The tables and the counts stay in W; comparing old with new is another job with its own signature.
 umask 077
@@ -30,7 +30,7 @@ NEED_SHM_KIB=104857600                                                      # 10
 T_SLIM=1200; T_RUN=9000; AT_ONCE=5                                          # seconds for a slim copy and for a run; copies from the store at once
 # --- end of the block
 REST="1A 1B 1C 1D 1E 1F 1G 1M 1N 1O 1P"
-W=$P/stepa-t1
+W=$P/stepa-t2
 CODE=$1; M=$2
 CANON=$P/MINERvA-OmniFold; SRC=$CANON/MINERvA101/MINERvA-101-Cross-Section; OPT=$CANON/MINERvA101/opt; PARAMS=$OPT/etc/MParamFiles
 OURS=$P/minerva/minerva_large_files/                                        # opened without moving the access times
@@ -63,7 +63,7 @@ bg() { "$@" & wait $!; }                              # a signal is heard at onc
 say() { echo "-- $* $(date -u +%H:%M:%SZ)"; }
 [ "$#" -eq 2 ] && [ -d "$W" ] && [ ! -L "$W" ] && [ -z "$(ls -A "$W")" ] || { echo "STOP $W is not there, or not empty"; exit 2; }
 export HOME=$HOME_N
-mkdir "$W/why" "$W/evlogs" "$W/build" "$W/counts" "$W/tables" "$W/tables/A" "$W/tables/step0" && mkdir "$T" || { echo "STOP mkdir"; exit 2; }
+mkdir "$W/why" "$W/no-exposure" "$W/evlogs" "$W/build" "$W/counts" "$W/tables" "$W/tables/A" "$W/tables/step0" && mkdir "$T" || { echo "STOP mkdir"; exit 2; }
 MADE=1
 mkdir "$NEW" || stop "mkdir in the memory folder"
 echo "host=$(hostname) job=${SLURM_JOB_ID:-none} cpus=$(nproc) start=$(date -u +%FT%TZ) M=$M"
