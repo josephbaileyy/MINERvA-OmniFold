@@ -96,6 +96,16 @@ class Core(unittest.TestCase):
                 ec.change(C, [s, -s], [d, -d], "ab")
         s = .999 * np.sqrt(1e-10 / 2)
         self.assertLess(ec.change(C, [s, -s], [s * .01, -s * .01], "ab")["E"], .011)
+        # compute-prep's second case: the two bins with the bad condition number aren't the ones with the shift, which is too long by less than the rounding allowed for them
+        C, s = np.eye(205), np.zeros(205)
+        C[0, 1] = C[1, 0] = 1 - 2 / 330001
+        s[2:4] = np.sqrt((1 + 5e-8) / 2)
+        with self.assertRaisesRegex(SystemExit, "not resolved here"):
+            ec.change(C, s, -s, range(205))
+        with mock.patch.object(ec.np.linalg, "solve", lambda a, b, f=np.linalg.solve: f(a, b) * (1 - 1e-7 if np.array_equal(b, s) else 1)), self.assertRaisesRegex(SystemExit, "negative direction"):
+            ec.change(C, s, -s, range(205))                                             # if that stop let it pass, the next one holds it
+        s[2:4] = np.sqrt((1 - 5e-8) / 2)
+        self.assertAlmostEqual(ec.change(C, s, -s, range(205))["any_combination"]["largest_decrease"], 1 - 5e-8 ** .5, 6)
         # the two stops behind it, with a wrong new covariance put in
         C, s, d = np.diag([1., 1.]), np.array([.5, 0]), np.array([.05, 0])
         for N, why in ((np.diag([1., -.01]), "negative direction"), (np.array([[1, 1.01], [1.01, 1]]), "negative direction"), (np.diag([1.3, 1.]), "more than E allows"), (np.diag([.8, 1.]), "more than E allows")):

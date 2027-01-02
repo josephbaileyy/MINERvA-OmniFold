@@ -74,6 +74,8 @@ def change(C, s, d, labels) -> dict:
     inside = np.linalg.solve(L, u)
     if inside @ inside > 1 + tol:
         refuse("C minus s s^T has a negative direction: this s is not inside C, or the units differ")
+    if inside @ inside > 1:
+        refuse("s^T C^-1 s is above 1 by no more than rounding could do: not resolved here, it needs a more precise calculation")
     white = np.linalg.solve(L, v)
     E, E2 = float(np.sqrt(part.sum())), float(np.sqrt(white @ white))
     if abs(E - E2) > 1e-6 * max(E, E2):
@@ -83,11 +85,11 @@ def change(C, s, d, labels) -> dict:
     Li = np.linalg.solve(L, np.linalg.solve(L, N).T)
     square = np.linalg.eigvalsh((Li + Li.T) / 2)                                # (new error over old)^2, for the combinations that change most and least
     room = tol * (1 + E) ** 2
-    if square[0] < -room or np.diag(N).min() < 0:
+    if square[0] < 0 or np.diag(N).min() < 0:                                   # no room for rounding here: a covariance with a negative eigenvalue is never written
         refuse("the new covariance has a negative direction")
     if square[-1] > (1 + E) ** 2 + room or (E < 1 and square[0] < (1 - E) ** 2 - room):
         refuse("a combination changes by more than E allows: the numbers contradict each other")
-    ratio = np.sqrt(np.abs(square))                                             # a negative one is rounding here: it's above -room
+    ratio = np.sqrt(square)
     new = np.sqrt(np.diag(N))                                                   # new error over old, bin by bin
     frac = new - 1
     up, far = int(np.argmax(frac)), int(np.argmax(np.abs(frac)))

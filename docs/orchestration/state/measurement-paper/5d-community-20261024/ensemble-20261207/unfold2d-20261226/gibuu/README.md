@@ -16,7 +16,14 @@ One CPU node of m5425 for at most one hour: four unfoldings side by side, with v
 
 Both covariances used the same old ratio file, `99b3c379…` (L-5D-PV, pion mass 139.57 MeV). The corrected file is an input, made from simulation alone: `gibuu-corrected.json` here. It's made by
 `pvl_ratios.py` with the same configuration, and the prediction with all events is the only changed input.
-**The corrected file's sha256 stands in one place, `CORRECTED` in `mk_gibuu.py`.** While it's `None`, the list has the old file in both places and the login step stops before it looks at anything.
+
+| ratio file | sha256 | made from the GiBUU prediction |
+|---|---|---|
+| old | `99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a` | `2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a` |
+| corrected | `87d70f44221e47617158cb75051a5e5fe6ccba6d71248a8fa955b06f330a83ec` | `3eee151a7241946edd1faec7d33c41d024b3b0b5bf5a0f7ed48ce453f3f546c7` |
+
+Both are divided by the same GENIE prediction, `daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6`. With the old prediction the same program gives the old file again, byte for byte.
+**The corrected file's sha256 stands in one place, `CORRECTED` in `mk_gibuu.py`.** As long as it was `None`, the list had the old file in both places and the login step stopped before it looked at anything.
 **The login step carries the sums** of the list, the corrected ratio and the job script, made from the files here. It compares the clone with them after the checkout and again right before the submit, and looks
 that each corrected run has the corrected ratio and each old run the old one. `mk_gibuu.py` compares the pinned commit with the files here.
 
