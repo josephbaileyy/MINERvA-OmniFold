@@ -22,6 +22,8 @@ INPUTS.json (``cov2d-inputs/1``); a pin is {path, sha256}, paths from the file's
   scale         null (TRIAL only), or {rule: pin, kind: "none" | "L" | "added", matrix: null | pin}. L: C_e enlarged = L C_e L^T, in relative units.
                 added: C_e enlarged = C_e + D, D relative. The matrix is the array "matrix" of an .npz. With "none" both covariances are the same, and the readout says so
   noise         {matrices, vectors, seed}: size of the simulation behind the corrected limits
+  again         may be left out: {run, by, runs, tsv, tar}. The run ``run`` was made again as ``by`` with one other input file, and ``by`` takes its place. runs, tsv, tar: pins of the
+                list with ``by`` and of its step's table and archive. The list may differ from runs.tsv's line in the ratio file, the name, the place in the order and the known result only
 
 It prints names, checks and sha256, and no result. The folder stays on our machine until the director opens it. It compares with no other result."""
 from __future__ import annotations
@@ -155,6 +157,29 @@ def check_run(name: str, rec: dict, row: dict, want: dict, b: int | None) -> Non
         refuse(f"{name}: replica {(rec.get('replica') or {}).get('replica')} and not {b}")
 
 
+def made_again(d: dict, base: Path, want: dict) -> tuple[str, str, dict, np.ndarray]:
+    """(the run, the one in its place, what the readout says, its 205 integrals): the same run with another ratio file."""
+    exact_keys(d, ("run", "by", "runs", "tsv", "tar"), "inputs: again")
+    table = lambda pin, what: list(csv.DictReader(io.StringIO(pinned_bytes(pin, base, what).decode()), delimiter="\t"))  # noqa: E731
+    name, by = d["run"], d["by"]
+    new, row = ([r for r in table(d[k], f"again: {k}") if r["run"] == by] for k in ("runs", "tsv"))
+    if name not in want or want[name]["class"] != "generator" or len(new) != 1 or len(row) != 1:
+        refuse(f"again: {name} isn't a generator's run, or {by} isn't there once in both tables")
+    old, new = want[name], new[0]
+    ratio, rest = zip(*(({f[2] for f in files if f[0] == "--ratio"}, [f for f in files if f[0] != "--ratio"]) for files in (json.loads(r["shared"]) for r in (old, new))))
+    if {k: v for k, v in old.items() if k not in ("run", "first", "known", "shared")} != {k: v for k, v in new.items() if k not in ("run", "first", "known", "shared")} \
+            or rest[0] != rest[1] or [len(x) for x in ratio] != [1, 1] or ratio[0] == ratio[1]:
+        refuse(f"again: {by} differs from {name} in something else than the ratio file, or not in it")
+    with tarfile.open(fileobj=io.BytesIO(pinned_bytes(d["tar"], base, "again: tar"))) as t:
+        for f in ("record.json", "record.side.npz"):
+            if [m.name for m in t.getmembers()].count(f"{by}/{f}") != 1:
+                refuse(f"again: {by}/{f} isn't there once")
+        rec, raw = (t.extractfile(f"{by}/{f}").read() for f in ("record.json", "record.side.npz"))
+    rec = strict_json(rec, f"{by}'s record")
+    check_run(by, rec, row[0], new, None)
+    return name, rec["product"]["sha256"], {"run": name, "by": by, "ratio": {"before": min(ratio[0]), "now": min(ratio[1])}}, bins(side_of(raw, rec, by))
+
+
 def read_runs(d: dict, base: Path) -> tuple[dict, np.ndarray, dict, dict]:
     """(run -> 205 integrals for the variations, replicas x 205, the raw side arrays of the shifted runs, counts)."""
     listed = list(csv.DictReader(io.StringIO(pinned_bytes(d["runs"], base, "runs.tsv").decode()), delimiter="\t"))
@@ -204,10 +229,15 @@ def read_runs(d: dict, base: Path) -> tuple[dict, np.ndarray, dict, dict]:
         refuse(f"the replicas are not 1 to {n}: {len(reps)} there")
     if set(x) != set(want):
         refuse(f"missing: {sorted(set(want) - set(x))[:5]}")
+    more = {}
+    if "again" in d:
+        name, product, more["made again"], x[name] = made_again(d["again"], base, want)
+        if product in products:
+            refuse(f"again: {d['again']['by']} has the same product as another run")
     X = np.array([reps[b] for b in range(1, n + 1)])
     if np.unique(X, axis=0).shape[0] != n:
         refuse("two replicas are equal")
-    return x, X, raw_side, {"variations": len(x), "replicas": n, "not used": len(seen & set(other)), "simulated events of the periods": events}
+    return x, X, raw_side, {"variations": len(x), "replicas": n, "not used": len(seen & set(other)), "simulated events of the periods": events} | more
 
 
 # ------------------------------------------------------------------------------------------------------------------ the blocks
@@ -485,7 +515,7 @@ GROUPS = {"interaction": "neutrino interaction and nuclear effects", "flux": "fl
 
 
 def build(d: dict, base: Path) -> tuple[dict, dict]:
-    exact_keys(d, KEYS, "inputs")
+    exact_keys({k: v for k, v in d.items() if k != "again"}, KEYS, "inputs")
     if d["schema"] != "cov2d-inputs/1" or d["status"] not in ("REAL", "TRIAL") or type(d["replicas"]) is not int or d["replicas"] < 2:
         refuse("the inputs file is not cov2d-inputs/1, REAL or TRIAL, with a number of replicas")
     if d["status"] == "REAL" and (d["replicas"] != 2000 or d["periods"] is None or d["scale"] is None):
