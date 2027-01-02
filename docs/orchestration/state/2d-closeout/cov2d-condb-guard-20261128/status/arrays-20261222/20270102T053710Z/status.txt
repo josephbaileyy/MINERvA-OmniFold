@@ -1,0 +1,140 @@
+local start 2027-01-02T05:37:16Z token=ACK-COV2D-STATUS-20270102T053710Z ids=64352607 qos=9
+status host=login30 utc=2027-01-02T05:37:21Z ids=64352607 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64352607|weights_gibuu|regular_milan_ss11|regular_1|PENDING|0:0|2027-01-01T21:05:53|Unknown|Unknown|00:00:00|04:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+64352607|weights_gibuu|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|4:00:00
+64308543|j139_round9_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308544|j139_round9_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308545|j139_round9_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308546|j139_round9_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308547|j139_round9_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308548|j139_round9_genie_cv_1|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308549|j139_round9_genie_cv_2|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308550|j139_round9_genie_cv_3|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308551|j139_round9_genie_cv_4|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308552|j139_round9_genie_cv_5|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308554|j139_round9_genie_mec_1|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308555|j139_round9_genie_mec_2|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308556|j139_round9_genie_mec_3|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308557|j139_round9_genie_mec_4|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308558|j139_round9_genie_mec_5|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308559|j139_round9_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308560|j139_round9_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308561|j139_round9_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308562|j139_round9_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308563|j139_round9_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308564|j139_round9_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308566|j139_round9_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308567|j139_round9_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308569|j139_round9_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308570|j139_round9_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|None|2027-01-01T21:37:22|0:00|8:00:00
+64308607|j139_round10_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308606|j139_round10_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308605|j139_round10_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308604|j139_round10_gibuu_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308603|j139_round10_gibuu_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308602|j139_round10_gibuu_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308600|j139_round10_gibuu_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308599|j139_round10_gibuu_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308598|j139_round10_nuwro_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308597|j139_round10_nuwro_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308596|j139_round10_nuwro_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308595|j139_round10_nuwro_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308594|j139_round10_nuwro_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308592|j139_round10_genie_mec_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308591|j139_round10_genie_mec_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308590|j139_round10_genie_mec_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308589|j139_round10_genie_mec_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308588|j139_round10_genie_mec_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308587|j139_round10_genie_cv_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308586|j139_round10_genie_cv_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308584|j139_round10_genie_cv_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308583|j139_round10_genie_cv_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308582|j139_round10_genie_cv_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308581|j139_round10_mnvtune_v1_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308580|j139_round10_mnvtune_v1_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308579|j139_round10_mnvtune_v1_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308578|j139_round10_mnvtune_v1_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308577|j139_round10_mnvtune_v1_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|8:00:00
+64308573|j139_round9_finish_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308572|j139_round9_finish_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+64308571|j139_round9_finish_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|1-00:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+64308543|j139_round9_mnvtune_v1_1|PENDING|None|2027-01-01T21:37:22
+64308544|j139_round9_mnvtune_v1_2|PENDING|None|2027-01-01T21:37:22
+64308545|j139_round9_mnvtune_v1_3|PENDING|None|2027-01-01T21:37:22
+64308546|j139_round9_mnvtune_v1_4|PENDING|None|2027-01-01T21:37:22
+64308547|j139_round9_mnvtune_v1_5|PENDING|None|2027-01-01T21:37:22
+64308548|j139_round9_genie_cv_1|PENDING|None|2027-01-01T21:37:22
+64308549|j139_round9_genie_cv_2|PENDING|None|2027-01-01T21:37:22
+64308550|j139_round9_genie_cv_3|PENDING|None|2027-01-01T21:37:22
+64308551|j139_round9_genie_cv_4|PENDING|None|2027-01-01T21:37:22
+64308552|j139_round9_genie_cv_5|PENDING|None|2027-01-01T21:37:22
+64308554|j139_round9_genie_mec_1|PENDING|None|2027-01-01T21:37:22
+64308555|j139_round9_genie_mec_2|PENDING|None|2027-01-01T21:37:22
+64308556|j139_round9_genie_mec_3|PENDING|None|2027-01-01T21:37:22
+64308557|j139_round9_genie_mec_4|PENDING|None|2027-01-01T21:37:22
+64308558|j139_round9_genie_mec_5|PENDING|None|2027-01-01T21:37:22
+64308559|j139_round9_nuwro_cv_1|PENDING|None|2027-01-01T21:37:22
+64308560|j139_round9_nuwro_cv_2|PENDING|None|2027-01-01T21:37:22
+64308561|j139_round9_nuwro_cv_3|PENDING|None|2027-01-01T21:37:22
+64308562|j139_round9_nuwro_cv_4|PENDING|None|2027-01-01T21:37:22
+64308563|j139_round9_nuwro_cv_5|PENDING|None|2027-01-01T21:37:22
+64308564|j139_round9_gibuu_cv_1|PENDING|None|2027-01-01T21:37:22
+64308566|j139_round9_gibuu_cv_2|PENDING|None|2027-01-01T21:37:22
+64308567|j139_round9_gibuu_cv_3|PENDING|None|2027-01-01T21:37:22
+64308569|j139_round9_gibuu_cv_4|PENDING|None|2027-01-01T21:37:22
+64308570|j139_round9_gibuu_cv_5|PENDING|None|2027-01-01T21:37:22
+64352607|weights_gibuu|PENDING|None|2027-01-01T21:37:22
+64308571|j139_round9_finish_1|PENDING|Dependency|N/A
+64308572|j139_round9_finish_2|PENDING|Dependency|N/A
+64308573|j139_round9_finish_3|PENDING|Dependency|N/A
+64308577|j139_round10_mnvtune_v1_1|PENDING|Dependency|N/A
+64308578|j139_round10_mnvtune_v1_2|PENDING|Dependency|N/A
+64308579|j139_round10_mnvtune_v1_3|PENDING|Dependency|N/A
+64308580|j139_round10_mnvtune_v1_4|PENDING|Dependency|N/A
+64308581|j139_round10_mnvtune_v1_5|PENDING|Dependency|N/A
+64308582|j139_round10_genie_cv_1|PENDING|Dependency|N/A
+64308583|j139_round10_genie_cv_2|PENDING|Dependency|N/A
+64308584|j139_round10_genie_cv_3|PENDING|Dependency|N/A
+64308586|j139_round10_genie_cv_4|PENDING|Dependency|N/A
+64308587|j139_round10_genie_cv_5|PENDING|Dependency|N/A
+64308588|j139_round10_genie_mec_1|PENDING|Dependency|N/A
+64308589|j139_round10_genie_mec_2|PENDING|Dependency|N/A
+64308590|j139_round10_genie_mec_3|PENDING|Dependency|N/A
+64308591|j139_round10_genie_mec_4|PENDING|Dependency|N/A
+64308592|j139_round10_genie_mec_5|PENDING|Dependency|N/A
+64308594|j139_round10_nuwro_cv_1|PENDING|Dependency|N/A
+64308595|j139_round10_nuwro_cv_2|PENDING|Dependency|N/A
+64308596|j139_round10_nuwro_cv_3|PENDING|Dependency|N/A
+64308597|j139_round10_nuwro_cv_4|PENDING|Dependency|N/A
+64308598|j139_round10_nuwro_cv_5|PENDING|Dependency|N/A
+64308599|j139_round10_gibuu_cv_1|PENDING|Dependency|N/A
+64308600|j139_round10_gibuu_cv_2|PENDING|Dependency|N/A
+64308602|j139_round10_gibuu_cv_3|PENDING|Dependency|N/A
+64308603|j139_round10_gibuu_cv_4|PENDING|Dependency|N/A
+64308604|j139_round10_gibuu_cv_5|PENDING|Dependency|N/A
+64308605|j139_round10_finish_1|PENDING|Dependency|N/A
+64308606|j139_round10_finish_2|PENDING|Dependency|N/A
+64308607|j139_round10_finish_3|PENDING|Dependency|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.91K |       1.00M |          27.3% |
+|    pscratch |   18.10TiB |    20.00TiB |          90.5% |      8.98M |      10.00M |          89.8% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64352607|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+== rc 0
+== end
+connect rc 0; local end 2027-01-02T05:37:24Z
