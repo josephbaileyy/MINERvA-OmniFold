@@ -89,6 +89,8 @@ exposure ratios. Not seen: the truth weights of the 2,801 events in version 2's 
 - The period truths agree as above, with each other and with version 2's event file. Their exposures times their mean flux give version 2's exposure shares to 1e-6. The check left the flux out at first; it was corrected on 30 December 2026, after it had stopped the values step and before anybody had seen a value of the result. The shares used in the calculation are version 2's, before and after.
 - Every part and both sums are finite, symmetric and without a negative eigenvalue (version 2's control 7).
 
+- **A run that was made again** (from January 2027): the inputs file may have one more entry, `again`. It names one generator's run, the run made in its place with another ratio file, and that run's list, table and archive by sha256. The two runs may differ in nothing but the ratio file. The first run is still read and checked, and `readout.json` names both runs and both ratio files. The corrected GiBUU run (`../gibuu/`) comes in this way. Without the entry the program does what it did before.
+
 If a check fails, it stops with the reason and writes nothing.
 
 **The matrix for the scale factors** (`mk_added.py`) is made by the rule's formula and must equal the difference of version 2's two covariances in the 205 bins, within 1e-10 of the uncertainties. The program stops if a bin has more than 1 % of its cross section outside the
