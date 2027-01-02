@@ -137,7 +137,8 @@ ev() {   # ev <run folder> <log name> <output> [VARIABLE=value ...]: the event p
   cd "$d" || return 1
   env OMP_NUM_THREADS=1 STEPA_NOATIME="$OURS" LD_PRELOAD="$T/noatime.so" "$@" timeout -k 10 $T_RUN "$BIN" data.txt mc.txt > "$W/evlogs/$n.log" 2>&1; rc=$?
   echo "RUN $n rc=$rc"; echo "$n $((SECONDS - t1)) s" >> "$W/why/seconds.txt"      # old beside new, the seconds would hint at the number of events
-  [ $rc = 0 ] && [ -s "$o" ] && return 0
+  # the library only says "Can't find branch" when a later file lacks a column, and goes on with the values of the file before: that stops here also after a good end
+  [ $rc = 0 ] && [ -s "$o" ] && ! grep -qF "Can't find" "$W/evlogs/$n.log" && return 0
   local w; for w in "STEP A" "Can't find" Bailing Error error terminate "No such" Invalid; do ! grep -qF "$w" "$W/evlogs/$n.log" || echo "CODE its log says: $w, in $n"; done
   return 1
 }

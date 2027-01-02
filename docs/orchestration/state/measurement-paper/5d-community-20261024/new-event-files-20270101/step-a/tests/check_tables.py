@@ -33,6 +33,9 @@ for name, version, sample, period, run, size, path, use in rows:
     z = np.load(f, allow_pickle=False)
     src = uproot.open(path if version == "old" else store + path)
     a, mc = src["MasterAnaDev"].arrays(library="np"), sample == "mc"
+    if name == "old_data_1A_1":                                                   # no rows, and these three columns aren't in the file at all
+        assert not len(a["ev_run"]) and not {"blob_recoil_E_od", "dead", "slice_numbers"} & set(a)
+        a.update({c: np.zeros(0) for c in ("blob_recoil_E_od", "dead", "slice_numbers")})
     want = {"file_pot", "meta", *("frag_" + c for c in FRAG), *("ref_" + c for c in REF | (TRUE if mc else set())), *("rec_" + c for c in REC | ({"w", "w_minos"} if mc else set()))}
     assert set(z.files) == want, set(z.files) ^ want
     g = {c: z["rec_" + c] for c in REC}

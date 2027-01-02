@@ -18,6 +18,9 @@ want["mc"]["Truth"] = sorted([*T, *ID["mc"], "mc_signal"])
 Path(cols).write_text(json.dumps(want))
 
 
+LACKS = ("blob_recoil_E_od", "dead", "slice_numbers")               # our old files without rows lack three columns here; one of them is the last file of its list, where the library looks a column up first
+
+
 def write(path, sample, run, new, zero, no_pot):
     rnd = random.Random(f"{sample}{run}")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -43,14 +46,18 @@ def write(path, sample, run, new, zero, no_pot):
             t.Fill()
         t.Write()
     f.cd()
+    lacks = LACKS if zero and not new else ()
     t = ROOT.TTree("MasterAnaDev", "")
     for c in [*ID[sample], "isMinosMatchTrack", "dead", "n_slices", "ANN_vtx_sz", *(["mc_signal"] if sample == "mc" else [])]:
-        t.Branch(c, i1[c], c + "/I")
+        if c not in lacks:
+            t.Branch(c, i1[c], c + "/I")
     for c in [*D, *(["mc_w", "mw"] if sample == "mc" else [])]:
-        t.Branch(c, d1[c], c + "/D")
+        if c not in lacks:
+            t.Branch(c, d1[c], c + "/D")
     t.Branch("vtx", vtx, "vtx[4]/D")
     t.Branch("ANN_vtx", ann, "ANN_vtx[ANN_vtx_sz]/D")
-    t.Branch("slice_numbers", sl, "slice_numbers[n_slices]/I")
+    if "slice_numbers" not in lacks:
+        t.Branch("slice_numbers", sl, "slice_numbers[n_slices]/I")
     for k, (r, s, e, sig, v) in enumerate(truth):
         for n in range(2 if e % 7 == 0 and sample == "data" else 1):
             for c, x in zip(ID[sample], (r, s, e)):

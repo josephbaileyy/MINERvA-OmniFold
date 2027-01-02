@@ -59,18 +59,38 @@ inline bool Quiet(const std::string& source) {
   return false;
 }
 
+using Columns = std::vector<std::pair<const char*, const char*>>;   // name and type of the columns that this file asks for by itself
+const Columns kTrue{{"mc_run", "Int_t"}, {"mc_subrun", "Int_t"}, {"mc_nthEvtInFile", "Int_t"}};
+const Columns kData{{"ev_run", "Int_t"}, {"ev_subrun", "Int_t"}, {"ev_gate", "Int_t"}};
+const Columns kReco{{"n_slices", "Int_t"}, {"slice_numbers", "Int_t"}, {"vtx", "Double_t"}, {"ANN_vtx", "Double_t"}, {"MasterAnaDev_recoil_E", "Double_t"}, {"blob_recoil_E_tracker", "Double_t"},
+  {"blob_recoil_E_ecal", "Double_t"}, {"blob_recoil_E_hcal", "Double_t"}, {"blob_recoil_E_nucl", "Double_t"}, {"blob_recoil_E_od", "Double_t"}};
+
 struct Where {                // which file a row of the chain belongs to
+  TChain* chain;
   std::vector<Long64_t> first;
   std::vector<std::string> names;
   template <class Chain> explicit Where(Chain* c) {
     c->GetEntries();
-    TChain* t = c->GetChain();
+    TChain* t = chain = c->GetChain();
     for (int i = 0; i <= t->GetNtrees(); ++i) first.push_back(t->GetTreeOffset()[i]);
     for (int i = 0; i < t->GetNtrees(); ++i) names.push_back(t->GetListOfFiles()->At(i)->GetTitle());
   }
   int file = 0;
   int Of(Long64_t row) { while (row >= first[file + 1]) ++file; return file; }
   Long64_t Rows() const { return first.back(); }
+  // Before the first row of a file is used: its columns are there, with their types. At a change of file MINERvA's library only prints
+  // "Can't find branch" when one is missing, and goes on with what it had from the file before.
+  // Loading the row here, before anybody asks for a column, matters for the first row too: the library looks a new column up in the file that is open,
+  // and after counting that is the chain's LAST file, which can be one without rows that lacks columns.
+  void Look(Long64_t row, const Columns& a, const Columns& b) const {
+    TTree* t = chain->LoadTree(row) == 0 ? chain->GetTree() : nullptr;
+    for (const Columns* some : {&a, &b}) for (const auto& c : *some) {
+      TLeaf* l = t ? t->GetLeaf(c.first) : nullptr;
+      if (l && std::string(l->GetTypeName()) == c.second) continue;
+      std::cerr << "STEP A: " << names[file] << " : column " << c.first << (l ? " has the type " : " is missing") << (l ? l->GetTypeName() : "") << "\n";
+      std::exit(1);
+    }
+  }
 };
 
 struct Row {
@@ -141,6 +161,7 @@ inline bool Done(TFile* out, TTree* t, const char* name, const Where& w) {
     pot = 0;
     TFile* f = TFile::Open(source.c_str());
     if (f && !Quiet(source)) read = false;
+    if (f && !f->IsZombie() && !f->Get(w.chain->GetName())) { std::cerr << "STEP A: no tree " << w.chain->GetName() << " in " << source << "\n"; read = false; }      // a chain takes it for a file without rows
     TTree* meta = f && !f->IsZombie() ? (TTree*)f->Get("Meta") : nullptr;
     TLeaf* leaf = meta ? meta->GetLeaf("POT_Used") : nullptr;
     if (!leaf || meta->GetEntries() < 1) { std::cerr << "STEP A: no POT_Used in " << source << "\n"; read = false; }
@@ -177,6 +198,7 @@ int Run(Chain* truth, Universe* truthCV, Chain* reco, Universe* recoCV, Chain* d
     for (Long64_t i = 0; i < where.Rows(); ++i) {
       file = where.Of(i);
       const bool first = i == where.first[file];
+      if (first) where.Look(i, kTrue, {});
       Universe::SetTruth(true);
       Event e;
       truthCV->SetEntry(i);
@@ -203,6 +225,7 @@ int Run(Chain* truth, Universe* truthCV, Chain* reco, Universe* recoCV, Chain* d
     for (Long64_t i = 0; i < where.Rows(); ++i) {
       r.file = where.Of(i);
       const bool first = i == where.first[r.file];
+      if (first) where.Look(i, mc ? kTrue : kData, kReco);
       Universe::SetTruth(false);
       Event e;
       u->SetEntry(i);

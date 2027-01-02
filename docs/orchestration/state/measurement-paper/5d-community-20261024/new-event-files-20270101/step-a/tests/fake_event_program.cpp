@@ -10,7 +10,7 @@
 #include "event/StepATables.h"
 
 struct Chain {
-  TChain t; std::vector<std::string> files;
+  TChain t; std::vector<std::string> files; std::set<std::string> asked;
   Chain(const char* tree, const char* list) : t(tree) { std::ifstream f(list); std::string s; while (f >> s) { t.Add(s.c_str()); files.push_back(s); } t.GetEntries(); }
   Long64_t GetEntries() { return t.GetEntries(); }
   TChain* GetChain() { return &t; }
@@ -22,6 +22,8 @@ struct Universe {
   explicit Universe(Chain* c) : c(c) {}
   void SetEntry(Long64_t i) { row = i; }
   TLeaf* Leaf(const char* n) const {
+    // in the library's order: a column asked for the first time is looked up in the file that is open now, and only then the row is loaded
+    if (c->asked.insert(n).second && !c->t.GetTree()->GetLeaf(n)) { std::cerr << "Can't find branch " << n << "\nCan't find branch " << n << ". Bailing\n"; std::exit(1); }
     const Long64_t k = c->t.LoadTree(row); TLeaf* l = c->t.GetLeaf(n);
     if (!l) { std::cerr << "Can't find branch " << n << ". Bailing\n"; std::exit(1); }
     if (l->GetLeafCount()) l->GetLeafCount()->GetBranch()->GetEntry(k);
@@ -74,6 +76,7 @@ int main(int argc, char** argv) {
   Universe tu(&truth), ru(&reco), du(&dat);
   std::vector<Cut*> cuts; for (int i = 0; i < 6; ++i) cuts.push_back(new Cut{i});
   Cutter cutter{cuts}; Model model; Reweighter minos;
+  if (const char* x = getenv("FAKE_LATE")) if (strstr(dat.files[0].c_str(), x)) std::cerr << "Can't find branch made_up\n";      // what the library says at a file change; it goes on and ends well
   std::cout << "selected 4711 events\n";                       // must never reach the job's log
   if (const char* to = getenv("MNV101_STEP_A")) {
     if (!getenv("MNV101_SKIP_SYST")) return 1;

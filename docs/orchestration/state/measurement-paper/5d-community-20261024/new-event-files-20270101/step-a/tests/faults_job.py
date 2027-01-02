@@ -91,6 +91,8 @@ FAULTS = [
     (J, 'echo number-of-rows ||', 'tail -n 1 "$why" ||', "slim rows"),
     (J, 'echo "RUN $n rc=$rc"; echo "$n $((SECONDS - t1)) s" >> "$W/why/seconds.txt"', 'echo "RUN $n rc=$rc seconds=$((SECONDS - t1))"', "good"),
     (J, '|| echo "CODE its log says: $w, in $n"; done', '|| cat "$W/evlogs/$n.log"; done', "crash"),
+    (J, """ && ! grep -qF "Can't find" "$W/evlogs/$n.log" && return 0""", " && return 0", "late column"),
+    (H, "chain->LoadTree(row) == 0 ? chain->GetTree() : nullptr", "row < 0 ? nullptr : chain->GetTree()", "good"),
     (J, 'side check 1L || stop', 'side check 1L || say', "weight"),
     (J, 'side "" $REST || stop', 'side "" $REST || say', "crash"),
     (J, '[ ! -e "$W/flux-times.json" ] || flux check || { rc=2; word=STOP; }', "", "flux moved"),

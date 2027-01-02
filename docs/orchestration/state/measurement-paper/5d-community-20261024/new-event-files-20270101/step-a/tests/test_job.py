@@ -52,6 +52,7 @@ CASES = {                                 # name: (settings for the event progra
     "no room for copies": ({}, {'timeout -k 10 $T_SLIM python3': """bash -c 'trap "" XFSZ; ulimit -f 40; exec "$@"' x timeout -k 10 $T_SLIM python3"""}, None),
     "no weight": ({"FAKE_NOWEIGHT": "1"}, {}, None),
     "crash": ({"FAKE_CRASH": "Playlist1A"}, {}, None),
+    "late column": ({"FAKE_LATE": "Playlist1A"}, {}, None),
     "atime": ({}, {'STEPA_NOATIME="$OURS"': 'STEPA_NOATIME='}, None),
     "flux moved": ({"FAKE_FLUX": "1"}, {}, None),
     "unreached": ({}, {"DOORS": "closed"}, None),
@@ -293,6 +294,7 @@ class Job(unittest.TestCase):
 
     def test_stops(self):
         self.check("crash", 2, "RUN old-1A rc=1", "CODE its log says: Error, in old-1A", "FAILED: old-1A", "STOP a period")
+        self.check("late column", 2, "RUN old-1A rc=0", "CODE its log says: Can't find, in old-1A", "FAILED: old-1A", "STOP a period")
         g = self.check("atime", 2, r"STOP the times of \d+ of our event files moved", "STOP period 1L moved a time of our event files; the others weren't started")
         self.assertTrue(g is None or "RUN old-1A" not in g["out"])
         self.check("late atime", 2, "-- 5 all periods done", r"TABLES COMPLETE: 17 of 19\n(.*\n)*STOP the times of \d+ of our event files moved")
