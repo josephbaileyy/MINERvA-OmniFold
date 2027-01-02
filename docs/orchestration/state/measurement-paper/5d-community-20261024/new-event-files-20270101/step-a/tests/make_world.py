@@ -18,7 +18,7 @@ want["mc"]["Truth"] = sorted([*T, *ID["mc"], "mc_signal"])
 Path(cols).write_text(json.dumps(want))
 
 
-def write(path, sample, run, new, zero):
+def write(path, sample, run, new, zero, no_pot):
     rnd = random.Random(f"{sample}{run}")
     path.parent.mkdir(parents=True, exist_ok=True)
     f = ROOT.TFile.Open(str(path), "CREATE")
@@ -73,7 +73,7 @@ def write(path, sample, run, new, zero):
     m.SetAutoFlush(1)                                              # one basket for each entry, so that a test can break the second
     pot = array("d", [0.0])
     m.Branch("POT_Used", pot, "POT_Used/D")
-    for x in (run * 1e15, run * 1e12):
+    for x in (0., 0.) if no_pot else (run * 1e15, run * 1e12):
         pot[0] = x
         m.Fill()
     m.Write()
@@ -84,4 +84,4 @@ def write(path, sample, run, new, zero):
 
 for ln in open(files):
     name, version, sample, period, run, _, path, _ = ln.rstrip("\n").split("\t")
-    write(Path((oldtop if version == "old" else store) + path), sample, int(run), version == "new", name == "old_data_1A_1" or name == "new_data_1A_1")
+    write(Path((oldtop if version == "old" else store) + path), sample, int(run), version == "new", name in ("old_data_1A_1", "new_data_1A_1", "old_data_1L_14"), name in ("old_data_1L_14", "old_data_1A_8"))
