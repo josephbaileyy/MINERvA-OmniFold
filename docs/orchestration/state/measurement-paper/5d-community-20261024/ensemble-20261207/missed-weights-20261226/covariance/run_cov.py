@@ -3,6 +3,8 @@
 
     run_cov.py --folder NEW --members new --own OWN.json --go PATH_ON_MAIN      # the missed events' own weights (RULES.md, section 4)
     run_cov.py --folder NEW --members old                                      # the control: version 2's own members must give version 2's numbers again
+    run_cov.py --folder NEW --members own-again --own OWN.json                 # the control of the next line: the result of 27 December 2026 must come out again
+    run_cov.py --folder NEW --members corrected --own OWN.json --go FILE --before ASSEMBLY      # the same members, GiBUU's starting shape from the corrected ratio
 
 NEW is a new folder directly below /home/agent: the assembly's inputs file names its files from three folders below /home/agent, and its copy lies in
 NEW/repo/docs. OWN.json is the block ``own_weights`` of nd-unfolding/v2_own_weights.py. The programs come from HEAD of this checkout, which must be clean,
@@ -14,7 +16,12 @@ comparisons and figure (added_steps.py). C_resp and C_PL,5D are made again, beca
 bins' own values: there limitation-resolver's second calculation takes its place. ``old`` runs the checker too and ends with check_old.py.
 
 The file at PATH_ON_MAIN holds two lines of the director: "V2-PROJ FIRST NUMBER GO" alone, and one with these words and three sha256: real_run.py's,
-real-inputs.json's and OWN.json's, which names the new members. A step that doesn't end with 0 stops everything. Nothing is repaired or run again in the same folder."""
+real-inputs.json's and OWN.json's, which names the new members.
+
+``corrected`` is made before anything of it may be pushed. So the checkout is clean but needn't be main, FILE is a local file, and its second line also
+holds the commit's full number. OWN.json then has the key ``model`` too, the new model block, which takes the old one's place in the assembly's inputs.
+The result is compared with the one of 27 December 2026 (WITH_OWN): ASSEMBLY is own-again's assembly.npz, and the comparison stops if it isn't the
+assembly of WITH_OWN's block file. ``own-again`` runs on a commit whose pins are still the old ones. A step that doesn't end with 0 stops everything. Nothing is repaired or run again in the same folder."""
 import argparse
 import hashlib
 import json
@@ -36,6 +43,7 @@ A = Path("/home/agent/ens-build-data/v2-assembly/real-2")       # version 2's as
 OLD = {A / "assembly.npz": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88",
        A / "inputs.json.txt": "b9434f1a0c42c5abdfe0419046085194d5d02f4b69d80e72b5529e2bc658b6b5",
        Path("/home/agent/ens-build-closed/runs/cresp/cresp.npz"): "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"}
+WITH_OWN = "docs/orchestration/state/v2-5d-own-weights-20261227/"      # the result of 27 December 2026
 V1 = Path("/home/agent/ibu-chi-data/copyhome/v1replay-20261222T121940Z/unpacked/evw5d-20261125-r2/evw5d")       # version 1's files for the replay
 WORDS = "V2-PROJ FIRST NUMBER GO"
 ONE = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")} | {"OPENBLAS_CORETYPE": "Zen", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -65,12 +73,13 @@ class Cov(Steps):
         if r.returncode:
             raise SystemExit(f"STOP real_run {name} ended with {r.returncode}. Nothing after it ran")
 
-    def all(self, own: dict | None, go: bytes) -> None:
+    def all(self, own: dict | None, go: bytes, before: Path | None = None) -> None:
         r, was = self.r, self.repo / WAS
         line = self.place(str((self.v2 / "GO.md").relative_to(self.repo)), go, "the director's lines")
         d = json.loads((A / "inputs.json.txt").read_bytes())
         if own:
             d["classes"]["universe"]["own_weights"] = own
+            d["cmodel"] |= own.get("model", {})
         inp = self.place("docs/v2-own-weights-assembly-inputs.json.txt", (json.dumps(d, indent=1) + "\n").encode() if own else (A / "inputs.json.txt").read_bytes(), "inputs file of the assembly")
 
         npz = r / "assembly.npz"
@@ -96,7 +105,8 @@ class Cov(Steps):
               "--periods-readout", per, sha(per), "--inflation", block, sha(block))
         self.projection(self.v2 / "inputs.json.txt", checked=own is None)
         if own:
-            self.step("compare-with-before", "v2_own_compare.py", "compare", "--assembly", A / "assembly.npz", npz, "--block", was / "fd/with-vf/block/vf_block.npz", block,
+            was = self.repo / WITH_OWN if before else was
+            self.step("compare-with-before", "v2_own_compare.py", "compare", "--assembly", before or A / "assembly.npz", npz, "--block", was / "fd/with-vf/block/vf_block.npz", block,
                       "--projection", was / "projection/projection", self.v2 / "projection", "--out", self.v2 / "new-beside-old")
             self.commit("the comparison with the covariance before")
             self.show(*sorted((self.v2 / "new-beside-old").iterdir()))
@@ -105,47 +115,55 @@ class Cov(Steps):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     ap.add_argument("--folder", type=Path, required=True)
-    ap.add_argument("--members", choices=("new", "old"), required=True)
+    ap.add_argument("--members", choices=("new", "old", "own-again", "corrected"), required=True)
     ap.add_argument("--own", type=Path)
     ap.add_argument("--go")
+    ap.add_argument("--before", type=Path)
     a = ap.parse_args()
     os.umask(0o077)
-    new = a.members == "new"
+    new, corrected, again = (a.members == x for x in ("new", "corrected", "own-again"))
     if any(os.environ.get(k) != v for k, v in ONE.items()):
         raise SystemExit("STOP: set " + " ".join(f"{k}={v}" for k, v in ONE.items()))
     if a.folder.parent != Path("/home/agent") or os.path.lexists(a.folder):
         raise SystemExit("STOP: --folder is a new folder directly below /home/agent")
-    if new != (a.own is not None) or new != (a.go is not None):
-        raise SystemExit("STOP: --own and --go belong to --members new, and it needs both")
+    if (a.members != "old") != (a.own is not None) or (new or corrected) != (a.go is not None):
+        raise SystemExit("STOP: --own and --go belong to --members new and corrected, which needs both; own-again needs --own alone")
+    if corrected != (a.before is not None and a.before.is_file()):
+        raise SystemExit("STOP: --before belongs to --members corrected, and it needs the file")
     for f, want in OLD.items():
         if sha(f) != want:
             raise SystemExit(f"STOP: {f} is not the accepted one")
     if git("status", "--porcelain"):
         raise SystemExit("STOP: this checkout isn't clean")
     head = git("rev-parse", "HEAD")
-    if new:
-        git("fetch", "-q", "origin", "main")
-        if head != git("rev-parse", "FETCH_HEAD"):
-            raise SystemExit("STOP: this checkout isn't the newest main")
-        go = subprocess.run(["git", "-C", str(REPO), "show", f"{head}:{a.go}"], capture_output=True, check=True).stdout
+    own = a.own.read_bytes() if a.own else None
+    if own and ("model" in json.loads(own)) != corrected:
+        raise SystemExit("STOP: OWN.json has the key model for --members corrected, and only then")
+    if new or corrected:
+        if new:
+            git("fetch", "-q", "origin", "main")
+            if head != git("rev-parse", "FETCH_HEAD"):
+                raise SystemExit("STOP: this checkout isn't the newest main")
+            go = subprocess.run(["git", "-C", str(REPO), "show", f"{head}:{a.go}"], capture_output=True, check=True).stdout
+        else:
+            go = Path(a.go).read_bytes()
         lines = [x.strip() for x in go.decode().splitlines()]
         if WORDS not in lines:
-            raise SystemExit(f"STOP: {a.go} on main has no line {WORDS}")
-        own = a.own.read_bytes()
-        named = (WORDS, sha(REPO / RR / "real_run.py"), sha(REPO / RR / "real-inputs.json"), hashlib.sha256(own).hexdigest())
+            raise SystemExit(f"STOP: {a.go} has no line {WORDS}")
+        named = (WORDS, sha(REPO / RR / "real_run.py"), sha(REPO / RR / "real-inputs.json"), hashlib.sha256(own).hexdigest(), *([head] if corrected else []))
         if sum(all(x in ln for x in named) for ln in lines) != 1:
-            raise SystemExit(f"STOP: {a.go} on main must have one line with {WORDS} and the sha256 of real_run.py, real-inputs.json and {a.own.name}")
+            raise SystemExit(f"STOP: {a.go} must have one line with {WORDS} and the sha256 of real_run.py, real-inputs.json and {a.own.name}" + (", and this commit" if corrected else ""))
     else:
-        go = f"The control on version 2's own members. It makes no new number.\n\n{WORDS}\n\ncontrol: {WORDS} {sha(REPO / RR / 'real_run.py')} {sha(REPO / RR / 'real-inputs.json')}\n".encode()
-    r = subprocess.run([sys.executable, "-I", "-B", str(REPO / "nd-unfolding/v2_closed.py"), "make", str(a.folder), head, "--source", str(REPO), "--sparse", str(HERE / "sparse.txt")])
+        go = f"The control on {'the members of 27 December 2026' if again else 'the own members of version 2'}. It makes no new number.\n\n{WORDS}\n\ncontrol: {WORDS} {sha(REPO / RR / 'real_run.py')} {sha(REPO / RR / 'real-inputs.json')}\n".encode()
+    r = subprocess.run([sys.executable, "-I", "-B", str(REPO / "nd-unfolding/v2_closed.py"), "make", str(a.folder), head, "--source", str(REPO), "--sparse", str(HERE / ("sparse-corrected.txt" if corrected else "sparse.txt"))])
     if r.returncode:
         raise SystemExit("STOP v2_closed make")
     st = Cov(a.folder)
-    st.all(json.loads(own) if new else None, go)
-    if not new:
-        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_old.py"), str(st.repo / WAS), str(st.v2.parent)])
+    st.all(json.loads(own) if own else None, go, a.before)
+    if not (new or corrected):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_old.py"), str(REPO / WITH_OWN if again else st.repo / WAS), str(st.v2.parent)])
         if r.returncode:
-            raise SystemExit("STOP check_old: the control doesn't give version 2's numbers")
+            raise SystemExit("STOP check_old: the control doesn't give the earlier numbers")
     print("DONE")
     return 0
 

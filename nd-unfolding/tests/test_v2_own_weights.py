@@ -188,6 +188,34 @@ class Assembly(Base):
             tp.put_npz(self.base / "before.npz", **x)
             self.stops(f"{k} should be version 2's", before=self.m.pin(self.base / "before.npz"))
 
+    def test_another_model_block(self):
+        """The named new model block is taken, and then only the two blocks and C_total differ. Every other case stops."""
+        with np.load(self.base / "cmodel.npz") as z:
+            C = z["C_model"] * 1.25
+        tp.put_npz(self.base / "cmodel-new.npz", C_model=C, C_abs=C * np.outer(self.m.f16, self.m.f16))
+        new, old = ({k: v for k, v in self.m.pin(self.base / n).items() if k in ("path", "sha256")} for n in ("cmodel-new.npz", "cmodel.npz"))
+
+        def made(cmodel, **over):
+            d = self.own.inputs(**over)
+            d["cmodel"].update(cmodel)
+            return self.own.assemble(d, "model16")
+        for cmodel, over, text in ((new, {}, "C_model_frac, C_model_abs should be version 2's"), (new, {"model": old}, "isn't the one named as new"), (old, {"model": new}, "isn't the one named as new"),
+                                   (old, {"model": old}, "isn't the one named as new")):
+            with self.assertRaises(SystemExit) as c:
+                made(cmodel, **over)
+            self.assertIn(text, str(c.exception))
+            self.assertFalse((self.base / "model16.npz").exists())
+        x = {**self.m.asm, "C_stat": self.m.asm["C_stat"] * (1 + 2e-16)}                      # the exception is for these two only
+        tp.put_npz(self.base / "before.npz", **x)
+        with self.assertRaises(SystemExit) as c:
+            made(new, model=new, before=self.m.pin(self.base / "before.npz"))
+        self.assertIn("C_stat should be version 2's", str(c.exception))
+        made(new, model=new)
+        with np.load(self.base / "model16.npz") as z:
+            differ = {k for k in z.files if k != "meta" and z[k].tobytes() != self.a[k].tobytes()}
+            self.assertTrue(np.array_equal(z["C_model_frac"], C))
+        self.assertEqual(differ, {"C_model_frac", "C_model_abs", "C_total"})
+
     def test_the_form(self):
         for over in ({"more": 1}, {"steps": []}, {"steps": [{"members": {}, "root": "x"}]}, {"match": {"path": "x"}}):
             self.stops("own_weights", **over)
