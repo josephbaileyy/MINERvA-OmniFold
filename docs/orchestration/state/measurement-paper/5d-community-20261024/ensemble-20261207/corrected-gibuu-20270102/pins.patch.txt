@@ -1,0 +1,144 @@
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-remaining-steps-20261223/mk_projection_inputs.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-remaining-steps-20261223/mk_projection_inputs.py
+index 24718c585c..a4358c2513 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-remaining-steps-20261223/mk_projection_inputs.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-remaining-steps-20261223/mk_projection_inputs.py
+@@ -20,6 +20,7 @@ PRODUCTS = Path("/home/agent/ens-build-data/models139-20261223")
+ TRUTH = Path("/Users/josephbailey/fs4-data/ptruth/build-20261222")
+ TAR = TRUTH.parent / "ptruth-20261222T092229Z/s.out"
+ MODELS = ("tune_v1", "genie_mec", "nuwro", "gibuu")
++CORRECTED = Path("/Users/josephbailey/ens-build-data/fv2d/gibuu-20270102T005757Z/corrected-five-for-eav139")      # the unfolding from the corrected GiBUU ratio, product and side file
+ 
+ 
+ def sha(p) -> str:
+@@ -66,9 +67,9 @@ def main() -> int:
+                        "table": str((CENTRAL / "table/of_inputs_5d_v2.table.npz").resolve(strict=True))},
+            "cresp": {"inputs": pin(a.cresp_inputs), "run": pin(a.cresp / "run.json"), "npz": pin(a.cresp / "cresp.npz")},
+            "run_periods": {"inputs": pin(a.periods_inputs), "readout": pin(*a.periods_readout)}, "truths": truths,
+-           "models": {v: {"product": str((PRODUCTS / f"L-5D-PV_e_{v}.npz").resolve(strict=True)),
+-                          "side": str((UNION / f"ms139_{v}/ensemble-union/L-5D-PV_e_{v}.union.npz").resolve(strict=True))} for v in MODELS},
+-           "model_label": pin(r / E / "cmodel139-20261222/readout/cmodel_5d_139.json"), "inflation": pin(*a.inflation),
++           "models": {v: {"product": str(((CORRECTED / "five_ms139_gibuu_corrected.npz") if v == "gibuu" else PRODUCTS / f"L-5D-PV_e_{v}.npz").resolve(strict=True)),
++                          "side": str(((CORRECTED / "record.union.npz") if v == "gibuu" else UNION / f"ms139_{v}/ensemble-union/L-5D-PV_e_{v}.union.npz").resolve(strict=True))} for v in MODELS},
++           "model_label": pin(r / E / "corrected-gibuu-20270102/readout/cmodel_5d_139.json"), "inflation": pin(*a.inflation),
+            "completeness_ruling": pin(r / E / "period-truth-union-20261222/receipts/build-20261222/RULING-COMPLETENESS-1222.md")}
+     raw = (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+     with open(a.out, "xb") as fh:
+diff --git a/docs/orchestration/state/v2-profile-20261222/README.md b/docs/orchestration/state/v2-profile-20261222/README.md
+index 8598e2da48..fb7143f4b4 100644
+--- a/docs/orchestration/state/v2-profile-20261222/README.md
++++ b/docs/orchestration/state/v2-profile-20261222/README.md
+@@ -12,7 +12,7 @@ committed yet: its inputs and the run-period block's label don't exist.
+ - **A file of version 1 in a new place stops**, and so does a set of predictions that isn't `fd_g_predictions139.py`'s at 139. Version 1's CH
+   set has the same names, cells and labels, so the chains themselves wouldn't notice it.
+ - Version 2's own folder is `docs/orchestration/state/v2-5d-20261222/`, laid out like version 1's.
+-- **C_model:** version 2 takes the 139 record, `ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json`. It has version 1's schema,
++- **C_model:** version 2 takes the 139 record, `ensemble-20261207/corrected-gibuu-20270102/readout/cmodel_5d_139.json`. It has version 1's schema,
+   every field its readers use, and the same definition file. Stage G compares its `x` with the assembly's `f` to 1e-12.
+ - **Left out:** the twelve steps in `OMIT`, each with its ruling. The figures stay, because the note's supplement prints `fd_g_fig_modes`.
+   They are only compared with figures that `first-without`, `cpl-chain` and `first-ch` drew here, so all steps need the same python.
+diff --git a/docs/orchestration/state/v2-rehearsal-20261222/real-inputs.json b/docs/orchestration/state/v2-rehearsal-20261222/real-inputs.json
+index 926dffcf88..dcd7fc4df8 100644
+--- a/docs/orchestration/state/v2-rehearsal-20261222/real-inputs.json
++++ b/docs/orchestration/state/v2-rehearsal-20261222/real-inputs.json
+@@ -35,8 +35,8 @@
+  },
+  "folders": {
+   "carbon": {
+-   "path": "/home/agent/ibu-chi-data/copyhome/gencmp-20261222T050823Z/unpacked/gencmp139-20261222T044554Z",
+-   "sha256": "b2d687993a4d52a9454fb3d9754b7ab23689a974c3f3001b6db1b553faadec8c"
++   "path": "/home/agent/lr-data/gibuu-corrected-20270102/carbon",
++   "sha256": "302016fc36c3fd7c10e4c7fa4f111445a3597d7809d41a80752f1f477a617bb3"
+   },
+   "hydrogen": {
+    "path": "/home/agent/ibu-chi-data/copyhome/gencmpH-20261222T072725Z/unpacked/gencmpH139-20261222T065712Z",
+diff --git a/nd-unfolding/tests/test_v2_profile.py b/nd-unfolding/tests/test_v2_profile.py
+index 0944836e68..0ed757fb04 100644
+--- a/nd-unfolding/tests/test_v2_profile.py
++++ b/nd-unfolding/tests/test_v2_profile.py
+@@ -21,13 +21,13 @@ READ = [ln.split("\t") for ln in (P.REPO / "docs/orchestration/state/v2-profile-
+ V1C = "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
+ # read by a planned step and still version 1's file: the definition and its folder, the stage-1 record, and the closure grades, of which
+ # the chains only check the sha256; and the folders and root that hold both kinds
+-V1D, V2D = "docs/orchestration/state/measurement-paper/5d-community-20261024", "docs/orchestration/state/v2-5d-own-weights-20261227"
++V1D, V2D = "docs/orchestration/state/measurement-paper/5d-community-20261024", "docs/orchestration/state/v2-5d-corrected-gibuu-20270102"
+ B5D = "docs/orchestration/state/ben-b-20261124/blocks5d-20261124"
+ CR = "docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp"
+ CONSTRAINT = "sorted_NuEConstraint_FHC_RHC_IMD.txt"
+ # version 2's places as the README gives them, written out here and not taken from the program
+ PLACES = {
+-    V1C: f"{V1D}/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
++    V1C: f"{V1D}/ensemble-20261207/corrected-gibuu-20270102/readout/cmodel_5d_139.json",
+     f"{CR}/cresp.json": f"{V2D}/cresp/cresp.json",
+     f"{CR}/CRESP-REPORT.md": f"{V2D}/cresp/CRESP-REPORT.md",
+     f"{B5D}/record/V_F.csv": f"{V2D}/fd/with-vf/inputs/V_F.csv",
+diff --git a/nd-unfolding/tests/test_v2_projection.py b/nd-unfolding/tests/test_v2_projection.py
+index 8ec2bd004a..bbf738a234 100644
+--- a/nd-unfolding/tests/test_v2_projection.py
++++ b/nd-unfolding/tests/test_v2_projection.py
+@@ -1088,7 +1088,11 @@ class PublishedFiles(unittest.TestCase):
+         E = ND.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
+         products = {tuple(r[:1] + r[2:3]): r[1] for r in (ln.split("\t") for ln in (E / "cmodel139-20261222/files.tsv").read_text().splitlines())}
+         copies = [ln.split("\t") for ln in (E / "copyhome-20261222/files.tsv").read_text().splitlines()]
++        corrected = json.loads((E / "corrected-gibuu-20270102/readout/cmodel_5d_139.json").read_text())["inputs"]["products_sha256"]      # since 2 January 2027
++        self.assertEqual(corrected["L-5D-PV_e_gibuu"], REAL[1]["gibuu"][0])
+         for v, (p, s) in REAL[1].items():
++            if v == "gibuu":
++                continue
+             self.assertEqual(products["139", f"L-5D-PV_e_{v}.npz"], p)
+             self.assertEqual([r[1] for r in copies if r[3].endswith(f"main/ms139_{v}/ensemble-union/L-5D-PV_e_{v}.union.npz")], [s])
+         for name, k in (("data_b-_j-.w.npz", "weights"), ("data_b-_j-.union.npz", "central_union"), ("of_inputs_5d_v2.table.npz", "table")):
+diff --git a/nd-unfolding/v2_closed.py b/nd-unfolding/v2_closed.py
+index 17829055b6..239fcde4bd 100644
+--- a/nd-unfolding/v2_closed.py
++++ b/nd-unfolding/v2_closed.py
+@@ -26,7 +26,7 @@ from pathlib import Path
+ 
+ ND = Path(__file__).resolve().parent
+ REPO = ND.parent
+-V2 = "docs/orchestration/state/v2-5d-own-weights-20261227"      # as v2_profile.py has it; a test compares them
++V2 = "docs/orchestration/state/v2-5d-corrected-gibuu-20270102"      # as v2_profile.py has it; a test compares them
+ PROFILE = "nd-unfolding/profiles/v2.json"
+ BRANCH = "v2-closed-run"
+ FOLDERS = ("scratch", "runs", "out", "tmp")
+diff --git a/nd-unfolding/v2_profile.py b/nd-unfolding/v2_profile.py
+index b4e6c89bf5..a2de02d78a 100644
+--- a/nd-unfolding/v2_profile.py
++++ b/nd-unfolding/v2_profile.py
+@@ -22,10 +22,10 @@ import fd_chain_profile as P  # noqa: E402
+ import fd_g_predictions139 as G  # noqa: E402
+ 
+ V1 = "docs/orchestration/state/measurement-paper/5d-community-20261024"
+-V2 = "docs/orchestration/state/v2-5d-own-weights-20261227"      # version 2's own FD, laid out like version 1's. Until 27 December 2026 it was state/v2-5d-20261222
++V2 = "docs/orchestration/state/v2-5d-corrected-gibuu-20270102"      # version 2's own FD, laid out like version 1's. Before 27 December 2026 it was state/v2-5d-20261222, then until 2 January 2027 state/v2-5d-own-weights-20261227
+ S = P.SCRATCH
+ PRED = f"{V2}/predictions"
+-CMODEL = V1 + "/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
++CMODEL = V1 + "/ensemble-20261207/corrected-gibuu-20270102/readout/cmodel_5d_139.json"
+ B5D = "docs/orchestration/state/ben-b-20261124/blocks5d-20261124"
+ CRESP = "docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp"
+ MOVED = {                                                  # version 1's file -> version 2's
+diff --git a/nd-unfolding/v2_projection.py b/nd-unfolding/v2_projection.py
+index bc6df60bd2..fc772c1cae 100644
+--- a/nd-unfolding/v2_projection.py
++++ b/nd-unfolding/v2_projection.py
+@@ -81,7 +81,8 @@ V1 = {"weights.npz": "0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd08
+ _R2 = "docs/orchestration/state/proj5d-published-r2-20261210/"
+ V1_RECORDS = {"values": (_R2 + "proj5d-out.json", "e380ea7efe7cc4c66190141a09ffc2dd07fe863da0a161c6b0c09cc1df69c2d1"),
+               "dropped": (_R2 + "sentinel-out.json", "939f5fa564d0220792500e44042f5061fd0c237d4aa57a96ffbed9179bafcc80")}
+-# the four data-prior model unfolds: (product, side file); cmodel139-20261222/files.tsv, copyhome-20261222/files.tsv
++# the four data-prior model unfolds: (product, side file); cmodel139-20261222/files.tsv, copyhome-20261222/files.tsv.
++# gibuu: since 2 January 2027 the unfolding from the corrected ratio (corrected-gibuu-20270102); before, 2f54c77a and 2a0445f9
+ MODELS = {
+     "tune_v1": ("548a9201d6c4a0d12f51a5c9a99b5128db2fe7dc418c3aaf0141be0e3876d9bc",
+                 "f1e9b09cc092d4aeb6a72ac717ca7b6fcaed7bf03fc73275382d69e2b83d1419"),
+@@ -89,8 +90,8 @@ MODELS = {
+                   "904b2e814929ba3590d968ff8be817987fc5488448c358fc3547ae0fc3802bf4"),
+     "nuwro": ("045ce75294fc3fbcb190e2dc3ce28378f5d512b61a226f8e2d0a72ba2caabdcc",
+               "2c8c2ad0c4eeea4b8b626471b0dbb72562a0964a9665eaf5cdd65de53b993b5c"),
+-    "gibuu": ("2f54c77aeae0f7679b333be095fd406f05a620981ad4549ac90c5fa228a56801",
+-              "2a0445f9b58edd6fcf3a5827e2c6c1e88af2951e7dd794d4b8c4e935fdd4d275")}
++    "gibuu": ("0db573c5cd9ebb6dfa683bec77fc29fd60670ceb374485a91ba27537702e7a58",
++              "bd39f92f88ee1f4709d6580c67e9c321a9fa4cfcac12bb189c98bdc42c768900")}
+ VERTICES = ("genie_mec", "nuwro", "gibuu")                      # build_cmodel5d.VERTICES; tune_v1 is the reference
+ KEYS = ("schema", "definition", "first_number_go", "replay", "empty", "assembly", "central", "cresp", "run_periods", "truths",
+         "models", "model_label", "inflation", "completeness_ruling")

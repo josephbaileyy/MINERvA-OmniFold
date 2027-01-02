@@ -67,6 +67,7 @@ def closed(root: Path = REPO) -> Path:
     for k, want in SETTINGS.items():
         need(git(root, "config", "--local", "--get-all", k, ok=(0, 1)).splitlines() == want, f"the clone's setting {k} isn't what make wrote")
     urls = git(root, "config", "--get-regexp", r"^url\.", ok=(0, 1)).splitlines()       # of every level: a longer match elsewhere would win
+    urls = [u for u in urls if not re.match(r"url\.https://[a-z0-9.-]+\.invalid/\.insteadof ", u)]      # these only block an address: .invalid is no real host
     need(len(urls) == 1, f"{len(urls)} settings change addresses, not only the clone's own")
     need(git(root, "remote") == "", "the clone has a remote")
     need(git(root, "worktree", "list", "--porcelain").count("worktree ") == 1, "the clone has another worktree")

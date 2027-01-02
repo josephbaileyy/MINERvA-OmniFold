@@ -77,29 +77,39 @@ class Refuses(unittest.TestCase):
         self.assertFalse([a for a in self.ran if "make" in a])
 
     def test_corrected_and_its_control(self):
-        go, before, plain = self.t / "GO.md", self.t / "old.npz", self.own
-        new = self.t / "own-new.json"
+        plain, new = self.own, self.t / "own-new.json"
         new.write_text('{"model": {"path": "x", "sha256": "y"}}')
-        arg = lambda own, *more: ("--folder", FREE, "--members", "corrected", "--own", str(own), "--go", str(go), *more)
-        full, again = arg(new, "--before", str(before)), ("--folder", FREE, "--members", "own-again", "--own")
+        arg = lambda own, *more: ("--folder", FREE, "--members", "corrected", "--own", str(own), "--go", "docs/GO.md", *more)
+        full, again = arg(new, "--before", str(self.f)), ("--folder", FREE, "--members", "own-again", "--own")
+        record = mock.patch.object(R, "MODEL_RECORD", (self.f, R.sha(self.f)))
+        record.start(); self.addCleanup(record.stop)
         line = self.lines(R.sha(new)).decode().rstrip("\n")
-        go.write_text(line + " " + "b" * 40 + "\n")                    # another commit
-        self.stop("and this commit", *full)
-        go.write_text(line + "\n")
-        self.stop("and this commit", *full)
-        go.write_text(line + " " + "a" * 40 + "\n")
+        for more in ("", " " + "b" * 64):                                 # without the patch's sum, or with another
+            self.go = (line + more + "\n").encode()
+            self.stop("and pins.patch.txt", *full)
+        self.go = f"{line} {R.sha(R.PINS)}\n".encode()
         self.stop("--before belongs", *arg(new))
         self.stop("--before belongs", *arg(new, "--before", str(self.t / "none.npz")))
-        self.stop("--before belongs", *again, str(plain), "--before", str(before))
-        self.stop("key model", *arg(plain, "--before", str(before)))
+        self.stop("--before belongs", *again, str(plain), "--before", str(self.f))
+        self.stop("key model", *arg(plain, "--before", str(self.f)))
         self.stop("key model", *again, str(new))
         self.stop("key model", "--folder", FREE, "--members", "new", "--own", str(new), "--go", "docs/GO.md")
         self.stop("needs --own alone", *again[:4])
+        self.answers["rev-parse FETCH_HEAD"] = "b" * 40
+        self.stop("isn't the newest main", *full)
+        self.answers["rev-parse FETCH_HEAD"] = "a" * 40
+        with mock.patch.object(R, "MODEL_RECORD", (self.f, "0" * 64)):
+            self.stop("is not the accepted one", *full)
         self.assertFalse([a for a in self.ran if "make" in a])
         for argv, sparse in ((full, "sparse-corrected.txt"), ((*again, str(plain)), "sparse.txt")):
             self.ran = []
             self.stop("v2_closed make", *argv)
             self.assertEqual([Path(a[-1]).name for a in self.ran if "make" in a], [sparse])
+
+    def test_the_patch_fits_this_checkout_and_changes_pins_only(self):
+        r = subprocess.run(["git", "-C", str(R.REPO), "apply", "--check", "--numstat", str(R.PINS)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual({Path(x.split("\t")[2]).name for x in r.stdout.splitlines()}, {"mk_projection_inputs.py", "README.md", "real-inputs.json", "test_v2_profile.py", "test_v2_projection.py", "v2_closed.py", "v2_profile.py", "v2_projection.py"})
 
     def test_with_everything_right_it_makes_the_folder(self):
         self.go = self.lines()
