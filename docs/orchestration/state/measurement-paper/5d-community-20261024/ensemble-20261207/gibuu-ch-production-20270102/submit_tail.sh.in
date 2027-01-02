@@ -5,8 +5,8 @@ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
 need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
 [[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
-mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
-(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
+mkdir "$P/.gibuuchprod-registered-2" || stop "already reserved or cannot reserve"
+(set -C; echo "$PW" > "$P/.gibuuchprod-registered-2/path") || stop "reservation receipt"
 armed=1
 raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
   --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
@@ -38,7 +38,8 @@ field_exact Priority 0
 field_exact Account m5425
 field_exact TimeLimit "$TL"
 nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
-field_exact QOS 'regular'
+# NERSC records -q regular as regular_1 (read back on 2 January 2027).
+qos=$(value QOS) && [[ $qos =~ ^regular(_1)?$ ]] || stop "QOS observed [$qos]"
 field_exact Requeue 0
 got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"

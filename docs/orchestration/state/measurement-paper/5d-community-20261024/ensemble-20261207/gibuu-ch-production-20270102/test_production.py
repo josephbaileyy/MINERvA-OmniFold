@@ -331,8 +331,27 @@ class Unit(unittest.TestCase):
 
 GH = "/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU"
 P = "/pscratch/sd/j/josephrb"
-HELD = ("JobId=42 JobName=gibuuchprod JobState=PENDING Reason=JobHeldUser Priority=0 "
-        "Account=m5425 TimeLimit=01:30:00 NumNodes=1 QOS=regular Requeue=0")
+# NERSC's own answer for the held job of 2 January 2027, with the job number 42. The stand-in adds the other three fields.
+HELD = ("JobId=42 JobName=gibuuchprod UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A "
+        "Priority=0 Nice=0 Account=m5425 QOS=regular_1 JobState=PENDING Reason=JobHeldUser Dependency=(null) "
+        "Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:30:00 "
+        "TimeMin=N/A SubmitTime=2027-01-02T02:36:33 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown "
+        "EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2027-01-02T02:36:33 "
+        "Scheduler=Main Partition=regular_milan_ss11 AllocNode:Sid=login19:286156 ReqNodeList=(null) "
+        "ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 "
+        "ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=487802M,node=1,billing=1 AllocTRES=(null) Socks/Node=* "
+        "NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0 "
+        "DelayBoot=00:00:00 OverSubscribe=NO Contiguous=0 Licenses=scratch:1 LicensesAlloc=(null) "
+        "Network=(null) SubmitLine=sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 "
+        "--no-requeue --licenses=scratch --chdir=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z -q "
+        "regular -t 01:30:00 -J gibuuchprod -o "
+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-%j.out -e "
+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-%j.err "
+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/job.sh "
+        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z "
+        "d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82 "
+        "StdErr=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-42.err StdIn=/dev/null "
+        "StdOut=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-42.out")
 
 FAKE = r''' 
 from pathlib import Path
@@ -704,9 +723,28 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
         self.assertEqual(r.returncode,2)
         self.assertIn("cancel 42",self.calls())
         self.assertNotIn("release",self.calls())
-        self.assertTrue((self.scratch/".gibuuchprod-registered/path").exists())
+        self.assertTrue((self.scratch/".gibuuchprod-registered-2/path").exists())
         self.assertIn(b"already reserved",self.submit().stdout)
         self.assertEqual(self.calls().count("/sbatch"),1)
+
+    def test_regular_queue_name(self):
+        self.assertEqual(HELD.count("QOS=regular_1 "),1)
+        for name,good in (("regular_1",True),("regular",True),("regular_0",False),("regular_11",False),
+                          ("debug",False),("premium",False),("xregular",False),("",False)):
+            with self.subTest(name=name):
+                r = self.submit(FIELD=HELD.replace("QOS=regular_1 ",f"QOS={name} "))
+                self.assertEqual(r.returncode,0 if good else 2,r.stdout)
+                self.assertEqual("release 42" in self.calls(),good)
+                self.assertEqual("cancel 42" in self.calls(),not good)
+                self.reset_submission()
+
+    def test_first_reservation_does_not_block_and_stays(self):
+        first = self.scratch/".gibuuchprod-registered"
+        first.mkdir()
+        (first/"path").write_text("first")
+        self.assertEqual(self.submit().returncode,0)
+        self.assertEqual((first/"path").read_text(),"first")
+        self.assertIn(b"already reserved",self.submit().stdout)
 
     def test_held_identity_mismatch_cannot_release_or_cancel(self):
         for changed in (dict(ID="malformed"),dict(COMMAND="/invented/other.sh"),dict(WORKDIR="/invented/other")):
@@ -715,7 +753,7 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
             self.assertIn(b"SUBMISSION UNCERTAIN",report.stdout)
             self.assertNotIn("cancel ",self.calls())
             self.assertNotIn("release ",self.calls())
-            self.assertTrue((self.scratch/".gibuuchprod-registered/path").is_file())
+            self.assertTrue((self.scratch/".gibuuchprod-registered-2/path").is_file())
             self.reset_submission()
         self.assertEqual(self.submit(FEATURE="gpu").returncode,2)
         self.assertIn("cancel 42",self.calls())
@@ -740,7 +778,7 @@ echo "$FIELD Features=${FEATURE:-cpu} Command=${COMMAND:-$PWD/job.sh} WorkDir=${
                 self.assertEqual(manifest.read_text(),"prior content" if kind=="link" else "preserve")
                 self.assertEqual(earlier.read_text(),"prior content")
                 self.assertFalse(self.calls())
-                self.assertFalse((self.scratch/".gibuuchprod-registered").exists())
+                self.assertFalse((self.scratch/".gibuuchprod-registered-2").exists())
                 shutil.rmtree(folder)
 
     def test_preexisting_output_is_preserved(self):

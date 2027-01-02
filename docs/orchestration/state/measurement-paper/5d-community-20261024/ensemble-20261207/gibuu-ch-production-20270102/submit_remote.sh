@@ -31,13 +31,14 @@ echo "host=$(hostname) PW=$PW"
 sq=$(squeue --me -h -o '%i %j %T') || stop squeue
 awk -v j="$J" 'NF && (NF!=3 || $2==j || $2=="gibuuch" || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
 # An attempted submission keeps the production reservation, even if cancelled.
+# -2: the first reservation (2 January 2027, job 64363703, cancelled on hold) stays as it is.
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
 awk -F'|' '
   NF && NF!=4 {exit 1}
   $2=="gibuuchprod" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
   $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
 ' <<< "$sa" || stop "accounting conflict"
-if [ -e "$P/.gibuuchprod-registered" ] || [ -L "$P/.gibuuchprod-registered" ]; then stop "already reserved"; fi
+if [ -e "$P/.gibuuchprod-registered-2" ] || [ -L "$P/.gibuuchprod-registered-2" ]; then stop "already reserved"; fi
 ir=$(iris 2>&1) || stop iris
 awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=3); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "insufficient allocation balance"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
@@ -2579,8 +2580,8 @@ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
 need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
 [[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
-mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
-(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
+mkdir "$P/.gibuuchprod-registered-2" || stop "already reserved or cannot reserve"
+(set -C; echo "$PW" > "$P/.gibuuchprod-registered-2/path") || stop "reservation receipt"
 armed=1
 raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
   --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
@@ -2612,7 +2613,8 @@ field_exact Priority 0
 field_exact Account m5425
 field_exact TimeLimit "$TL"
 nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
-field_exact QOS 'regular'
+# NERSC records -q regular as regular_1 (read back on 2 January 2027).
+qos=$(value QOS) && [[ $qos =~ ^regular(_1)?$ ]] || stop "QOS observed [$qos]"
 field_exact Requeue 0
 got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"

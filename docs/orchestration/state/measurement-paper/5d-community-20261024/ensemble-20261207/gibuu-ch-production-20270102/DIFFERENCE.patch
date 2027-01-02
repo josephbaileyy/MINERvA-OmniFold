@@ -1,217 +1,288 @@
 diff -ruN a/README.md b/README.md
---- a/README.md	2027-01-02 10:00:26.862397433 +0000
-+++ b/README.md	2027-01-02 10:00:26.864731066 +0000
+--- a/README.md	2027-01-02 10:40:52.332028802 +0000
++++ b/README.md	2027-01-02 10:40:52.334430748 +0000
 @@ -1,6 +1,6 @@
--# GiBUU carbon and hydrogen production 6
-+# GiBUU carbon and hydrogen production 7
+-# GiBUU carbon and hydrogen production 7
++# GiBUU carbon and hydrogen production 8
  
--Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 5 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
-+Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
+-Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 6 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
++Unsigned package for compute-prep to read under additions 2 through 5. `DIFFERENCE.patch` applies to production 7 with `patch -p1`. The package binds the conditional judgment and the earlier window-reading receipt separately. It uses the frozen GiBUU v2019 transport card from `gibuu-ch-pilot-3`. Science has answered on T6 and the zero-weight rows: the card and the rule stay. The director's signature is pending.
  
  ## First step on the node
  
-@@ -10,7 +10,7 @@
+@@ -16,7 +16,7 @@
  
- On the new sample, all files pass T3/T4 and the target-level carbon negative-weight limit before the job builds reportable moments. Failed files remain on scratch. The final JSON has signed T6 shares by category and target, plus the same shares from the single pinned old carbon run. That old file is read without changing its access time. Its read error, if any, is informational and recorded in the JSON.
+ - `settings.json` holds pilot and reference pins, run identifiers, measured resource fields and the production schedule. The simulation time settings are also here. The known pilot grid hashes are checked against both grids.
+ - `job.sh` runs five carbon waves of 16 tasks and two hydrogen waves of 40 tasks. It retains each card, exit, log and event file and clears disposable node work. Job manifests and task outputs are created exclusively. Whole-node allocation is capped at 90 minutes. The submit keeps a persistent reservation and releases only after the held readback confirms the requested job, command, work directory and CPU feature. Cancellation uses only a confirmed job ID. An unclear receipt or mismatched identity stays reserved for reconciliation.
+-- The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. Confirm the regular queue's exact label before signing. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
++- The fetch requires one exact terminal accounting record for the requested job ID and name before printing files. SchedMD documents the accounting fields and constraint options. The pilot's held readback reported `Features=cpu`, an absolute script path and the submission directory. NERSC records the regular queue as `regular_1`: that stopped the first submit on 2 January 2027 (job 64363703, cancelled on hold, run time 0). The readback accepts exactly `regular` or `regular_1`. The reservation is now `.gibuuchprod-registered-2`; the first one stays. [Slurm accounting](https://slurm.schedmd.com/sacct.html) · [Slurm batch options](https://slurm.schedmd.com/sbatch.html)
+ - `production.json` includes both whole-log searches and all five weight summaries per run, T1–T7, target summaries, the two 20 GeV jump checks and the carbon–hydrogen combination. The fetch returns the JSON, log tails, checksums and accounting after termination. Event files stay on scratch.
+ - `compare_carbon.py` is the home program for the below-20-GeV old-carbon comparison. It is outside the node payload. `FORM.md` has the unsigned request and handoff.
  
--For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
-+For protons within 6 fm of the centre, each carbon run, the carbon mean and the old carbon file also list energy minus mass in steps of 10 MeV, by protons and by signed cross section (an event counts once per line). If the total weight is zero, the share is null and there is no alert. A share above 50 MeV of more than 2% in a run or in the old file is listed among the alerts. It stops nothing.
+@@ -57,4 +57,4 @@
+ python3 -B -m unittest -v test_production test_connector
+ ```
  
- ## Package
- 
+-Use a private, writable `TMPDIR`. The tests replace GiBUU, Slurm, the input tree, certificates, power checks and transport with local fixtures. They exercise the startup gate, all 160 mock task paths, the terminal fetch, the old-file T6 diagnostic, and the home comparison. No production job, real sample, credential, live scheduler, NERSC connection or socket was used. The regular queue readback, scale estimates and old sample's sampling spectrum still need verification on the runner side. The reported pilot and window-reading receipt pins came from limitation-resolver. This lane had no local copies of those receipts to verify independently. The patch excludes the two checksum manifests and the patch itself.
++Use a private, writable `TMPDIR`. The tests replace GiBUU, Slurm, the input tree, certificates, power checks and transport with local fixtures. They exercise the startup gate, all 160 mock task paths, the terminal fetch, the old-file T6 diagnostic, and the home comparison. No production job, real sample, credential, live scheduler, NERSC connection or socket was used. The scale estimates and old sample's sampling spectrum still need verification on the runner side. The reported pilot and window-reading receipt pins came from limitation-resolver. This lane had no local copies of those receipts to verify independently. The patch excludes the two checksum manifests and the patch itself.
 diff -ruN a/TESTS.txt b/TESTS.txt
---- a/TESTS.txt	2027-01-02 10:00:26.862427168 +0000
-+++ b/TESTS.txt	2027-01-02 10:00:26.864762504 +0000
-@@ -1,6 +1,6 @@
+--- a/TESTS.txt	2027-01-02 10:40:52.332057545 +0000
++++ b/TESTS.txt	2027-01-02 10:40:52.334460534 +0000
+@@ -1,22 +1,29 @@
  Python 3.11.14
--cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587 submit_remote.sh
--0812601075277a9c9d9fedb6cb2f46a34cbdb1d457f27c1ebe531ad7ed43e766 connect_gibuuchprod.sh
-+a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
-+35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
+-a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40 submit_remote.sh
+-35489da3a651aa75690ed6ec3887db8b897198f1f53427767cd7d9fb82ce526a connect_gibuuchprod.sh
++e43646326c79e62f7f7d954bcd0349bf771a1763ddf3a690c1df2bf50732789e submit_remote.sh
++652aa42220b803f3aac3f4d9fb092db51d947e9b147c4c730aff70e2be8e9d73 connect_gibuuchprod.sh
  Bash syntax OK connect_gibuuchprod.sh
  Bash syntax OK fetch_remote.sh
  Bash syntax OK job.sh
-@@ -23,6 +23,11 @@
- test_task_output_collision_before_wave (test_production.EndToEnd.test_task_output_collision_before_wave) ... ok
- test_wave_checks_free_space_and_memory (test_production.EndToEnd.test_wave_checks_free_space_and_memory) ... ok
+ Bash syntax OK setup_gibuu.sh
+ Bash syntax OK submit_remote.sh
++test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
++test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
++test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
++
++----------------------------------------------------------------------
++Ran 3 tests in 20.054s
++
++OK
+ test_combined_memory_requirement (test_production.EndToEnd.test_combined_memory_requirement) ... ok
+ test_failed_task_still_gets_terminal_diagnostics (test_production.EndToEnd.test_failed_task_still_gets_terminal_diagnostics) ... ok
+-test_full_schedule_and_fetch (test_production.EndToEnd.test_full_schedule_and_fetch) ... ok
++test_first_reservation_does_not_block_and_stays (test_production.EndToEnd.test_first_reservation_does_not_block_and_stays) ... ok
+ test_held_drift_and_single_submission (test_production.EndToEnd.test_held_drift_and_single_submission) ... ok
+ test_held_identity_mismatch_cannot_release_or_cancel (test_production.EndToEnd.test_held_identity_mismatch_cannot_release_or_cancel) ... ok
+ test_login_refuses_missing_decision_and_conflicts (test_production.EndToEnd.test_login_refuses_missing_decision_and_conflicts) ... ok
+ test_next_wave_sees_uncleared_task_files (test_production.EndToEnd.test_next_wave_sees_uncleared_task_files) ... ok
+ test_one_hydrogen_wave_of_eighty_refused (test_production.EndToEnd.test_one_hydrogen_wave_of_eighty_refused) ... ok
+ test_pilot_gate_rejects_before_any_event (test_production.EndToEnd.test_pilot_gate_rejects_before_any_event) ... ok
+-test_preexisting_output_is_preserved (test_production.EndToEnd.test_preexisting_output_is_preserved) ... ok
+-test_second_hydrogen_wave_refuses_and_keeps_first (test_production.EndToEnd.test_second_hydrogen_wave_refuses_and_keeps_first) ... ok
++test_regular_queue_name (test_production.EndToEnd.test_regular_queue_name) ... ok
+ test_sent_drift_stops_before_wave (test_production.EndToEnd.test_sent_drift_stops_before_wave) ... ok
+ test_sent_manifest_collision_preserves_existing_bytes (test_production.EndToEnd.test_sent_manifest_collision_preserves_existing_bytes) ... ok
+ test_simultaneous_submissions (test_production.EndToEnd.test_simultaneous_submissions) ... ok
+@@ -25,7 +32,7 @@
  test_wave_observation_stops_later_waves (test_production.EndToEnd.test_wave_observation_stops_later_waves) ... ok
-+
-+----------------------------------------------------------------------
-+Ran 17 tests in 42.569s
-+
-+OK
+ 
+ ----------------------------------------------------------------------
+-Ran 17 tests in 42.569s
++Ran 16 tests in 21.241s
+ 
+ OK
  test_bundle_and_schedule (test_production.Unit.test_bundle_and_schedule) ... ok
- test_carbon_comparison (test_production.Unit.test_carbon_comparison) ... ok
- test_complete_logs (test_production.Unit.test_complete_logs) ... ok
-@@ -35,11 +40,16 @@
- test_signed_events_and_target (test_production.Unit.test_signed_events_and_target) ... ok
- test_struck_nucleon_counts_and_faults (test_production.Unit.test_struck_nucleon_counts_and_faults) ... ok
+@@ -42,7 +49,7 @@
  test_threshold_jump_and_error (test_production.Unit.test_threshold_jump_and_error) ... ok
-+
-+----------------------------------------------------------------------
-+Ran 12 tests in 1.083s
-+
-+OK
+ 
+ ----------------------------------------------------------------------
+-Ran 12 tests in 1.083s
++Ran 12 tests in 1.063s
+ 
+ OK
  test_guards (test_connector.Connector.test_guards) ... ok
- test_snapshot (test_connector.Connector.test_snapshot) ... ok
+@@ -50,6 +57,26 @@
  test_unsigned_refuses_before_contact (test_connector.Connector.test_unsigned_refuses_before_contact) ... ok
  
  ----------------------------------------------------------------------
--Ran 32 tests in 39.457s
-+Ran 3 tests in 0.812s
+-Ran 3 tests in 0.812s
++Ran 3 tests in 0.743s
  
  OK
++
++Read-back lines of submit_tail.sh.in run on NERSC's full answer for job 64363703:
++JobId      64363703
++JobName    gibuuchprod
++Command    /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/job.sh
++WorkDir    /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z
++Features   cpu
++JobState   PENDING
++Reason     JobHeldUser
++Priority   0
++Account    m5425
++TimeLimit  01:30:00
++NumNodes   1-1
++QOS        regular_1
++Requeue    0
++StdOut     /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-64363703.out
++StdErr     /pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-64363703.err
++Licenses   scratch:1
++Partition  regular_milan_ss11
++mismatches: none
 diff -ruN a/connect_gibuuchprod.sh b/connect_gibuuchprod.sh
---- a/connect_gibuuchprod.sh	2027-01-02 10:00:26.862533742 +0000
-+++ b/connect_gibuuchprod.sh	2027-01-02 10:00:26.864865842 +0000
+--- a/connect_gibuuchprod.sh	2027-01-02 10:40:52.332211432 +0000
++++ b/connect_gibuuchprod.sh	2027-01-02 10:40:52.334570021 +0000
 @@ -96,7 +96,7 @@
  # <<< fleet portability
  SL=$HERE/submit_remote.sh
  SF=$HERE/fetch_remote.sh
--SL_SHA=cf553b04286a5c814a726e2b7910970e0392292832a4a2c21184bdd44db93587
-+SL_SHA=a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40
+-SL_SHA=a5f6e508ddabe383cf9a0d2b3fb362a91e2ede918aee36b7da46dee26bda6a40
++SL_SHA=e43646326c79e62f7f7d954bcd0349bf771a1763ddf3a690c1df2bf50732789e
  SF_SHA=e9ca7d5d56b040a7c7345be50508f24bbbea31fa1bc2a0663c3a7217f51bb069
  READY=yes
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
-diff -ruN a/diagnostics.py b/diagnostics.py
---- a/diagnostics.py	2027-01-02 10:00:26.862563858 +0000
-+++ b/diagnostics.py	2027-01-02 10:00:26.864896360 +0000
-@@ -20,6 +20,7 @@
- STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
- FINISHED = "BUU simulation: finished"
- INNER_ALERT = .02  # printed for the director; never a fault
-+INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
- INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
- 
- 
-@@ -236,7 +237,8 @@
- def inner_protons(events):
-     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
- 
--    rows counts protons. sum_w counts an event once in each line it belongs to."""
-+    rows counts protons. sum_w counts an event once in each line it belongs to.
-+    If the events' total weight is zero, sigma_share is null and there is no alert."""
-     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
-     for rows, w in events:
-         total.append(w)
-@@ -245,15 +247,15 @@
-             pid, charge, rw, x, y, z, en = r[2:9]
-             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
-                 continue
--            mev = (en-.93827)*1000
--            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
--            seen["above_50"] += mev > 50
-+            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
-+            seen["above_50"] += en > .98827
-         rows_in.update(seen)
-         for name, count in seen.items():
-             if count:
-                 weights[name].append(w)
-     sigma = math.fsum(total)
--    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
-+    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
-+                       sigma_share=math.fsum(ws)/sigma if sigma else None)
-             for name, ws in weights.items()}
- 
- 
-@@ -360,7 +362,7 @@
- 
- def inner_alert(inner, task):
-     share = inner["above_50"]["sigma_share"] if inner else 0
--    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
-+    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
- 
- 
- def report(root, grid_dir, data):
+diff -ruN a/submit_head.sh.in b/submit_head.sh.in
+--- a/submit_head.sh.in	2027-01-02 10:40:52.332654842 +0000
++++ b/submit_head.sh.in	2027-01-02 10:40:52.334999381 +0000
+@@ -31,13 +31,14 @@
+ sq=$(squeue --me -h -o '%i %j %T') || stop squeue
+ awk -v j="$J" 'NF && (NF!=3 || $2==j || $2=="gibuuch" || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
+ # An attempted submission keeps the production reservation, even if cancelled.
++# -2: the first reservation (2 January 2027, job 64363703, cancelled on hold) stays as it is.
+ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
+ awk -F'|' '
+   NF && NF!=4 {exit 1}
+   $2=="gibuuchprod" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
+   $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
+ ' <<< "$sa" || stop "accounting conflict"
+-if [ -e "$P/.gibuuchprod-registered" ] || [ -L "$P/.gibuuchprod-registered" ]; then stop "already reserved"; fi
++if [ -e "$P/.gibuuchprod-registered-2" ] || [ -L "$P/.gibuuchprod-registered-2" ]; then stop "already reserved"; fi
+ ir=$(iris 2>&1) || stop iris
+ awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=3); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "insufficient allocation balance"
+ q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
 diff -ruN a/submit_remote.sh b/submit_remote.sh
---- a/submit_remote.sh	2027-01-02 10:00:26.862986777 +0000
-+++ b/submit_remote.sh	2027-01-02 10:00:26.865328042 +0000
-@@ -748,7 +748,7 @@
-     except (ValueError, OSError, KeyError, TypeError) as exc:
-         sys.exit(f"STOP {exc}")
- @@END@@
--put diagnostics.py 35e29b035b4142b307fa6471d27e044ec51190b7c85d13c021825b97a556e722 21066 <<'@@END@@'
-+put diagnostics.py d3f197972faac99f2e22d4337f40a750ffa909fd045cefdf2073a72b5a180c33 21306 <<'@@END@@'
- """Whole-log readings and signed diagnostics for the production sample."""
- import bisect
- from collections import Counter
-@@ -771,6 +771,7 @@
- STAMP = re.compile(r"STOP: (\d\d\.\d\d\.\d{4})[ \t]+(\d\d:\d\d:\d\d)[ \t]*")
- FINISHED = "BUU simulation: finished"
- INNER_ALERT = .02  # printed for the director; never a fault
-+INNER_EDGES = (.93827,.94827,.95827,.96827,.97827,.98827,.99827,1.00827,1.01827,1.02827,1.03827)  # GeV, mass + 0 to 100 MeV
- INNER_BINS = ("below_0",*(f"{i}-{i+10}" for i in range(0,100,10)),"from_100")
- 
- 
-@@ -987,7 +988,8 @@
- def inner_protons(events):
-     """Protons within 6 fm of the centre, by energy minus mass in MeV. Prints only.
- 
--    rows counts protons. sum_w counts an event once in each line it belongs to."""
-+    rows counts protons. sum_w counts an event once in each line it belongs to.
-+    If the events' total weight is zero, sigma_share is null and there is no alert."""
-     rows_in, weights, total = Counter(), {name: [] for name in (*INNER_BINS,"above_50")}, []
-     for rows, w in events:
-         total.append(w)
-@@ -996,15 +998,15 @@
-             pid, charge, rw, x, y, z, en = r[2:9]
-             if rw == 0 or pid != 1 or charge != 1 or math.hypot(x, y, z) >= 6:
-                 continue
--            mev = (en-.93827)*1000
--            seen["below_0" if mev < 0 else "from_100" if mev >= 100 else INNER_BINS[1+int(mev//10)]] += 1
--            seen["above_50"] += mev > 50
-+            seen[INNER_BINS[bisect.bisect_right(INNER_EDGES,en)]] += 1  # lower edge belongs to the line
-+            seen["above_50"] += en > .98827
-         rows_in.update(seen)
-         for name, count in seen.items():
-             if count:
-                 weights[name].append(w)
-     sigma = math.fsum(total)
--    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws), sigma_share=math.fsum(ws)/sigma)
-+    return {name: dict(events=len(ws), rows=rows_in[name], sum_w=math.fsum(ws),
-+                       sigma_share=math.fsum(ws)/sigma if sigma else None)
-             for name, ws in weights.items()}
- 
- 
-@@ -1111,7 +1113,7 @@
- 
- def inner_alert(inner, task):
-     share = inner["above_50"]["sigma_share"] if inner else 0
--    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share > INNER_ALERT else []
-+    return [dict(task=task,reason="inner protons above 50 MeV",share=share)] if share is not None and share > INNER_ALERT else []
- 
- 
- def report(root, grid_dir, data):
-@@ -2572,7 +2574,7 @@
- @@END@@
- exec 4>&-
- [ -f sent.sha256 ] && [ ! -L sent.sha256 ] || stop "nonplain sent manifest"
--PIN=de5fa47f2f1fae9dcceaf88d2079552e16c551c9d800180fb86a249b169bd099
-+PIN=d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82
- got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+--- a/submit_remote.sh	2027-01-02 10:40:52.332685399 +0000
++++ b/submit_remote.sh	2027-01-02 10:40:52.335024840 +0000
+@@ -31,13 +31,14 @@
+ sq=$(squeue --me -h -o '%i %j %T') || stop squeue
+ awk -v j="$J" 'NF && (NF!=3 || $2==j || $2=="gibuuch" || $2~/^cov2d/) {exit 1}' <<< "$sq" || stop "queue conflict or malformed"
+ # An attempted submission keeps the production reservation, even if cancelled.
++# -2: the first reservation (2 January 2027, job 64363703, cancelled on hold) stays as it is.
+ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State,ElapsedRaw) || stop sacct
+ awk -F'|' '
+   NF && NF!=4 {exit 1}
+   $2=="gibuuchprod" && ($4!~/^[0-9]+$/ || $4!=0 || $3~/^(PENDING|RUNNING)/) {exit 1}
+   $2~/^cov2d/ && $3!~/^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/ {exit 1}
+ ' <<< "$sa" || stop "accounting conflict"
+-if [ -e "$P/.gibuuchprod-registered" ] || [ -L "$P/.gibuuchprod-registered" ]; then stop "already reserved"; fi
++if [ -e "$P/.gibuuchprod-registered-2" ] || [ -L "$P/.gibuuchprod-registered-2" ]; then stop "already reserved"; fi
+ ir=$(iris 2>&1) || stop iris
+ awk '$1=="m5425" {n++; ok=($4~/^[0-9]+([.][0-9]+)?$/ && $5~/^[0-9]+([.][0-9]+)?$/ && $5-$4>=3); print} END {exit !(n==1 && ok)}' <<< "$ir" || stop "insufficient allocation balance"
+ q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop quota
+@@ -2579,8 +2580,8 @@
    sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
  need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
+ [[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
+-mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
+-(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
++mkdir "$P/.gibuuchprod-registered-2" || stop "already reserved or cannot reserve"
++(set -C; echo "$PW" > "$P/.gibuuchprod-registered-2/path") || stop "reservation receipt"
+ armed=1
+ raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
+   --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
+@@ -2612,7 +2613,8 @@
+ field_exact Account m5425
+ field_exact TimeLimit "$TL"
+ nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
+-field_exact QOS 'regular'
++# NERSC records -q regular as regular_1 (read back on 2 January 2027).
++qos=$(value QOS) && [[ $qos =~ ^regular(_1)?$ ]] || stop "QOS observed [$qos]"
+ field_exact Requeue 0
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
+diff -ruN a/submit_tail.sh.in b/submit_tail.sh.in
+--- a/submit_tail.sh.in	2027-01-02 10:40:52.332759793 +0000
++++ b/submit_tail.sh.in	2027-01-02 10:40:52.335080364 +0000
+@@ -5,8 +5,8 @@
+   sha256sum -c --quiet --strict sent.sha256 || stop "sent manifest"
+ need=$(python3 -B production.py ready) || stop "pilot decision or resource checks"
+ [[ $need =~ ^[0-9]+$ ]] && [ "$headroom" -ge "$need" ] || stop "production scratch headroom"
+-mkdir "$P/.gibuuchprod-registered" || stop "already reserved or cannot reserve"
+-(set -C; echo "$PW" > "$P/.gibuuchprod-registered/path") || stop "reservation receipt"
++mkdir "$P/.gibuuchprod-registered-2" || stop "already reserved or cannot reserve"
++(set -C; echo "$PW" > "$P/.gibuuchprod-registered-2/path") || stop "reservation receipt"
+ armed=1
+ raw=$(sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 --no-requeue \
+   --licenses=scratch --chdir="$PW" -q regular -t "$TL" -J "$J" -o "$PW/logs/job-%j.out" \
+@@ -38,7 +38,8 @@
+ field_exact Account m5425
+ field_exact TimeLimit "$TL"
+ nodes=$(value NumNodes) && [[ $nodes =~ ^1(-1)?$ ]] || stop "NumNodes observed [$nodes]"
+-field_exact QOS 'regular'
++# NERSC records -q regular as regular_1 (read back on 2 January 2027).
++qos=$(value QOS) && [[ $qos =~ ^regular(_1)?$ ]] || stop "QOS observed [$qos]"
+ field_exact Requeue 0
+ got=$(sha256sum < sent.sha256) && [ "${got%% *}" = "$PIN" ] &&
+   sha256sum -c --strict --quiet sent.sha256 || stop "sent file changed on hold"
 diff -ruN a/test_production.py b/test_production.py
---- a/test_production.py	2027-01-02 10:00:26.863104588 +0000
-+++ b/test_production.py	2027-01-02 10:00:26.865435878 +0000
-@@ -271,6 +271,20 @@
-         below = diag.inner_protons([([proton(51,0)],.02),([proton(49,0)],.98)])
-         self.assertEqual(diag.inner_alert(below,4001),[])
-         self.assertEqual(diag.inner_alert(None,4101),[])
-+        # exact decimal energies as the file gives them, and both neighbours
-+        names = diag.INNER_BINS
-+        for i in range(11):
-+            edge = float(f"{.93827+i/100:.5f}")
-+            self.assertEqual(edge,diag.INNER_EDGES[i])
-+            for en,line in ((math.nextafter(edge,0),names[i]),(edge,names[i+1]),(math.nextafter(edge,2),names[i+1])):
-+                row = (1,0,1,1,.8,0,0,0,en,0,0,0,0,1,5)
-+                one = diag.inner_protons([([row],1)])
-+                self.assertEqual([k for k in names if one[k]["rows"]],[line])
-+                self.assertEqual(one["above_50"]["rows"],int(en > float("0.98827")))
-+        # total weight zero: the share is null, and no alert
-+        zero = diag.inner_protons([([proton(60,0)],1),([proton(60,0)],-1)])
-+        self.assertEqual(zero["above_50"],dict(events=2,rows=2,sum_w=0,sigma_share=None))
-+        self.assertEqual(diag.inner_alert(zero,4001),[])
+--- a/test_production.py	2027-01-02 10:40:52.332812073 +0000
++++ b/test_production.py	2027-01-02 10:40:52.335134067 +0000
+@@ -331,8 +331,27 @@
  
-     def test_threshold_jump_and_error(self):
-         limits = self.data["production"]["limits"]
+ GH = "/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU"
+ P = "/pscratch/sd/j/josephrb"
+-HELD = ("JobId=42 JobName=gibuuchprod JobState=PENDING Reason=JobHeldUser Priority=0 "
+-        "Account=m5425 TimeLimit=01:30:00 NumNodes=1 QOS=regular Requeue=0")
++# NERSC's own answer for the held job of 2 January 2027, with the job number 42. The stand-in adds the other three fields.
++HELD = ("JobId=42 JobName=gibuuchprod UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A "
++        "Priority=0 Nice=0 Account=m5425 QOS=regular_1 JobState=PENDING Reason=JobHeldUser Dependency=(null) "
++        "Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:30:00 "
++        "TimeMin=N/A SubmitTime=2027-01-02T02:36:33 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown "
++        "EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2027-01-02T02:36:33 "
++        "Scheduler=Main Partition=regular_milan_ss11 AllocNode:Sid=login19:286156 ReqNodeList=(null) "
++        "ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 "
++        "ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=487802M,node=1,billing=1 AllocTRES=(null) Socks/Node=* "
++        "NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0 "
++        "DelayBoot=00:00:00 OverSubscribe=NO Contiguous=0 Licenses=scratch:1 LicensesAlloc=(null) "
++        "Network=(null) SubmitLine=sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --mem=0 "
++        "--no-requeue --licenses=scratch --chdir=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z -q "
++        "regular -t 01:30:00 -J gibuuchprod -o "
++        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-%j.out -e "
++        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-%j.err "
++        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/job.sh "
++        "/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z "
++        "d4838a190bb42fb6a12f6408aa78238a356093fd6e97300a21d933c7c75a9d82 "
++        "StdErr=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-42.err StdIn=/dev/null "
++        "StdOut=/pscratch/sd/j/josephrb/gibuuchprod-20270102T103628Z/logs/job-42.out")
+ 
+ FAKE = r''' 
+ from pathlib import Path
+@@ -704,10 +723,29 @@
+         self.assertEqual(r.returncode,2)
+         self.assertIn("cancel 42",self.calls())
+         self.assertNotIn("release",self.calls())
+-        self.assertTrue((self.scratch/".gibuuchprod-registered/path").exists())
++        self.assertTrue((self.scratch/".gibuuchprod-registered-2/path").exists())
+         self.assertIn(b"already reserved",self.submit().stdout)
+         self.assertEqual(self.calls().count("/sbatch"),1)
+ 
++    def test_regular_queue_name(self):
++        self.assertEqual(HELD.count("QOS=regular_1 "),1)
++        for name,good in (("regular_1",True),("regular",True),("regular_0",False),("regular_11",False),
++                          ("debug",False),("premium",False),("xregular",False),("",False)):
++            with self.subTest(name=name):
++                r = self.submit(FIELD=HELD.replace("QOS=regular_1 ",f"QOS={name} "))
++                self.assertEqual(r.returncode,0 if good else 2,r.stdout)
++                self.assertEqual("release 42" in self.calls(),good)
++                self.assertEqual("cancel 42" in self.calls(),not good)
++                self.reset_submission()
++
++    def test_first_reservation_does_not_block_and_stays(self):
++        first = self.scratch/".gibuuchprod-registered"
++        first.mkdir()
++        (first/"path").write_text("first")
++        self.assertEqual(self.submit().returncode,0)
++        self.assertEqual((first/"path").read_text(),"first")
++        self.assertIn(b"already reserved",self.submit().stdout)
++
+     def test_held_identity_mismatch_cannot_release_or_cancel(self):
+         for changed in (dict(ID="malformed"),dict(COMMAND="/invented/other.sh"),dict(WORKDIR="/invented/other")):
+             report = self.submit(**changed)
+@@ -715,7 +753,7 @@
+             self.assertIn(b"SUBMISSION UNCERTAIN",report.stdout)
+             self.assertNotIn("cancel ",self.calls())
+             self.assertNotIn("release ",self.calls())
+-            self.assertTrue((self.scratch/".gibuuchprod-registered/path").is_file())
++            self.assertTrue((self.scratch/".gibuuchprod-registered-2/path").is_file())
+             self.reset_submission()
+         self.assertEqual(self.submit(FEATURE="gpu").returncode,2)
+         self.assertIn("cancel 42",self.calls())
+@@ -740,7 +778,7 @@
+                 self.assertEqual(manifest.read_text(),"prior content" if kind=="link" else "preserve")
+                 self.assertEqual(earlier.read_text(),"prior content")
+                 self.assertFalse(self.calls())
+-                self.assertFalse((self.scratch/".gibuuchprod-registered").exists())
++                self.assertFalse((self.scratch/".gibuuchprod-registered-2").exists())
+                 shutil.rmtree(folder)
+ 
+     def test_preexisting_output_is_preserved(self):
