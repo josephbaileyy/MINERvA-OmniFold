@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """From the event program's table file (StepATables.h) to one .npz per event file, and the checks around it.  numpy and uproot, no ROOT.
 
-  tables.py make TABLES.root FILES.tsv VERSION PERIOD OUT LOG PROGRAM_SHA256   one .npz per event file below OUT/A or OUT/step0, one line of JSON each in LOG
+  tables.py make TABLES.root FILES.tsv VERSION PERIOD OUT LOG PROGRAM_SHA256   one .npz per event file below OUT/A or OUT/step0, one line of JSON each in LOG;
+                                                                an old file of step 0 without usable exposure gets OUT/../no-exposure/<name>.json instead
   tables.py same TABLES.root ORDINARY.root                      the tables' rows against version 2's ordinary output from the same files
   tables.py times FILES.tsv RECORD                              first call: access and change times of our own files; later calls: are they the same?
   tables.py lists FILES.tsv VERSION PERIOD FOLDER NEWFOLDER     data.txt and mc.txt for the event program
   tables.py columns LOG COLUMNS.json READING.py                 the columns that a run of the event program used: are they all in the slim copies' list?
-  tables.py sums OUT FILES.tsv TO                               every table there, none too many; name, bytes, sha256
+  tables.py sums OUT FILES.tsv TO                               every table there, or its file in no-exposure, none too many; name, bytes, sha256
 
 make and same: the job keeps their words in a file on scratch, and its log gets only the lines "CODE <word>", which have no digits. So numbers of events stay in LOG, in the tables, and in that file."""
 import hashlib
@@ -78,7 +79,11 @@ def agree(a):
             stop(f"{what}: another answer than version 2's in {int((x != y).sum())} rows", "cuts-differ-from-version-two")
 
 
-def sound(name, sample, cols, pot):
+def usable(pot):
+    return bool(np.isfinite(pot) and pot > 0)
+
+
+def sound(name, sample, cols, pot, exposure=True):
     """What both comparison programs need (STEP-A-COUNTING-4.md, section 1): exactly these columns, each group of one length, and a use that fits the selection."""
     want = {**TYPES, **(MC_TYPES if sample == "mc" else {})}
     if set(cols) != set(want):
@@ -96,7 +101,7 @@ def sound(name, sample, cols, pot):
         stop(f"{name}: a use that doesn't fit the selection", "use-against-selection")
     if (cols["rec_slice"] < -1).any():      # -1 says that the row lists no slice
         stop(f"{name}: a slice below -1", "slice-below-minus-one")
-    if not (np.isfinite(pot) and pot > 0):
+    if exposure and not usable(pot):
         stop(f"{name}: no exposure", "no-exposure")
     parts = cols["frag_pot"]
     if len(parts) and abs(pot - parts.sum()) > 1e-4 * parts.sum():      # never true if a part is unknown
@@ -127,12 +132,19 @@ def make(root, files, version, period, out, log, program):
                 meta = {"source_name": os.path.basename(r["path"]), "source_bytes": int(r["bytes"]) or os.stat(r["path"]).st_size, "version": version, "sample": sample, "period": period,
                         "rows_read": {"frag": len(pairs), "ref": n2, "rec": n}, "rows_written": {"frag": len(pairs), "ref": len(ref["run"]), "rec": len(rec["run"])},
                         "nan_counts": {k: int(np.isnan(v).sum()) for k, v in cols.items() if v.dtype == np.float64}, "program_sha256": program, "cuts": CUTS}
-                sound(r["name"], sample, cols, pot)
+                named = (version, sample, r["use"]) == ("old", "data", "step0") and not usable(pot)      # such a run goes out in both versions and is named; in A it stops the job
+                sound(r["name"], sample, cols, pot, exposure=not named)
+                line = {"file_pot": pot, "doubled_keys": doubled, "uses": np.bincount(rec["use"], minlength=5).tolist(), **meta}
+                if named:
+                    with open(Path(out).parent / "no-exposure" / (r["name"] + ".json"), "x") as fh:
+                        fh.write(json.dumps({"no_table": r["name"], "run": int(r["run"]), "rows": n, **line}, sort_keys=True) + "\n")
+                    print(f"CODE old-file-without-exposure-{'with' if n else 'no'}-rows")
+                    continue
                 to = Path(out, r["use"], r["name"] + ".npz")
                 with open(to, "xb") as fh:
                     np.savez_compressed(fh, **cols, file_pot=np.float64(pot), meta=np.array(json.dumps(meta, sort_keys=True)))
                 odd = sorted(set(pairs[:, 0].tolist()) ^ {int(r["run"])})
-                lg.write(json.dumps({"table": r["name"], "file_pot": pot, "doubled_keys": doubled, "uses": np.bincount(rec["use"], minlength=5).tolist(), **meta}, sort_keys=True) + "\n")
+                lg.write(json.dumps({"table": r["name"], **line}, sort_keys=True) + "\n")
                 if odd:
                     print(f"CODE runs-not-the-file-names\nNOTE {r['name']}: its rows and its file name don't agree on the runs {odd}")
     print(f"TABLES {version} {period}: all written")
@@ -191,14 +203,21 @@ def columns(log, names, reading):
 
 
 def sums(out, files, to):
-    want = {f"{r['use']}/{r['name']}.npz" for r in listed(files)}
+    rows = {r["name"]: r for r in listed(files)}
+    named = {p.stem: json.loads(p.read_text()) for p in sorted((Path(out).parent / "no-exposure").iterdir())}
+    wrong = [k for k, v in named.items() if k not in rows or (rows[k]["version"], rows[k]["sample"], rows[k]["use"]) != ("old", "data", "step0") or v["no_table"] != k]
+    if wrong:
+        stop(f"named without exposure, but not an old data file of step 0 alone: {wrong[:5]}")
+    want = {f"{r['use']}/{k}.npz" for k, r in rows.items() if k not in named}
     got = {str(p.relative_to(out)) for p in Path(out).rglob("*") if not p.is_dir()}
     if want != got:
         stop(f"tables missing: {sorted(want - got)[:5]}, too many: {sorted(got - want)[:5]}")
     with open(to, "x") as fh:
         for n in sorted(want):
             fh.write(f"{hashlib.sha256(Path(out, n).read_bytes()).hexdigest()}  {os.path.getsize(Path(out, n))}  {n}\n")
-    print(f"TABLES COMPLETE: {len(want)}")
+    for k, v in named.items():
+        print(f"NO TABLE {k}: no exposure, {'with' if v['rows'] else 'no'} rows")
+    print(f"TABLES COMPLETE: {len(want)} of {len(rows)}")
 
 
 if __name__ == "__main__":

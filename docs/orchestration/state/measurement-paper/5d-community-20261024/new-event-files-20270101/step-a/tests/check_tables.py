@@ -17,7 +17,14 @@ eq = lambda a, b: np.array_equal(np.asarray(a, float), np.asarray(b, float), equ
 rows = [ln.rstrip("\n").split("\t") for ln in open(files)]
 sums = {ln.split()[2]: ln.split()[:2] for ln in open(W / "tables.sha256")}
 counts = {j["table"]: j for p in (W / "counts").iterdir() for j in map(json.loads, open(p))}
-assert len(sums) == len(rows) == len(counts) == 17
+none = {p.stem: json.loads(p.read_text()) for p in (W / "no-exposure").iterdir()}
+assert set(none) == {"old_data_1L_14", "old_data_1A_8"} and len(rows) == 19 and len(sums) == len(counts) == 17 and not set(none) & set(counts)
+for name, version, sample, period, run, size, path, use in rows:                # an old file without exposure: no table, but its rows counted and named
+    if name in none:
+        a = uproot.open(path)["MasterAnaDev"]
+        assert none[name]["rows"] == a.num_entries == none[name]["rows_read"]["rec"] == sum(none[name]["uses"]) and none[name]["run"] == int(run) and none[name]["file_pot"] == 0
+        assert (a.num_entries > 0) == (name == "old_data_1A_8") == (none[name]["uses"][1] > 0) and not (W / "tables" / use / f"{name}.npz").exists()
+rows = [r for r in rows if r[0] not in none]
 nans = doubles = 0
 uses = set()
 for name, version, sample, period, run, size, path, use in rows:
