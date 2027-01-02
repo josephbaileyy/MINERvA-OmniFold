@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """What run_cov.py and check_old.py refuse: python3 -I -B test_run_cov.py. The chain itself is tested by the control, on version 2's own members."""
+import ast
+import hashlib
 import json
 import subprocess
 import sys
@@ -110,6 +112,47 @@ class Refuses(unittest.TestCase):
         r = subprocess.run(["git", "-C", str(R.REPO), "apply", "--check", "--numstat", str(R.PINS)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual({Path(x.split("\t")[2]).name for x in r.stdout.splitlines()}, {"mk_projection_inputs.py", "README.md", "real-inputs.json", "test_v2_profile.py", "test_v2_projection.py", "v2_closed.py", "v2_profile.py", "v2_projection.py"})
+
+    def test_go_md_holds_in_both_places(self):
+        """GO.md has to pass run_cov.py's check, made on main's files, and real_run.py's, made in the closed clone after the patch:
+        there real-inputs.json is another file."""
+        go, own = (R.NEW / "GO.md").read_bytes(), R.NEW / "own-corrected.json.txt"
+        argv = ("--folder", FREE, "--members", "corrected", "--own", str(own), "--go", "docs/GO.md", "--before", str(self.f))
+        record = mock.patch.object(R, "MODEL_RECORD", (self.f, R.sha(self.f)))
+        record.start(); self.addCleanup(record.stop)
+        main = R.sha(R.REPO / R.RR / "real-inputs.json")
+        self.go = go
+        self.stop("v2_closed make", *argv)                                # every check before the closed folder is passed
+        self.go = go.replace(main.encode(), b"")
+        self.stop("must have one line with", *argv)
+        program = R.REPO / R.RR / "real_run.py"                          # its own check, taken out of its text: the whole program needs more than this test has
+        tree = ast.parse(program.read_text())
+        parts = [x for x in tree.body if isinstance(x, ast.FunctionDef) and x.name in ("sha", "stop") or isinstance(x, ast.Assign) and ast.unparse(x.targets[0]) == "GO"]
+        parts += [x for c in tree.body if isinstance(c, ast.ClassDef) for x in c.body if isinstance(x, ast.FunctionDef) and x.name == "allowed"]
+        self.assertEqual(len(parts), 4)
+        with tempfile.TemporaryDirectory() as t:
+            clone = Path(t) / "repo"
+            git = lambda *a: subprocess.run(["git", "-C", str(clone), *a], check=True, capture_output=True)
+            for x in [x[6:] for x in R.PINS.read_text().splitlines() if x.startswith("+++ b/")] + [R.RR + "real_run.py"]:
+                (clone / x).parent.mkdir(parents=True, exist_ok=True)
+                (clone / x).write_bytes((R.REPO / x).read_bytes())
+            git("init", "-q"); git("config", "user.name", "t"); git("config", "user.email", "t"); git("add", "-A"); git("commit", "-q", "-m", "main's files")
+
+            def real_run(text):
+                (Path(t) / "GO.md").write_bytes(text)
+                names = {"__file__": str(clone / R.RR / "real_run.py"), "hashlib": hashlib, "Path": Path, "C": mock.Mock()}
+                exec(compile(ast.Module(parts, []), str(program), "exec"), names)
+                try:
+                    names["allowed"](mock.Mock(inputs=clone / R.RR / "real-inputs.json"), Path(t) / "GO.md")
+                except SystemExit as e:
+                    return str(e)
+                return "allowed"
+            self.assertEqual(real_run(go), "allowed")                       # main's files: what the control has
+            R.repin(clone)
+            patched = R.sha(clone / R.RR / "real-inputs.json")
+            self.assertNotEqual(patched, main)
+            self.assertEqual(real_run(go), "allowed")
+            self.assertIn("0 lines of", real_run(go.replace(patched.encode(), b"")))      # a line with main's file alone would stop the run at its last stage
 
     def test_an_earlier_result_is_out_of_the_clone(self):
         """A file that main has and the clone doesn't show, given again with the same bytes: git has nothing to commit, unless the earlier one is taken out first."""
