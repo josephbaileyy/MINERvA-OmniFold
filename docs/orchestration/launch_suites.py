@@ -277,6 +277,9 @@ EXTRA_PACKAGES = {
     # 2026-12-30, ens-build: the coverage test in pT and p-parallel alone (declaration by tier3-design, draft 7; planned by the director for 16 January to 2 February 2027)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/cover":
         "The coverage test in pT and p-parallel (login route, three CPU jobs)",
+    # 2027-01-01, ens-build: GiBUU's starting shape once with the old and once with the corrected ratio file (ordered by the director, 1 January 2027)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/gibuu":
+        "GiBUU's starting shape, old and corrected ratio (login route, one CPU job)",
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",
