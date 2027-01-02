@@ -8,6 +8,8 @@ OLD: the paths of our 2,307 event files (energy-constants-2/event-paths.txt).  N
 sample, period, and run number, which is in the file's name.
 Rule: period 1L whole. Of every other period the simulation file with the lowest run number, and five data files: of the runs whose new file is at least as large as the period's median,
 in the order of their numbers, those at 1/10, 3/10, 5/10, 7/10 and 9/10 of the list. Step 0 reads all old data files and the same old simulation files.
+EMPTY: runs whose new file has no events and no exposure, found on 1 January 2027 after the first job stopped there. They go out in both versions, as STEP-A-COUNTING-4 section 3 says for runs without
+usable exposure; the old file stays in step 0.
 files.tsv: table name, version, sample, period, run, bytes (new files only, else 0), path; old files that only step 0 needs have `step0` instead of `A` in the last column."""
 import csv
 import json
@@ -15,6 +17,7 @@ import re
 import statistics
 import sys
 
+EMPTY = {("data", "1L", 19169)}
 PERIODS = "1A 1B 1C 1D 1E 1F 1G 1L 1M 1N 1O 1P".split()
 
 
@@ -40,7 +43,7 @@ def main(old, new, files):
         for p in PERIODS:
             runs = sorted(k[2] for k in n if k[:2] == (sample, p))
             if p == "1L":
-                take = runs
+                take = [r for r in runs if (sample, p, r) not in EMPTY]
             elif sample == "mc":
                 take = runs[:1]
             else:
