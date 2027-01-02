@@ -45,6 +45,7 @@ OLD = {A / "assembly.npz": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76
        A / "inputs.json.txt": "b9434f1a0c42c5abdfe0419046085194d5d02f4b69d80e72b5529e2bc658b6b5",
        Path("/home/agent/ens-build-closed/runs/cresp/cresp.npz"): "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"}
 WITH_OWN = "docs/orchestration/state/v2-5d-own-weights-20261227/"      # the result of 27 December 2026
+ASSEMBLY_INPUTS = "docs/v2-own-weights-assembly-inputs.json.txt"
 NEW = HERE.parents[1] / "corrected-gibuu-20270102"
 PINS = NEW / "pins.patch.txt"
 MODEL_RECORD = Path("/home/agent/ibu-chi-data/gibuu-shift-closed-20270102/cm-new/cmodel_5d_139.json"), "a733d4b0f2b6457102d19c796e22a7c5b797f9d58871dda747df5979fb215c66"
@@ -75,6 +76,14 @@ def repin(clone: Path) -> None:
             raise SystemExit(f"STOP pins: git {argv[0]}: {r.stderr.strip()[-300:]}")
 
 
+def clear(clone: Path, *earlier: str) -> None:
+    """What main already holds of an earlier result, out of the closed clone: this run writes it again, and no step may find the earlier file instead."""
+    for argv in (["rm", "-r", "-q", "--sparse", "--ignore-unmatch", "--", *earlier], ["commit", "-q", "--allow-empty", "-m", "[v2 closed run] the earlier result's files taken out\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"]):
+        r = subprocess.run(["git", "-C", str(clone), *argv], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit(f"STOP clear: git {argv[0]}: {r.stderr.strip()[-300:]}")
+
+
 class Cov(Steps):
     def stage(self, name: str, *late, go: Path | None = None) -> None:
         """One stage of real_run.py, in the closed clone. What it prints is made for the screen."""
@@ -94,7 +103,7 @@ class Cov(Steps):
         if own:
             d["classes"]["universe"]["own_weights"] = own
             d["cmodel"] |= own.get("model", {})
-        inp = self.place("docs/v2-own-weights-assembly-inputs.json.txt", (json.dumps(d, indent=1) + "\n").encode() if own else (A / "inputs.json.txt").read_bytes(), "inputs file of the assembly")
+        inp = self.place(ASSEMBLY_INPUTS, (json.dumps(d, indent=1) + "\n").encode() if own else (A / "inputs.json.txt").read_bytes(), "inputs file of the assembly")
 
         npz = r / "assembly.npz"
         self.step("assemble", "v2_s1_assemble.py", "--inputs", inp, "--expect-inputs-sha256", sha(inp), "--out", npz)
@@ -171,6 +180,8 @@ def main() -> int:
         raise SystemExit("STOP v2_closed make")
     if corrected:
         repin(a.folder / "repo")
+    if corrected or again:
+        clear(a.folder / "repo", ASSEMBLY_INPUTS, *([WITH_OWN] if again else []))
     st = Cov(a.folder)
     st.all(json.loads(own) if own else None, go, a.before)
     if not (new or corrected):

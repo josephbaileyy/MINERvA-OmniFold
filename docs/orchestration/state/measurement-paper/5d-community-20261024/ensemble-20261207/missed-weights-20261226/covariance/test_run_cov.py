@@ -111,6 +111,23 @@ class Refuses(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual({Path(x.split("\t")[2]).name for x in r.stdout.splitlines()}, {"mk_projection_inputs.py", "README.md", "real-inputs.json", "test_v2_profile.py", "test_v2_projection.py", "v2_closed.py", "v2_profile.py", "v2_projection.py"})
 
+    def test_an_earlier_result_is_out_of_the_clone(self):
+        """A file that main has and the clone doesn't show, given again with the same bytes: git has nothing to commit, unless the earlier one is taken out first."""
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as t:
+            git = lambda *a: subprocess.run(["git", "-C", t, "-c", "user.name=t", "-c", "user.email=t", *a], capture_output=True, text=True)
+            git("init", "-q"); git("config", "user.name", "t"); git("config", "user.email", "t")
+            for n in ("record/a", "record/b", "given", "kept"):
+                (Path(t) / n).parent.mkdir(exist_ok=True); (Path(t) / n).write_text(n)
+            git("add", "-A"); git("commit", "-q", "-m", "all"); git("sparse-checkout", "set", "--no-cone", "/kept")
+            self.assertFalse((Path(t) / "given").exists())
+            (Path(t) / "given").write_text("given"); git("add", "--sparse", "given")
+            self.assertEqual(git("commit", "-q", "-m", "again").returncode, 1)
+            (Path(t) / "given").unlink()
+            R.clear(Path(t), "given", "record/", "not-there")
+            self.assertEqual(git("ls-tree", "-r", "--name-only", "HEAD").stdout.split(), ["kept"])
+            (Path(t) / "given").write_text("given"); git("add", "--sparse", "given")
+            self.assertEqual(git("commit", "-q", "-m", "again").returncode, 0)
+
     def test_with_everything_right_it_makes_the_folder(self):
         self.go = self.lines()
         for argv in (("--folder", FREE, "--members", "new", "--own", str(self.own), "--go", "docs/GO.md"), ("--folder", FREE, "--members", "old")):
