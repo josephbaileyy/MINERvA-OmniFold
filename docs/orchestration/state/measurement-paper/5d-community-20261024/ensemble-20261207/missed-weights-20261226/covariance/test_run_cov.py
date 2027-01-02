@@ -113,6 +113,13 @@ class Refuses(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual({Path(x.split("\t")[2]).name for x in r.stdout.splitlines()}, {"mk_projection_inputs.py", "README.md", "real-inputs.json", "test_v2_profile.py", "test_v2_projection.py", "v2_closed.py", "v2_profile.py", "v2_projection.py"})
 
+    def test_git_takes_the_new_folders_files(self):
+        """The chain stops if a file of the result isn't in the commit, and .gitignore leaves out .npz files of every folder that it doesn't name."""
+        new = next(x for x in R.PINS.read_text().splitlines() if x.startswith('+V2 = "')).split('"')[1]
+        for f in ("s1/readout/s1_assembly/S1_Flux_0.npz", "projection/projection/projection.npz", "fd/with-vf/block/vf_block.npz"):
+            r = subprocess.run(["git", "-C", str(R.REPO), "check-ignore", "-q", "--no-index", f"{new}/{f}"])
+            self.assertEqual(r.returncode, 1, f)
+
     def test_go_md_holds_in_both_places(self):
         """GO.md has to pass run_cov.py's check, made on main's files, and real_run.py's, made in the closed clone after the patch:
         there real-inputs.json is another file."""
