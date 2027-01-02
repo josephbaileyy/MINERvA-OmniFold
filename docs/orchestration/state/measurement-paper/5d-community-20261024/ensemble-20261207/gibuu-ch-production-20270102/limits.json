@@ -1,0 +1,52 @@
+{
+  "wall_s": 5400,
+  "overhead_s": 600,
+  "logical_cpus": 256,
+  "node_hours": 1.5,
+  "false_alarm": 0.001,
+  "upper_cut_GeV": 100,
+  "above20_sigma_fraction": [
+    0.02,
+    0.12
+  ],
+  "sigma_C": [
+    2.5,
+    5.0
+  ],
+  "sigma_H": [
+    1.5,
+    3.5
+  ],
+  "sigma_H_over_C": [
+    0.5,
+    0.8
+  ],
+  "negative_channels": [
+    32,
+    33
+  ],
+  "negative_C_fraction": 0.01,
+  "T6_share": 0.01,
+  "T7_chi2_per_ndf": 1.5,
+  "jump_interval": [
+    0.92,
+    1.05
+  ],
+  "jump_relative_error": 0.01,
+  "H_to_C_stat": 0.3333333333333333,
+  "struck_row": {
+    "C_default_max": 1,
+    "C_two_nucleon_channels": [
+      35,
+      36
+    ],
+    "C_two_nucleon_max": 2,
+    "H_protons": 1,
+    "nucleon_id": 1,
+    "nucleon_charges": [
+      0,
+      1
+    ],
+    "proton_charge": 1
+  }
+}

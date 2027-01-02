@@ -1,0 +1,174 @@
+{
+  "schema": "gibuu-ch-production/1",
+  "pilot": {
+    "package_manifest_sha256": "d808fcca7ec57b8da1390b0c542095fa64e61114a7b199672bd20fa13a19d74e",
+    "package_files": {
+      "CHANGES.md": "bf2050a6a17ff165d956e96134f49b1b383766a487bacb2c6b38f566f81d76b1",
+      "DIFFERENCE.patch": "bc3901f731d3cb5994063021ae5b98c14d33a008357c51833d37668c9614b066",
+      "FORM.md": "bffefab96d03915d3a259dd6c723ca8bb9dac07b36726cc50511dd523672f68b",
+      "PRODUCTION.md": "b27990b15fd14901d97195d60543f3113607fc17371a2791a7e74d3ec936b0f3",
+      "README.md": "0d9c2426c58e53659356890b4aa50fe68e35a57f291b855fd2bbef6ce87efa0f",
+      "TESTS.txt": "b58f20bdea263898065cf4c54de61a537b5bb7b7dca06644507f47f544e97b3c",
+      "build.py": "0349fd8f28bc0548818dc1ee8704c8fcb63f0576345b54b6f25b2bcbdc8b7046",
+      "connect.sh.in": "426ac351c72a025fb6adcfe11d465cfc776472204c932359a053b50b9a804f9e",
+      "connect_gibuuch.sh": "66a2521edc16198440606a065ecff5a47c2a6386668df2fe13c73262785dcf7a",
+      "fetch_remote.sh": "9198ac6bba14e7ad9d197e8a10711e8d9c34fbe8d42f3af5101cdbb9d995a639",
+      "flux_phi_t.json": "5d8e469d6edbee0a66f9b43af944bc7b82ea45e98d54b74bbad9802092f5bc78",
+      "frozen.job": "d00a622c0f732a6089aae9e4b7c0cceb500a1b3133a53142462f01dc7cefeb63",
+      "hc_cards.py": "6c639d1cf2bf7ece5ac99a13fc9ac15557450e68e6bef6af30715157db5b5eb8",
+      "hc_combine.py": "8d2b17ee54a01fa5ae5dda3852d4f8debec260acb2e0eb8b9fb224f47f699883",
+      "hc_flux.py": "7e70f87c5583572910f246bafee7c66c994c2e740dfdff790923cef0648826ef",
+      "inputs.py": "4cd2544d9bb9611f83494543e24e42a7fd47374beb9d4971060a861c20886937",
+      "job.sh": "b66ea57a7a8b3a45f25f385414ef0865630a98f2d66183f45dd49c7fe052cbe4",
+      "setup_gibuu.sh": "2a71de2b42a8453369a83926abe72a726bb1918e25f3f914ca61d9b2b03ea9e0",
+      "submit_head.sh.in": "dc829d6b9d72af7d45b3a6ca58ba730798ccc163f0d69fd3067f13fa37b7952f",
+      "submit_remote.sh": "b2a2a7f963440f46f523828de7baf431c61974abedfb2bb565282bc01ce92709",
+      "submit_tail.sh.in": "857e60ac3ce1fe9f446671852eab7c13354c083843e1df8e96bc2367a45257a6",
+      "test_connector.py": "aa3c8e965cfaf7ee6eb0f81f9831dafaf2cc991410e41ff3b32aeb6fcf981520",
+      "test_pilot.py": "bde1b905d78303bf40ab7217ad63c3c861778ac0032f08367c830be9e8d13b99"
+    },
+    "source_flux_sha256": "5d8e469d6edbee0a66f9b43af944bc7b82ea45e98d54b74bbad9802092f5bc78",
+    "grid_sha256": {
+      "1": "bb29ba1959602125136db2e07ccd069e1ccfd81126bc8846123e0d9ff2bfc291",
+      "5": "4adb9627aa0080102921bc6c0cdc07953293764dc5b53b71a746e6beecd03365"
+    },
+    "result_sha256": "bb5386aa693126cb9bf18c447577f443acfb61450b7f44b53c385274bc303565",
+    "window_reading_sha256": "f9c3d2e47f58f6444e978fbc166266eb2cde8c75db4fd151d019ae7fbe034e88",
+    "passed_utc": null,
+    "selected_step_GeV": "fine, if step 1 passes",
+    "tasks": {
+      "3000": 23769345,
+      "3001": 23777264,
+      "3002": 23785183,
+      "3101": 24569164,
+      "3102": 24577083
+    },
+    "acceptance": {
+      "probe_ensembles": 400,
+      "probe_timeout_s": 300,
+      "pair_timeout_s": 1080,
+      "allocation_s": 1800,
+      "upper_cut_GeV": 100,
+      "obsolete_highest_energy_GeV": 80,
+      "obsolete_jump_interval": [
+        0.85,
+        1.1
+      ],
+      "C_ensembles": 4000,
+      "H_ensembles": 48000
+    },
+    "measurements": {
+      "C_seconds": 409,
+      "H_seconds": 109,
+      "input_KiB": 46757
+    },
+    "judgment_sha256": "51dd1f3f79bfd3d6b8f067355be9d4b1f9011d6bdbb6b0d002d9533cb91252df",
+    "fine_input": {
+      "folder": "/pscratch/sd/j/josephrb/gibuuch-20270101T212331Z",
+      "runs": {
+        "3001": {
+          "target": "C",
+          "sha256": "eb25e352a1bfbf42219ae636a9375e13b510d873526d6e59d7850f82d56a5eac",
+          "log_sha256": "e74e1b8eee2063b162a49b0bdad539dee8027d924f559572ca5ae08b533011d0"
+        },
+        "3101": {
+          "target": "H",
+          "sha256": "7355cc01c684da4ed17e9088cf3b56695eae201fd00bbcb0c8ed480ccbd8da60",
+          "log_sha256": "cc34a51a4ff1d634f823aafd2d3df98d9f0a55b631b20063f14b8c137c93faba"
+        }
+      }
+    },
+    "resource_receipt": {
+      "job": 64335052,
+      "fetched_utc": "2027-01-01T21:47:00Z",
+      "commit": "282e450367",
+      "s_out_sha256": "2c15f0d5ea4dc55aaeff7e5a34af33b3cc27e47c6151fefdc04954b6a9f41119",
+      "reported_by": "limitation-resolver",
+      "task_time_basis": "Upper bounds from the end of pilot startup to each fine task's end, including an input check. The four pilot tasks ran concurrently.",
+      "setup_copy_checks_and_startup_seconds": 161,
+      "last_task_end_to_job_last_line_seconds": 8,
+      "accounted_elapsed_seconds": 584,
+      "batch_step_maxrss_KiB": 12213832,
+      "input_copy_bytes": 47878321,
+      "input_copy_files": 238,
+      "node_free_drop_after_startup_KiB": 1872552,
+      "C_log_bytes": 382246,
+      "H_log_bytes": 67650,
+      "unmeasured": "Individual task peak RSS, node disk peak and retained events size. Production overhead cannot be separated from the pilot startup total."
+    },
+    "measured_source_sha256": "e96f77560099f26e4c6c028a93a8392886026cc0466eafaa5f1621663eef82d6",
+    "window_reading_receipt": {
+      "commit": "4f015dc05e",
+      "read_utc": "2027-01-01T22:36:34Z",
+      "scope": "Earlier whole-window reading; omitted negative events from T2 to T7, so T3 and T4 are conditional on the new node gate."
+    }
+  },
+  "production": {
+    "targets": {
+      "C": {
+        "first": 4001,
+        "last": 4080,
+        "ensembles": 4000,
+        "parallel": 16,
+        "threads": 16,
+        "timeout_s": 840
+      },
+      "H": {
+        "first": 4101,
+        "last": 4180,
+        "ensembles": 48000,
+        "parallel": 40,
+        "threads": 1,
+        "timeout_s": 240
+      }
+    },
+    "seed": {
+      "factor": 7919,
+      "offset": 12345
+    },
+    "site": {
+      "job": "gibuuchprod",
+      "account": "m5425",
+      "qos": "regular"
+    },
+    "old_carbon": {
+      "file": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat",
+      "size_bytes": 26152151,
+      "sha256": "cf71eeb1ca407bff43437a2640b7097ce30a02a6ecec5de3784dad2d0a733c63"
+    },
+    "card": {
+      "numTimeSteps": 150,
+      "delta_T": 0.2
+    },
+    "estimates": {
+      "C_peak_KiB": {
+        "estimate": 8388608,
+        "basis": "8 GiB per 16-thread carbon task. The two C and two H tasks would total 20 GiB with these estimates; the pilot reports about 11.65 GiB for the entire batch step, with unclear aggregation."
+      },
+      "H_peak_KiB": {
+        "estimate": 2097152,
+        "basis": "2 GiB per single-thread hydrogen task, an engineering allowance within the same 20 GiB four-task envelope; no per-target RSS was measured."
+      },
+      "C_node_KiB": {
+        "estimate": 1900000,
+        "basis": "Round up the 1,872,552 KiB node free-space drop during pilot input copy and carbon startup and provision that much for each task."
+      },
+      "H_node_KiB": {
+        "estimate": 1900000,
+        "basis": "Use the same conservative allowance as carbon in the absence of a hydrogen disk measurement."
+      },
+      "C_retained_KiB": {
+        "estimate": 28000,
+        "basis": "MEASURED.json estimates 26 MB events from the old carbon bytes per event; add the 382,246-byte log and allow for other files and rounding."
+      },
+      "H_retained_KiB": {
+        "estimate": 24000,
+        "basis": "MEASURED.json estimates 22 MB events using carbon bytes per event; add the 67,650-byte log and allow for other files and rounding."
+      },
+      "overhead_seconds": {
+        "estimate": 300,
+        "basis": "Pilot setup/copy/checks/startup and judging took 161 s and 8 s. Allow 131 s more for the fine-pair gate and full production diagnostics; production overhead was not isolated."
+      }
+    }
+  }
+}
