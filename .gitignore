@@ -56,6 +56,8 @@ docs/analysis-note/pet_note.pdf
 !docs/orchestration/state/v2-5d-20261222/**/*.npz
 # The same for the folder of version 2's results with the missed events' own weights (ens-build 2026-12-27), for the same reason.
 !docs/orchestration/state/v2-5d-own-weights-20261227/**/*.npz
+# The corrected GiBUU prediction (limitation-resolver 2027-01-02), for the same reason.
+!docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-ch-pilot-20270101/corrected-20270102/prediction/*.npz
 *.h5
 *.pkl
 __pycache__/

@@ -1,8 +1,8 @@
 # GiBUU on carbon: what the events with a negative weight add
 
-**Not run.** One read-only login step over all 80 files of the GiBUU carbon sample that version 2 compares with. No job.
+**Has run** (1 January 2027, rc 0, no fault; the corrected prediction is in `../corrected-20270102/`). One read-only login step over all 80 files of the GiBUU carbon sample that version 2 compares with. No job.
 
-GiBUU gives some events of the one-pion background (channel 33) a negative weight. They correct the other events and have to be counted with their sign. Our programs keep only weights above 0, so today's prediction is slightly too high. The reading of 1 January 2027 found this in the first file: 150 of 23,767 events, −0.43% of the sum of weights. In all 80 files there should be 10,864 such events of 1,904,367, which is October's count of all events minus the positive ones.
+GiBUU gives some events of the one-pion background (channel 33) a negative weight. They correct the other events and have to be counted with their sign. Our programs keep only weights above 0, so today's prediction is slightly too high. The reading of 1 January 2027 found this in the first file: 150 of 23,767 events, −0.43% of the sum of weights. In all 80 files there are 10,864 such events of 1,904,367, which is October's count of all events minus the positive ones.
 
 ## What it does
 

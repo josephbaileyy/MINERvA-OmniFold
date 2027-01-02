@@ -1,0 +1,59 @@
+"""On today's real files with an invented negative part. Prints no value."""
+import argparse, contextlib, io, json, sys, tempfile, unittest
+from pathlib import Path
+import numpy as np
+H = Path(__file__).resolve().parent
+sys.path[:0] = [str(H), str(H.parent/"corrected-1")]
+import sizes as S
+import test_correct as T
+B = json.loads((H.parent/"independent-1/bins.json").read_text())
+
+
+class Sizes(T.T):
+    test_good = test_refusals = None
+
+    def test_bins(self):
+        self.assertEqual(self.go(), 0)
+        a = argparse.Namespace(bins=H.parent/"independent-1/bins.json", today=T.TODAY, corrected=self.d/"o", out=self.d/"m.npz", ratio=None, central=None)
+        with contextlib.redirect_stdout(io.StringIO()):
+            S.bins(a)
+        m = np.load(a.out)
+        F = [B["fine_edges"][x] for x in S.AXES]
+        J, R = B["joint"], B["regions16"]
+        for name, when, path in (("gen", "corrected", self.d/"o/carbon/out/gibuu_C12_gen.npz"), ("ana_mn", "today", T.TODAY/"gibuu_C12_ana_mn.npz"),
+                                 ("gen135", "corrected", self.d/"o/gibuu_cv_135.npz")):
+            x, v, n = S.load(path)
+            want = {k: {} for k in ("total", "q3", "pt-pz", "eavail-W", "pt-pz-eavail", "regions16", "joint72")}
+            for c in np.flatnonzero(n):                                 # cell by cell, the slow way
+                i = np.unravel_index(c, S.SHAPE)
+                w = np.prod([f[k+1]-f[k] for f, k in zip(F, i)])
+                mid = [(f[k+1]+f[k])/2 for f, k in zip(F, i)]
+
+                def box(e):
+                    return [sum(y > z for z in e[q][1:-1]) for y, q in zip(mid, S.AXES)]
+                r, j = box(R["edges"]), box(J["edges"])
+                r, j = R["box_to_region"][r[0]*16+r[1]*8+r[2]*4+r[3]*2+r[4]], j[0]*81+j[1]*27+j[2]*9+j[3]*3+j[4]
+                at = {"total": 0, "q3": i[3], "pt-pz": i[0]*16+i[1], "eavail-W": i[2]*6+i[4], "pt-pz-eavail": (i[0]*16+i[1])*7+i[2],
+                      "regions16": r, "joint72": J["used_for_gibuu"].index(j) if j in J["used_for_gibuu"] else -1}
+                for k, b in at.items():
+                    if b >= 0:
+                        t = want[k].setdefault(int(b), [0, 0, 0])
+                        t[0] += x[c]*w; t[1] += v[c]*w*w; t[2] += n[c]
+            for k, d in want.items():
+                got = [m[f"{name}/{when}/{k}/{q}"] for q in "xen"]
+                full = np.zeros((3, len(got[0])))
+                for b, t in d.items():
+                    full[:, b] = t
+                np.testing.assert_allclose(got[0], full[0], rtol=1e-10, atol=1e-55)
+                np.testing.assert_allclose(got[1]**2, full[1], rtol=1e-10)
+                np.testing.assert_array_equal(got[2], full[2])
+        other = dict(m)
+        other["gen/today/q3/x"] = other["gen/today/q3/x"]*(1+1e-8)
+        np.savez(self.d/"n.npz", **other)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual([S.compare(argparse.Namespace(mine=a.out, other=p)) for p in (a.out, self.d/"n.npz")], [0, 1])
+
+
+del T.T
+if __name__ == "__main__":
+    unittest.main()
